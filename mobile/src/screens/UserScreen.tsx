@@ -30,6 +30,7 @@ import {
   removeProfilePhoto,
   saveProfileName,
 } from "../utils/profilePhoto";
+import { REST_OPTIONS, formatRestLabel, useRestSeconds } from "../utils/restTimer";
 import { shareCsv } from "../utils/shareCsv";
 
 type State =
@@ -52,7 +53,7 @@ const useStyles = makeStyles(() => ({
   inline: { flexDirection: "row", alignItems: "center", gap: space.sm },
   twoCols: { flexDirection: "row", gap: space.sm },
   grow: { flex: 1 },
-  chips: { flexDirection: "row", gap: space.sm },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
 }));
 
 // Perfil: tu cuerpo (peso / %grasa), los ajustes de la app (apariencia,
@@ -62,6 +63,7 @@ export default function UserScreen() {
   const navigation = useNavigation();
   const styles = useStyles();
     const [appearance, setAppearance] = useAppearancePreference();
+  const [restSeconds, setRestSeconds] = useRestSeconds();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
 
@@ -347,6 +349,27 @@ export default function UserScreen() {
           </View>
           <Txt variant="footnote" tone="secondary">
             Sistema sigue el modo claro/oscuro de tu iPhone.
+          </Txt>
+        </Card>
+      </View>
+
+      <View>
+        <SectionHeader>Descanso entre series</SectionHeader>
+        <Card>
+          <View style={styles.chips}>
+            {REST_OPTIONS.map((seconds) => (
+              <Chip
+                key={seconds}
+                label={formatRestLabel(seconds)}
+                selected={restSeconds === seconds}
+                onPress={() => setRestSeconds(seconds)}
+              />
+            ))}
+          </View>
+          <Txt variant="footnote" tone="secondary">
+            Al completar una serie empieza una cuenta atrás en Sesión y, con la app en segundo
+            plano, suena una notificación al terminar (sonido estándar de iOS, no una alarma en
+            bucle; respeta el modo silencio y Concentración).
           </Txt>
         </Card>
       </View>

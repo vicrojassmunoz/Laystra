@@ -235,8 +235,11 @@ export default function SesionScreen() {
     hydrated,
     startedAt: sessionStartedAt,
     startSession,
-    lastSetAt,
     setLastSetAt,
+    restEndAt,
+    startRest,
+    adjustRest,
+    skipRest,
     pausedAt,
     pauseSession,
     resumeSession,
@@ -691,6 +694,8 @@ export default function SesionScreen() {
         startSession();
       }
       setLastSetAt(Date.now());
+      // Cuenta atrás de descanso (y su notificación); reinicia la anterior si la había.
+      startRest();
     }
 
     setFormRows((prev) =>
@@ -1216,6 +1221,9 @@ export default function SesionScreen() {
           } else {
             close();
           }
+        } else {
+          // Guardar sin terminar: que no suene el aviso de descanso de la última serie.
+          skipRest();
         }
       })
       .catch((error: Error) => {
@@ -1283,7 +1291,9 @@ export default function SesionScreen() {
         >
           <SessionBar
             startedAt={sessionStartedAt}
-            lastSetAt={lastSetAt}
+            restEndAt={restEndAt}
+            onRestAdjust={adjustRest}
+            onRestSkip={skipRest}
             pausedAt={pausedAt}
             onTogglePause={() => {
               haptic.light();

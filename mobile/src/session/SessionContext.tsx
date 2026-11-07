@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import {
   Dispatch,
   MutableRefObject,
@@ -17,6 +17,8 @@ import {
 
 import { TodayExercise, todayIsoDate } from "../api/today";
 import { SetDraft } from "../components/SupersetBlock";
+import { haptic } from "../motion/motion";
+import { getRestSeconds, loadRestSeconds } from "../utils/restTimer";
 
 // Tipos del formulario de la sesión (antes vivían dentro de TodayScreen).
 export type ExerciseDraft = {
@@ -67,6 +69,10 @@ type PersistedDraft = {
   savedSummaries: SavedSummary[];
   snapshot: Snapshot | null;
   routineSaved: boolean;
+  // ms epoch en que acaba la cuenta atrás de descanso; null = sin descanso activo.
+  // Campo opcional añadido después: un borrador viejo sin él se lee como null, así
+  // que no hace falta subir DRAFT_KEY.
+  restEndAt: number | null;
 };
 
 // Día (YYYY-MM-DD, hora local) al que pertenece el borrador: el de su draftKey
@@ -101,6 +107,7 @@ function parseDraft(raw: string | null): PersistedDraft | null {
       typeof d.savedAt !== "number" ||
       !isNumOrNull(d.pausedAt ?? null) ||
       !isNumOrNull(d.lastSetAt ?? null) ||
+      !isNumOrNull(d.restEndAt ?? null) ||
       !Array.isArray(d.formRows) ||
       !Array.isArray(d.savedSummaries)
     ) {
@@ -124,6 +131,7 @@ function parseDraft(raw: string | null): PersistedDraft | null {
       savedSummaries: d.savedSummaries,
       snapshot: d.snapshot ?? null,
       routineSaved: d.routineSaved === true,
+      restEndAt: d.restEndAt ?? null,
     };
   } catch {
     return null;
@@ -157,18 +165,32 @@ const RESCHEDULE_DEBOUNCE_MS = 2000;
 // de hábitos "habit-*" son notificaciones locales aparte).
 const INACTIVITY_ID = "laystra.inactivity";
 
+// Descanso entre series: notificación local para la hora de fin de la cuenta atrás.
+// Mismo patrón que la de inactividad: id fijo (reprogramar sustituye, cancelar por id,
+// nunca cancelAll para no tocar "habit-*" ni "laystra.inactivity").
+// LIMITACIÓN: iOS no permite una alarma que suene en bucle como la del reloj; esto es
+// el sonido estándar de una notificación local, y respeta el interruptor de silencio
+// y los modos de Concentración. Con la app abierta no se muestra banner ni sonido
+// (ver el handler): en su lugar hay un háptico.
+const REST_ID = "laystra.rest";
+
 // Las notificaciones locales programadas no existen en web (vista previa en
 // navegador): todo lo de aviso de inactividad se salta ahí.
 const NOTIFICATIONS_SUPPORTED = Platform.OS !== "web";
 
 if (NOTIFICATIONS_SUPPORTED) {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
+    handleNotification: async (notification) => {
+      // Fin de descanso con la app abierta: sin banner ni sonido (la pantalla ya
+      // muestra la cuenta atrás en 0 y suena un háptico); no duplicar el aviso.
+      const isRest = notification.request.identifier === REST_ID;
+      return {
+        shouldShowBanner: !isRest,
+        shouldShowList: !isRest,
+        shouldPlaySound: !isRest,
+        shouldSetBadge: false,
+      };
+    },
   });
 }
 
@@ -192,6 +214,15 @@ type SessionValue = {
   // Última serie completada (reps escritas); ancla del contador de descanso.
   lastSetAt: number | null;
   setLastSetAt: Dispatch<SetStateAction<number | null>>;
+  // Cuenta atrás de descanso: ms epoch del fin (null = no hay). Si ya pasó, el
+  // descanso terminó y se queda en 0 hasta saltarlo o completar otra serie.
+  restEndAt: number | null;
+  // Arranca (o reinicia) el descanso con la duración por defecto. Reprograma la notificación.
+  startRest: () => void;
+  // Suma/resta segundos al descanso en curso (restar hasta 0 equivale a saltarlo).
+  adjustRest: (deltaSeconds: number) => void;
+  // Descarta el descanso y cancela su notificación.
+  skipRest: () => void;
   // true si el usuario no concedió permiso de notificaciones al empezar.
   notificationsDenied: boolean;
   // Abre la sesión SIN cronómetro (estado "preparada"): se pueden elegir ejercicios
@@ -250,6 +281,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [prepared, setPrepared] = useState(false);
   const [pausedAt, setPausedAt] = useState<number | null>(null);
   const [lastSetAt, setLastSetAt] = useState<number | null>(null);
+  const [restEndAt, setRestEndAt] = useState<number | null>(null);
   const [notificationsDenied, setNotificationsDenied] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -273,6 +305,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const nextSetIdRef = useRef(1);
   const nextSetId = useCallback(() => nextSetIdRef.current++, []);
 
+  const restEndRef = useRef<number | null>(null);
   const activeRef = useRef(false);
   const pausedRef = useRef(false);
   const pausedAtRef = useRef<number | null>(null);
@@ -312,6 +345,139 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Notificaciones no disponibles o sin permiso: la sesión sigue funcionando.
     }
   }, [cancelInactivity]);
+
+  // --- Descanso ---
+  // Las operaciones async sobre "laystra.rest" (programar/cancelar) se serializan en
+  // una cola de promesas: así dos reprogramaciones seguidas no se entrelazan (una
+  // cancelando el aviso recién programado por la otra). Además, un contador de
+  // generación hace que una operación pendiente que ya fue superada por otra más
+  // reciente (o por una cancelación) no programe nada.
+  const restQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const restGenRef = useRef(0);
+
+  const enqueueRestOp = useCallback((op: () => Promise<void>) => {
+    const next = restQueueRef.current.then(op, op);
+    restQueueRef.current = next.catch(() => {});
+  }, []);
+
+  const cancelRestNotification = useCallback(() => {
+    if (!NOTIFICATIONS_SUPPORTED) {
+      return;
+    }
+    restGenRef.current += 1;
+    enqueueRestOp(async () => {
+      try {
+        await Notifications.cancelScheduledNotificationAsync(REST_ID);
+        await Notifications.dismissNotificationAsync(REST_ID);
+      } catch {
+        // Sin módulo nativo / ya disparada: nada que cancelar.
+      }
+    });
+  }, [enqueueRestOp]);
+
+  const scheduleRestNotification = useCallback(
+    (endAt: number) => {
+      if (!NOTIFICATIONS_SUPPORTED) {
+        return;
+      }
+      const gen = ++restGenRef.current;
+      enqueueRestOp(async () => {
+        // Superada por otra programación o cancelación posterior: no hacer nada.
+        if (gen !== restGenRef.current) {
+          return;
+        }
+        try {
+          await Notifications.cancelScheduledNotificationAsync(REST_ID);
+          await Notifications.dismissNotificationAsync(REST_ID);
+        } catch {
+          // Nada que cancelar.
+        }
+        const seconds = Math.ceil((endAt - Date.now()) / 1000);
+        if (seconds < 1 || !activeRef.current || pausedRef.current) {
+          return;
+        }
+        try {
+          await Notifications.scheduleNotificationAsync({
+            identifier: REST_ID,
+            content: { title: "Descanso terminado", body: "Toca la siguiente serie.", sound: true },
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+              seconds,
+            },
+          });
+          // Se saltó/pausó/terminó mientras se programaba (si fue otra programación,
+          // ella misma cancelará y reprogramará después en la cola).
+          if (!activeRef.current || pausedRef.current || restEndRef.current !== endAt) {
+            await Notifications.cancelScheduledNotificationAsync(REST_ID);
+          }
+        } catch {
+          // Notificaciones no disponibles o sin permiso: queda la cuenta atrás en pantalla.
+        }
+      });
+    },
+    [enqueueRestOp]
+  );
+
+  const updateRestEnd = useCallback((value: number | null) => {
+    restEndRef.current = value;
+    setRestEndAt(value);
+  }, []);
+
+  const startRest = useCallback(() => {
+    if (!activeRef.current) {
+      return; // sesión "preparada" o sin sesión: no hay descanso
+    }
+    // En pausa el reloj está congelado: la cuenta nace anclada al instante de pausa
+    // y resumeSession la desplazará (y programará el aviso) al reanudar.
+    const base = pausedAtRef.current ?? Date.now();
+    const endAt = base + getRestSeconds() * 1000;
+    updateRestEnd(endAt);
+    // Guarda restEndAt ya, sin esperar al debounce (si matan la app, no se pierde).
+    persistNow();
+    scheduleRestNotification(endAt);
+  }, [persistNow, scheduleRestNotification, updateRestEnd]);
+
+  const skipRest = useCallback(() => {
+    updateRestEnd(null);
+    cancelRestNotification();
+  }, [cancelRestNotification, updateRestEnd]);
+
+  const adjustRest = useCallback(
+    (deltaSeconds: number) => {
+      const current = restEndRef.current;
+      if (current === null) {
+        return;
+      }
+      const now = pausedAtRef.current ?? Date.now();
+      const next = Math.max(current, now) + deltaSeconds * 1000;
+      if (next <= now) {
+        skipRest();
+        return;
+      }
+      updateRestEnd(next);
+      void scheduleRestNotification(next);
+    },
+    [scheduleRestNotification, skipRest, updateRestEnd]
+  );
+
+  // Fin de la cuenta atrás con la app abierta: háptico. Los timers de JS se
+  // congelan en segundo plano; si al volver ya pasó hace rato no se vibra (en ese
+  // caso ya sonó la notificación).
+  useEffect(() => {
+    if (restEndAt === null || pausedAt !== null) {
+      return;
+    }
+    const wait = restEndAt - Date.now();
+    if (wait <= 0) {
+      return;
+    }
+    const id = setTimeout(() => {
+      if (AppState.currentState === "active" && Date.now() - restEndAt < 3000) {
+        haptic.success();
+      }
+    }, wait);
+    return () => clearTimeout(id);
+  }, [restEndAt, pausedAt]);
 
   const touch = useCallback(() => {
     if (!activeRef.current || pausedRef.current) {
@@ -374,7 +540,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       debounceRef.current = null;
     }
     void cancelInactivity();
-  }, [cancelInactivity]);
+    // El descanso queda congelado; su aviso no puede sonar durante la pausa.
+    void cancelRestNotification();
+  }, [cancelInactivity, cancelRestNotification]);
 
   const resumeSession = useCallback(() => {
     const pausedAtValue = pausedAtRef.current;
@@ -389,12 +557,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setPausedAt(null);
     setStartedAt((s) => (s === null ? s : s + shift));
     setLastSetAt((l) => (l === null ? l : l + shift));
+    if (restEndRef.current !== null) {
+      // Misma lógica que lastSetAt: la pausa no consume descanso. Se reprograma el
+      // aviso con el tiempo restante.
+      const shifted = restEndRef.current + shift;
+      updateRestEnd(shifted);
+      void scheduleRestNotification(shifted);
+    }
     if (segmentStartRef.current !== null) {
       segmentStartRef.current += shift;
     }
     // La cuenta de inactividad empieza de cero al reanudar.
     void scheduleInactivity();
-  }, [scheduleInactivity]);
+  }, [scheduleInactivity, scheduleRestNotification, updateRestEnd]);
 
   const stopSession = useCallback(() => {
     activeRef.current = false;
@@ -405,6 +580,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       debounceRef.current = null;
     }
     void cancelInactivity();
+    updateRestEnd(null);
+    void cancelRestNotification();
 
     setStartedAt(null);
     setPrepared(false);
@@ -429,7 +606,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       persistTimerRef.current = null;
     }
     void AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
-  }, [cancelInactivity]);
+  }, [cancelInactivity, cancelRestNotification, updateRestEnd]);
 
   // Restaurar al abrir la app (una sola vez). Si había una sesión guardada, se
   // reponen estado y refs (activeRef/pausedRef gobiernan las notificaciones) y,
@@ -437,6 +614,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // draftKeyRef fuera null, reconstruiría el formulario y pisaría lo restaurado.
   useEffect(() => {
     let cancelled = false;
+    void loadRestSeconds();
     void (async () => {
       let draft: PersistedDraft | null = null;
       try {
@@ -469,6 +647,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPrepared(!wasRunning);
         setPausedAt(wasRunning ? draft.pausedAt : null);
         setLastSetAt(draft.lastSetAt);
+        // Cuenta atrás de descanso: sobrevive a matar la app (hora de fin absoluta).
+        // Solo con el cronómetro en marcha; si ya pasó se queda en 0.
+        if (wasRunning && draft.restEndAt !== null) {
+          updateRestEnd(draft.restEndAt);
+          if (draft.pausedAt === null && draft.restEndAt > Date.now()) {
+            void scheduleRestNotification(draft.restEndAt);
+          }
+        }
         setFormTarget(draft.formTarget);
         setFormRows(draft.formRows);
         setNotes(draft.notes);
@@ -519,6 +705,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         savedSummaries,
         snapshot: snapshotRef.current,
         routineSaved,
+        restEndAt,
       };
       void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(payload)).catch(() => {});
     };
@@ -544,6 +731,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     skipped,
     savedSummaries,
     routineSaved,
+    restEndAt,
   ]);
 
   useEffect(
@@ -570,6 +758,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       resumeSession,
       lastSetAt,
       setLastSetAt,
+      restEndAt,
+      startRest,
+      adjustRest,
+      skipRest,
       notificationsDenied,
       prepareSession,
       startSession,
@@ -607,6 +799,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       pauseSession,
       resumeSession,
       lastSetAt,
+      restEndAt,
+      startRest,
+      adjustRest,
+      skipRest,
       notificationsDenied,
       prepareSession,
       startSession,
