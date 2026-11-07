@@ -17,6 +17,7 @@ import { todayIsoDate } from "../api/today";
 import { formatDuration } from "../utils/duration";
 import { deleteWorkout, exportWorkoutsCsv, fetchWorkouts, updateWorkout } from "../api/workouts";
 import ExercisePickerList from "../components/ExercisePickerList";
+import SheetHeader from "../components/SheetHeader";
 import SupersetBlock, { SetDraft } from "../components/SupersetBlock";
 import SetRow from "../components/SetRow";
 import Button from "../components/ui/Button";
@@ -816,15 +817,20 @@ export default function HistorialScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <Modal visible={addExercisePickerVisible} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
+      <Modal
+        visible={addExercisePickerVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAddExercisePickerVisible(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setAddExercisePickerVisible(false)}>
           <KeyboardAvoidingView
             style={styles.avoider}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
             keyboardVerticalOffset={0}
           >
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>Añadir ejercicio</Text>
+            <Pressable style={styles.modalCard} onPress={() => {}}>
+              <SheetHeader title="Añadir ejercicio" onClose={() => setAddExercisePickerVisible(false)} />
               {state.status === "ready" && (
                 <ExercisePickerList
                   exercises={state.exercises}
@@ -852,9 +858,9 @@ export default function HistorialScreen() {
               >
                 <Text style={styles.cancelText}>Cancelar</Text>
               </TouchableOpacity>
-            </View>
+            </Pressable>
           </KeyboardAvoidingView>
-        </View>
+        </Pressable>
       </Modal>
     </SafeAreaView>
   );

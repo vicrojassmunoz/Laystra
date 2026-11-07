@@ -19,6 +19,7 @@ import { createRoutine, fetchRoutines } from "../api/routines";
 import { createWorkout } from "../api/workouts";
 import { fetchToday, TodayExercise, TodayResponse } from "../api/today";
 import ExercisePickerList from "../components/ExercisePickerList";
+import SheetHeader from "../components/SheetHeader";
 import SetRow from "../components/SetRow";
 import Button from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -1624,7 +1625,7 @@ export default function SesionScreen() {
                 <Pressable style={styles.modalCard} onPress={() => {}}>
                   {pickerStep === "target" && (
                     <>
-                      <Text style={styles.modalTitle}>¿Qué quieres loguear?</Text>
+                      <SheetHeader title="¿Qué quieres loguear?" onClose={() => setPickerStep(null)} />
 
                       <ScrollView style={styles.list}>
                         <TouchableOpacity style={styles.freeOption} onPress={chooseFreeForAnother}>
@@ -1653,7 +1654,7 @@ export default function SesionScreen() {
 
                   {pickerStep === "exercises" && (
                     <>
-                      <Text style={styles.modalTitle}>Elige ejercicios</Text>
+                      <SheetHeader title="Elige ejercicios" onClose={() => setPickerStep(null)} />
 
                       <ExercisePickerList
                         exercises={state.exercises}
@@ -1716,7 +1717,7 @@ export default function SesionScreen() {
 
                   {pickerStep === "add" && (
                     <>
-                      <Text style={styles.modalTitle}>Añadir ejercicio</Text>
+                      <SheetHeader title="Añadir ejercicio" onClose={() => setPickerStep(null)} />
 
                       <ExercisePickerList
                         exercises={state.exercises}
@@ -1753,7 +1754,7 @@ export default function SesionScreen() {
                       confirmar vuelve a "exercises", no cierra el picker. */}
                   {pickerStep === "free-superset" && (
                     <>
-                      <Text style={styles.modalTitle}>Elige ejercicios para la super-serie</Text>
+                      <SheetHeader title="Elige ejercicios para la super-serie" onClose={() => setPickerStep("exercises")} />
 
                       <ExercisePickerList
                         exercises={state.exercises}
