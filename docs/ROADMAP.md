@@ -10,6 +10,8 @@ Entregado: [CHANGELOG.md](CHANGELOG.md). Spec de la última tanda cerrada: [V2.m
 
 ## Próxima tanda sugerida
 
+**Planificado (2026-11-02): [V3.md](V3.md)** (hábitos, eventos, perfil con foto/lesiones/progreso, pasos, sesión rápida, migración de datos, repo cuidado) y la visión grande de **skins + personajes con IA** en [SKINS.md](SKINS.md). Lo de abajo es el análisis previo de candidatos, que V3 absorbe en parte.
+
 Tras la versión "Native Calm" (2026-11-02, ver [HANDOFF.md](HANDOFF.md)), candidatos en este orden de coste/valor:
 1. **#8 Temporizador de descanso con alarma:** ahora probablemente solo JS, porque las notificaciones locales ya funcionan en el build instalado.
 2. **Migrar los datos del dev local a producción** (el Docker está vacío de entrenos) y **persistir la sesión** (AsyncStorage ya instalado; guardar también la duración del entreno).
@@ -40,7 +42,13 @@ Tras la versión "Native Calm" (2026-11-02, ver [HANDOFF.md](HANDOFF.md)), candi
 | 11 | Tipos de sesión (fuerza / cardio / otro) | ambos | — | — | Modelo que soporte cardio (distancia/tiempo) sin romper fuerza | **`Goal` manual ya existe (v1)** — esto es otra cosa: generalizar `Workout`/`Session` con `session_type` y campos por tipo. **Decisión vigente: no hacerlo** hasta que cardio sea un plan real, no "por si acaso". |
 | 12 | Split/balance desacoplado del calendario | ambos | sí | — | Usuario define split propio; app prioriza por desfase muscular | Usa datos de "días sin entrenar" (ya en Análisis, v1). Reengancha con #11 si hay categorías no-fuerza. |
 | 13 | Análisis en directo durante la sesión | mobile | sí* | #8 (#7 ya hecho) | Sugerencias reactivas al loguear cada set | Lógica en tiempo real, no post-sesión. *Alarma en background requiere #8 (EAS). Solo cuando #7+#8 estén maduros en uso real. |
-| 14 | Modos visuales (fitness / videojuego / minimalista) | mobile | sí | #11 o #12 | Tres pieles, preferencia local | Theming en cada pantalla. Pulido, no core. |
+| 14 | **Skins con mundo propio + personajes** (la grande; sustituye a "modos visuales") | mobile (+ backend con IA) | sí (capa 1) | Aparcada: solo idea; IA: #15 | Skin Grecia seleccionable en Perfil con citas y personajes (Atenea en Análisis, Filóctetes en Sesión) | Skin = tokens + tipografía + ornamentos + copy + personajes con bancos de frases por evento (sin IA); la IA añade la voz (análisis de Atenea, comentarios de sesión). Spec en [SKINS.md](SKINS.md). |
+| 20 | Sesión rápida → "Rutina libre" | mobile | sí | — | Sesión sin rutina; al terminar se puede guardar como rutina | Spec en [V3.md](V3.md) fase 3.1. Con IA: recomendaciones al elegir ejercicios. |
+| 21 | Lesiones en el perfil | ambos | sí | — | Lesión activa avisa al añadir ejercicios que la cargan | Spec en V3.md 3.2. Estructurado para que la IA (#15) las use como restricción dura. |
+| 22 | Foto de perfil + Perfil con progreso y medidas más bonitas | mobile | sí (build nuevo para el selector de fotos) | — | Foto persistente en el dispositivo; peso/medidas con inicio, ahora y variación | Spec en V3.md 3.2. Foto solo en el dispositivo hasta que haya cuentas. |
+| 23 | Hábitos (agua, pasos, creatina...) + Eventos con cuenta atrás | ambos | sí (build nuevo para date picker) | #19 para pasos | Meta del día con recordatorio condicional; evento con "faltan N días" en Home | Refactor de Objetivos. Spec en V3.md 3.4. |
+| 24 | Cuentas, presupuesto de tokens por usuario y superusuarios | ambos | — | #15 | Cuota por usuario con rol de superusuario | Meta "abrir al mundo" a ~1,5 años (≈ 2028). Solo con cuentas; hoy basta un límite global. Ver SKINS.md. |
+| 25 | Repo de GitHub más cuidado | repo | — | UI de V3 (capturas) | README con capturas, CI verde, descripción y licencia | Spec en V3.md 3.7 (README en español); hay que añadir README/LICENSE/.github a la lista de checkout hacia `main`. |
 | 15 | IA para analizar registro y planificar | ambos | — | histórico + #6 | Endpoint LLM con sugerencias útiles | Dificultad real = tener datos suficientes. `notes` (#6) alimentan esto. |
 | 16 | Integración Strava | ambos | — | — | OAuth + sync de actividades | Infraestructura OAuth, tokens, jobs. |
 | 17 | Apple Health / HealthKit | mobile | **no** (EAS) | #8 | Lectura/escritura de métricas acordadas | Config plugin + development build. |

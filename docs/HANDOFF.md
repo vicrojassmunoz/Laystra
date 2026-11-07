@@ -69,6 +69,10 @@ mobile/src/
 - Hápticos, escala de pulsación y modo oscuro en el iPhone: implementados y revisados en web, **pendientes de juicio del dueño en el build real**.
 - Android no está soportado (decisión: iPhone primero; la vista web es solo para diseño).
 
+## Siguiente versión (planificada 2026-11-02)
+
+Ya hay spec: [V3.md](V3.md) (hábitos y eventos, perfil con foto/lesiones/progreso, pasos, sesión rápida, migración de datos, temporizador de descanso con alarma, repo cuidado, un solo build EAS) y [SKINS.md](SKINS.md) (skins con mundo propio y personajes con IA; primera: Grecia clásica — **solo idea aparcada**, no se implementa todavía). La tabla de abajo es el análisis previo.
+
 ## Candidatos para el futuro (para planificar)
 
 | Idea | Notas |

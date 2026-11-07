@@ -9,6 +9,15 @@
             "command": "python \"C:/Users/victo/Documents/Laystra/.claude/hooks/backend_docs_notify.py\""
           }
         ]
+      },
+      {
+        "matcher": "frontend-coder",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"C:/Users/victo/Documents/Laystra/.claude/hooks/frontend_docs_notify.py\""
+          }
+        ]
       }
     ]
   }

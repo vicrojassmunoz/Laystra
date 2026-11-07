@@ -106,7 +106,7 @@ This repo also runs in **Cursor** with subagents in `.cursor/agents/`, rules in 
 
 ## Custom subagents (`.claude/agents/`)
 
-This repo defines six project-scoped subagents with a deliberate handoff chain and per-task model tiers:
+This repo defines eight project-scoped subagents with a deliberate handoff chain and per-task model tiers:
 
 | Agent | Model | Role |
 |---|---|---|
@@ -116,8 +116,10 @@ This repo defines six project-scoped subagents with a deliberate handoff chain a
 | `eas-agent` | sonnet | Owns `eas.json` / `app.config` build profiles (development/preview/production) and EAS secrets/env vars. Called in whenever `frontend-coder` needs to exit Expo Go. |
 | `reviewer` | opus | Read-only review after any significant backend/frontend change — correctness, backend↔frontend contract consistency, basic security, non-standard RN patterns. Reports findings as `[bloqueante]`/`[sugerencia]`, never edits code. |
 | `backend-docs` | sonnet | Keeps `backend/docs/ARCHITECTURE.md` in sync with the actual backend code (endpoints, schemas, where state lives). Its only allowed write target is that one file — never app code. Auto-triggered after `backend-coder` finishes (see hook below); also invokable manually. |
+| `frontend-docs` | sonnet | Same as `backend-docs` but for `mobile/docs/ARCHITECTURE.md`. Auto-triggered after `frontend-coder` finishes (hook in `.claude/settings.json`). |
+| `verifier` | haiku | Runs `uv run pytest` / `npm run typecheck` depending on what changed and reports. Never edits. Runs between the coders and `reviewer`. |
 
-Typical flow: `explorer` → `backend-coder` and/or `frontend-coder` (and `eas-agent` if native/build config is touched) → `reviewer`. `backend-docs` runs automatically whenever `backend-coder` finishes, via a `SubagentStop` hook in `.claude/settings.json`.
+Typical flow: `explorer` → `backend-coder` and/or `frontend-coder` (and `eas-agent` if native/build config is touched) → `verifier` → `reviewer`. `backend-docs` / `frontend-docs` run automatically whenever `backend-coder` / `frontend-coder` finish, via a `SubagentStop` hook in `.claude/settings.json`.
 
 Agent instructions are written in Spanish and should stay that way for consistency.
 
