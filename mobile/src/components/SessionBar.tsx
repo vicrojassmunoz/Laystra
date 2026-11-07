@@ -111,6 +111,7 @@ export default function SessionBar({
             variant={paused ? "filled" : "tinted"}
             size="compact"
             iconOnly
+            disabled={startedAt === null}
             onPress={onTogglePause}
           />
           <Button title="Completar" icon="check" variant="filled" size="compact" onPress={onComplete} />
@@ -128,6 +129,11 @@ export default function SessionBar({
       {paused ? (
         <Txt variant="subhead" tone="warning" weight="600">
           Sesión en pausa
+        </Txt>
+      ) : null}
+      {startedAt === null ? (
+        <Txt variant="footnote" tone="secondary">
+          Sesión preparada: el cronómetro empieza al completar tu primera serie.
         </Txt>
       ) : null}
       {nextLabel ? (

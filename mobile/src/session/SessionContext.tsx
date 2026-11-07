@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import {
@@ -14,7 +15,7 @@ import {
   useState,
 } from "react";
 
-import { TodayExercise } from "../api/today";
+import { TodayExercise, todayIsoDate } from "../api/today";
 import { SetDraft } from "../components/SupersetBlock";
 
 // Tipos del formulario de la sesión (antes vivían dentro de TodayScreen).
@@ -38,6 +39,107 @@ export type SavedSummary = {
 
 type Snapshot = { formTarget: FormTarget; formRows: ExerciseDraft[]; notes: string };
 
+// Borrador de sesión persistido en AsyncStorage (mismo patrón que
+// theme/appearance.ts: try/catch, el almacenamiento es "best effort"). Así,
+// si iOS mata la app a mitad de entreno, al reabrirla se recuperan cronómetro
+// y series. Solo se guarda mientras hay sesión activa.
+// IMPORTANTE: cualquier cambio en la forma de ExerciseDraft (o de lo que contiene:
+// TodayExercise, SetDraft) obliga a subir esta clave a ".v2": un borrador viejo
+// con otra forma se restauraría sin validar y podría romper la pantalla Sesión.
+const DRAFT_KEY = "laystra.sessionDraft.v1";
+// Un borrador más viejo que esto se descarta al restaurar (sesión olvidada).
+const DRAFT_MAX_AGE_MS = 18 * 60 * 60 * 1000;
+const PERSIST_DEBOUNCE_MS = 400;
+
+type PersistedDraft = {
+  savedAt: number;
+  // null = sesión "preparada": existe el borrador pero el cronómetro aún no ha arrancado.
+  startedAt: number | null;
+  pausedAt: number | null;
+  lastSetAt: number | null;
+  segmentStart: number | null;
+  draftKey: string | null;
+  formTarget: FormTarget | null;
+  formRows: ExerciseDraft[];
+  notes: string;
+  submitted: boolean;
+  skipped: boolean;
+  savedSummaries: SavedSummary[];
+  snapshot: Snapshot | null;
+  routineSaved: boolean;
+};
+
+// Día (YYYY-MM-DD, hora local) al que pertenece el borrador: el de su draftKey
+// (que empieza por la fecha de /today) o, si no hay, el de su inicio.
+function draftDay(d: PersistedDraft): string {
+  const fromKey = d.draftKey?.split("|")[0];
+  if (fromKey && /^\d{4}-\d{2}-\d{2}$/.test(fromKey)) {
+    return fromKey;
+  }
+  const dt = new Date(d.startedAt ?? d.savedAt);
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getDate()).padStart(2, "0");
+  return `${dt.getFullYear()}-${mm}-${dd}`;
+}
+
+function isNumOrNull(v: unknown): v is number | null {
+  return v === null || typeof v === "number";
+}
+
+// Validación mínima del JSON leído: si algo no cuadra se ignora el borrador en
+// vez de arriesgar un crash al restaurar.
+function parseDraft(raw: string | null): PersistedDraft | null {
+  if (raw === null) {
+    return null;
+  }
+  try {
+    const d = JSON.parse(raw) as Partial<PersistedDraft>;
+    if (
+      !isNumOrNull(d.segmentStart ?? null) ||
+      !(d.draftKey === undefined || d.draftKey === null || typeof d.draftKey === "string") ||
+      !isNumOrNull(d.startedAt ?? null) ||
+      typeof d.savedAt !== "number" ||
+      !isNumOrNull(d.pausedAt ?? null) ||
+      !isNumOrNull(d.lastSetAt ?? null) ||
+      !Array.isArray(d.formRows) ||
+      !Array.isArray(d.savedSummaries)
+    ) {
+      return null;
+    }
+    if (Date.now() - d.savedAt > DRAFT_MAX_AGE_MS) {
+      return null;
+    }
+    return {
+      savedAt: d.savedAt,
+      startedAt: d.startedAt ?? null,
+      pausedAt: d.pausedAt ?? null,
+      lastSetAt: d.lastSetAt ?? null,
+      segmentStart: d.segmentStart ?? null,
+      draftKey: d.draftKey ?? null,
+      formTarget: d.formTarget ?? null,
+      formRows: d.formRows,
+      notes: typeof d.notes === "string" ? d.notes : "",
+      submitted: d.submitted === true,
+      skipped: d.skipped === true,
+      savedSummaries: d.savedSummaries,
+      snapshot: d.snapshot ?? null,
+      routineSaved: d.routineSaved === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function maxSetId(rows: ExerciseDraft[]): number {
+  let max = 0;
+  for (const row of rows) {
+    for (const s of row.sets) {
+      max = Math.max(max, s.id);
+    }
+  }
+  return max;
+}
+
 // "¿Sigues por aquí?": si pasa 1 h sin teclear nada nuevo en la sesión, llega
 // una notificación local. Se programa en el sistema (no depende de que la app
 // siga viva en primer plano) y se reprograma en cada actividad.
@@ -50,6 +152,10 @@ export const INACTIVITY_LABEL =
 const INACTIVITY_BODY = `Ey, ¿sigues por aquí? Llevas ${INACTIVITY_LABEL} sin registrar nada en tu sesión.`;
 // Teclear dispara muchos touch(): se agrupan para no reprogramar en cada tecla.
 const RESCHEDULE_DEBOUNCE_MS = 2000;
+// Identificador fijo: reprogramar con el mismo id sustituye la notificación en vez
+// de duplicarla, y se puede cancelar siempre por id (sin cancelAll: los recordatorios
+// de hábitos "habit-*" son notificaciones locales aparte).
+const INACTIVITY_ID = "laystra.inactivity";
 
 // Las notificaciones locales programadas no existen en web (vista previa en
 // navegador): todo lo de aviso de inactividad se salta ahí.
@@ -67,8 +173,14 @@ if (NOTIFICATIONS_SUPPORTED) {
 }
 
 type SessionValue = {
+  // true cuando ya se intentó restaurar el borrador guardado. Hasta entonces la
+  // pantalla Sesión no debe reconstruir el formulario (machacaría lo restaurado).
+  hydrated: boolean;
   // --- Sesión (cronómetro) ---
+  // Hay una sesión abierta: preparada (sin cronómetro) o en marcha.
   active: boolean;
+  // El cronómetro ya arrancó (primera serie completada). active && !running = "preparada".
+  running: boolean;
   // ms epoch del inicio. Al reanudar tras una pausa se desplaza hacia delante lo
   // que duró la pausa, así (now - startedAt) nunca cuenta el tiempo pausado.
   startedAt: number | null;
@@ -82,6 +194,10 @@ type SessionValue = {
   setLastSetAt: Dispatch<SetStateAction<number | null>>;
   // true si el usuario no concedió permiso de notificaciones al empezar.
   notificationsDenied: boolean;
+  // Abre la sesión SIN cronómetro (estado "preparada"): se pueden elegir ejercicios
+  // y el tiempo no cuenta hasta startSession().
+  prepareSession: () => void;
+  // Arranca el cronómetro (se llama al completar la primera serie). Abre la sesión si no lo estaba.
   startSession: () => void;
   // Termina la sesión y descarta el borrador (el que ya se guardó está a salvo en el backend).
   stopSession: () => void;
@@ -101,6 +217,12 @@ type SessionValue = {
   setSkipped: Dispatch<SetStateAction<boolean>>;
   savedSummaries: SavedSummary[];
   setSavedSummaries: Dispatch<SetStateAction<SavedSummary[]>>;
+  // "Guardar como rutina" ya hecho para el entreno libre actual (persiste en el borrador).
+  routineSaved: boolean;
+  setRoutineSaved: Dispatch<SetStateAction<boolean>>;
+  // Pide que el próximo guardado del borrador sea inmediato (sin debounce).
+  // Llamar justo antes de los setState que reflejan un guardado en el backend.
+  persistNow: () => void;
   expandedAfterSave: Set<string>;
   setExpandedAfterSave: Dispatch<SetStateAction<Set<string>>>;
   notes: string;
@@ -125,9 +247,11 @@ export function useSession(): SessionValue {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [prepared, setPrepared] = useState(false);
   const [pausedAt, setPausedAt] = useState<number | null>(null);
   const [lastSetAt, setLastSetAt] = useState<number | null>(null);
   const [notificationsDenied, setNotificationsDenied] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
 
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
   const [formRows, setFormRows] = useState<ExerciseDraft[]>([]);
@@ -137,6 +261,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [savedSummaries, setSavedSummaries] = useState<SavedSummary[]>([]);
   const [expandedAfterSave, setExpandedAfterSave] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState("");
+  const [routineSaved, setRoutineSaved] = useState(false);
+  const persistImmediateRef = useRef(false);
+  const persistNow = useCallback(() => {
+    persistImmediateRef.current = true;
+  }, []);
 
   const draftKeyRef = useRef<string | null>(null);
   const snapshotRef = useRef<Snapshot | null>(null);
@@ -147,17 +276,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const activeRef = useRef(false);
   const pausedRef = useRef(false);
   const pausedAtRef = useRef<number | null>(null);
-  const notificationIdRef = useRef<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelInactivity = useCallback(async () => {
-    const id = notificationIdRef.current;
-    notificationIdRef.current = null;
-    if (id === null) {
+    if (!NOTIFICATIONS_SUPPORTED) {
       return;
     }
     try {
-      await Notifications.cancelScheduledNotificationAsync(id);
+      await Notifications.cancelScheduledNotificationAsync(INACTIVITY_ID);
     } catch {
       // Sin módulo nativo / ya disparada: nada que cancelar.
     }
@@ -169,7 +296,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const id = await Notifications.scheduleNotificationAsync({
+      await Notifications.scheduleNotificationAsync({
+        identifier: INACTIVITY_ID,
         content: { title: "Laystra", body: INACTIVITY_BODY, sound: true },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
@@ -177,10 +305,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         },
       });
       // La sesión pudo terminar (o pausarse) mientras se programaba.
-      if (activeRef.current && !pausedRef.current) {
-        notificationIdRef.current = id;
-      } else {
-        await Notifications.cancelScheduledNotificationAsync(id);
+      if (!activeRef.current || pausedRef.current) {
+        await Notifications.cancelScheduledNotificationAsync(INACTIVITY_ID);
       }
     } catch {
       // Notificaciones no disponibles o sin permiso: la sesión sigue funcionando.
@@ -200,19 +326,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }, RESCHEDULE_DEBOUNCE_MS);
   }, [scheduleInactivity]);
 
-  const startSession = useCallback(() => {
-    if (activeRef.current) {
+  // El permiso se pide aquí (viene de un toque explícito), no al teclear la primera
+  // serie: así el diálogo de iOS no se cruza con el teclado.
+  const prepareSession = useCallback(() => {
+    setPrepared(true);
+    if (!NOTIFICATIONS_SUPPORTED) {
       return;
     }
-    activeRef.current = true;
-    const now = Date.now();
-    setStartedAt(now);
-    segmentStartRef.current = now;
-
     void (async () => {
-      if (!NOTIFICATIONS_SUPPORTED) {
-        return;
-      }
       try {
         let { status } = await Notifications.getPermissionsAsync();
         if (status !== "granted") {
@@ -222,8 +343,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } catch {
         setNotificationsDenied(true);
       }
-      await scheduleInactivity();
     })();
+  }, []);
+
+  const startSession = useCallback(() => {
+    // activeRef = cronómetro en marcha; una sesión preparada (prepared) aún no lo está.
+    if (activeRef.current) {
+      return;
+    }
+    activeRef.current = true;
+    setPrepared(false);
+    const now = Date.now();
+    setStartedAt(now);
+    segmentStartRef.current = now;
+
+    void scheduleInactivity();
   }, [scheduleInactivity]);
 
   const pauseSession = useCallback(() => {
@@ -273,6 +407,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void cancelInactivity();
 
     setStartedAt(null);
+    setPrepared(false);
     setPausedAt(null);
     setLastSetAt(null);
     segmentStartRef.current = null;
@@ -283,15 +418,141 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSubmitted(false);
     setSkipped(false);
     setSavedSummaries([]);
+    setRoutineSaved(false);
     setExpandedAfterSave(new Set());
     draftKeyRef.current = null;
     snapshotRef.current = null;
+
+    // Borra el borrador guardado ya mismo (sin esperar al debounce).
+    if (persistTimerRef.current !== null) {
+      clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    void AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
   }, [cancelInactivity]);
+
+  // Restaurar al abrir la app (una sola vez). Si había una sesión guardada, se
+  // reponen estado y refs (activeRef/pausedRef gobiernan las notificaciones) y,
+  // sobre todo, draftKeyRef: SesionScreen recalcula la clave desde /today y, si
+  // draftKeyRef fuera null, reconstruiría el formulario y pisaría lo restaurado.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      let draft: PersistedDraft | null = null;
+      try {
+        draft = parseDraft(await AsyncStorage.getItem(DRAFT_KEY));
+      } catch {
+        // Sin almacenamiento: se arranca sin borrador.
+      }
+      if (cancelled) {
+        return;
+      }
+      // Un borrador de otro día (sesión olvidada de ayer) se descarta: restaurarlo
+      // mezclaría la fecha vieja con la de hoy y la duración incluiría la noche.
+      if (draft !== null && draftDay(draft) !== todayIsoDate()) {
+        draft = null;
+        void AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
+      }
+      if (draft !== null && !activeRef.current) {
+        // startedAt null = sesión preparada: se restaura sin cronómetro, sin pausa y
+        // sin aviso de inactividad (activeRef sigue en false hasta la primera serie).
+        const wasRunning = draft.startedAt !== null;
+        activeRef.current = wasRunning;
+        pausedRef.current = wasRunning && draft.pausedAt !== null;
+        pausedAtRef.current = wasRunning ? draft.pausedAt : null;
+        segmentStartRef.current = wasRunning ? draft.segmentStart ?? draft.startedAt : null;
+        draftKeyRef.current = draft.draftKey;
+        snapshotRef.current = draft.snapshot;
+        nextSetIdRef.current =
+          Math.max(maxSetId(draft.formRows), maxSetId(draft.snapshot?.formRows ?? [])) + 1;
+        setStartedAt(draft.startedAt);
+        setPrepared(!wasRunning);
+        setPausedAt(wasRunning ? draft.pausedAt : null);
+        setLastSetAt(draft.lastSetAt);
+        setFormTarget(draft.formTarget);
+        setFormRows(draft.formRows);
+        setNotes(draft.notes);
+        setSubmitted(draft.submitted);
+        setSkipped(draft.skipped);
+        setSavedSummaries(draft.savedSummaries);
+        setRoutineSaved(draft.routineSaved);
+        if (wasRunning && draft.pausedAt === null) {
+          void scheduleInactivity();
+        }
+      }
+      setHydrated(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Guardar el borrador (con debounce: teclear dispara muchos cambios). Sin
+  // sesión activa se borra. No escribe hasta haber restaurado, o pisaría el
+  // borrador guardado con el estado vacío de arranque.
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+    if (persistTimerRef.current !== null) {
+      clearTimeout(persistTimerRef.current);
+    }
+    const write = () => {
+      persistTimerRef.current = null;
+      if (startedAt === null && !prepared) {
+        void AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
+        return;
+      }
+      const payload: PersistedDraft = {
+        savedAt: Date.now(),
+        startedAt,
+        pausedAt,
+        lastSetAt,
+        segmentStart: segmentStartRef.current,
+        draftKey: draftKeyRef.current,
+        formTarget,
+        formRows,
+        notes,
+        submitted,
+        skipped,
+        savedSummaries,
+        snapshot: snapshotRef.current,
+        routineSaved,
+      };
+      void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(payload)).catch(() => {});
+    };
+    // Tras guardar un entreno en el backend se escribe ya (persistNow): si iOS mata
+    // la app antes del debounce, al reabrir el borrador seguiría "sin guardar" y
+    // permitiría duplicar el entreno.
+    if (persistImmediateRef.current) {
+      persistImmediateRef.current = false;
+      write();
+      return;
+    }
+    persistTimerRef.current = setTimeout(write, PERSIST_DEBOUNCE_MS);
+  }, [
+    hydrated,
+    startedAt,
+    prepared,
+    pausedAt,
+    lastSetAt,
+    formTarget,
+    formRows,
+    notes,
+    submitted,
+    skipped,
+    savedSummaries,
+    routineSaved,
+  ]);
 
   useEffect(
     () => () => {
       if (debounceRef.current !== null) {
         clearTimeout(debounceRef.current);
+      }
+      if (persistTimerRef.current !== null) {
+        clearTimeout(persistTimerRef.current);
       }
     },
     []
@@ -299,7 +560,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<SessionValue>(
     () => ({
-      active: startedAt !== null,
+      hydrated,
+      active: startedAt !== null || prepared,
+      running: startedAt !== null,
       startedAt,
       pausedAt,
       paused: pausedAt !== null,
@@ -308,6 +571,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       lastSetAt,
       setLastSetAt,
       notificationsDenied,
+      prepareSession,
       startSession,
       stopSession,
       touch,
@@ -323,6 +587,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSkipped,
       savedSummaries,
       setSavedSummaries,
+      routineSaved,
+      setRoutineSaved,
+      persistNow,
       expandedAfterSave,
       setExpandedAfterSave,
       notes,
@@ -333,12 +600,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       nextSetId,
     }),
     [
+      hydrated,
       startedAt,
+      prepared,
       pausedAt,
       pauseSession,
       resumeSession,
       lastSetAt,
       notificationsDenied,
+      prepareSession,
       startSession,
       stopSession,
       touch,
@@ -348,6 +618,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       submitted,
       skipped,
       savedSummaries,
+      routineSaved,
+      persistNow,
       expandedAfterSave,
       notes,
       nextSetId,

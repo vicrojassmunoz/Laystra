@@ -918,8 +918,10 @@ const useStyles = makeStyles(({ colors }) => ({
   // que el límite nunca se aplicaba de verdad: la tarjeta crecía tanto como
   // su contenido (todos los ejercicios) y lo que no cabía en pantalla
   // quedaba cortado por el borde, no accesible con scroll.
+  // (92% y no 70%: con el teclado abierto KeyboardAvoidingView resta su altura de
+  // este tope; con 70% no quedaba sitio para los resultados del buscador.)
   avoider: {
-    maxHeight: "70%",
+    maxHeight: "92%",
   },
   modalCard: {
     backgroundColor: colors.surface,
