@@ -4,6 +4,19 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## 2026-11-07 — v3: sesión rápida, hábitos, eventos y perfil vivo
+
+Spec en [V3.md](V3.md).
+
+- **Sesión:** sesión rápida sin rutina, "Guardar como rutina", añadir/quitar ejercicios sobre la marcha, borrador persistido (sobrevive a que iOS cierre la app) y duración guardada.
+- **Descanso (#8):** cuenta atrás tras cada serie (90 s por defecto, configurable en Perfil), ±15 s, saltar y notificación local.
+- **Hábitos y eventos:** hábitos diarios con recordatorios locales (agua y pasos integrados); Objetivos pasa a Eventos, con cuenta atrás.
+- **Pasos:** Pedometer del iPhone.
+- **Perfil:** foto (solo en el dispositivo), progreso corporal y lesiones con avisos.
+- **Backend:** `Workout.duration_seconds`, `/injuries`, `/habits`, `/steps`.
+
+---
+
 ## 2026-11-02 — "Completar" sesión (guardar a medias)
 
 Nuevo botón **Completar** en la barra de Sesión, junto a Pausa y Terminar (Pausa y Terminar pasan a solo icono). Guarda lo hecho y cierra la sesión:
