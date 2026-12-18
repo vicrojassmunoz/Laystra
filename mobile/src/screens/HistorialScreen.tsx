@@ -482,7 +482,7 @@ export default function HistorialScreen() {
   }
 
   if (state.status === "error") {
-    return <ScreenError message={state.message} />;
+    return <ScreenError message={state.message} onRetry={load} />;
   }
 
   const { workouts, exercises, routines } = state;
@@ -823,13 +823,13 @@ export default function HistorialScreen() {
         animationType="slide"
         onRequestClose={() => setAddExercisePickerVisible(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setAddExercisePickerVisible(false)}>
+        <Pressable accessible={false} style={styles.modalBackdrop} onPress={() => setAddExercisePickerVisible(false)}>
           <KeyboardAvoidingView
             style={styles.avoider}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
             keyboardVerticalOffset={0}
           >
-            <Pressable style={styles.modalCard} onPress={() => {}}>
+            <Pressable accessible={false} style={styles.modalCard} onPress={() => {}}>
               <SheetHeader title="Añadir ejercicio" onClose={() => setAddExercisePickerVisible(false)} />
               {state.status === "ready" && (
                 <ExercisePickerList

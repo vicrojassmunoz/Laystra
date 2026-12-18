@@ -157,7 +157,7 @@ export default function HoyScreen() {
     return <ScreenLoading />;
   }
   if (state.status === "error") {
-    return <ScreenError message={state.message} />;
+    return <ScreenError message={state.message} onRetry={load} />;
   }
 
   const { today, routines, exercises, workouts, water } = state;

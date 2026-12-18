@@ -44,14 +44,20 @@ def create_workout(payload: WorkoutCreate, db: Session = Depends(get_db)) -> mod
         raise HTTPException(status_code=404, detail="Routine not found")
     validate_superset_groups(payload.sets)
 
-    workout = models.Workout(
-        date=payload.date,
-        routine_id=payload.routine_id,
-        notes=payload.notes,
-        duration_seconds=payload.duration_seconds,
-        sets=_sets_from_payload(payload.sets, db),
-    )
-    db.add(workout)
+    # Reintento de un guardado cuya respuesta se perdió: se actualiza el mismo
+    # entreno (el usuario pudo corregir algo entre medias) en vez de duplicarlo.
+    workout = None
+    if payload.client_id is not None:
+        workout = db.query(models.Workout).filter_by(client_id=payload.client_id).first()
+    if workout is None:
+        workout = models.Workout(client_id=payload.client_id)
+        db.add(workout)
+
+    workout.date = payload.date
+    workout.routine_id = payload.routine_id
+    workout.notes = payload.notes
+    workout.duration_seconds = payload.duration_seconds
+    workout.sets = _sets_from_payload(payload.sets, db)
     db.commit()
     db.refresh(workout)
     return workout

@@ -19,6 +19,7 @@ import { TodayExercise, todayIsoDate } from "../api/today";
 import { SetDraft } from "../components/SupersetBlock";
 import { haptic } from "../motion/motion";
 import { getRestSeconds, loadRestSeconds } from "../utils/restTimer";
+import { isStaleDraft } from "../utils/sessionDay";
 
 // Tipos del formulario de la sesión (antes vivían dentro de TodayScreen).
 export type ExerciseDraft = {
@@ -73,6 +74,8 @@ type PersistedDraft = {
   // Campo opcional añadido después: un borrador viejo sin él se lee como null, así
   // que no hace falta subir DRAFT_KEY.
   restEndAt: number | null;
+  // Id del guardado en curso (ver SesionScreen). Opcional, como restEndAt.
+  clientId: string | null;
 };
 
 // Día (YYYY-MM-DD, hora local) al que pertenece el borrador: el de su draftKey
@@ -132,6 +135,7 @@ export function parseDraft(raw: string | null): PersistedDraft | null {
       snapshot: d.snapshot ?? null,
       routineSaved: d.routineSaved === true,
       restEndAt: d.restEndAt ?? null,
+      clientId: typeof d.clientId === "string" ? d.clientId : null,
     };
   } catch {
     return null;
@@ -258,6 +262,9 @@ type SessionValue = {
   setExpandedAfterSave: Dispatch<SetStateAction<Set<string>>>;
   notes: string;
   setNotes: Dispatch<SetStateAction<string>>;
+  // Id con el que se guarda el entreno en curso: reintentar no lo duplica.
+  clientId: string | null;
+  setClientId: Dispatch<SetStateAction<string | null>>;
   draftKeyRef: MutableRefObject<string | null>;
   snapshotRef: MutableRefObject<Snapshot | null>;
   // Inicio del tramo del entreno actual: arranca con la sesión y se mueve al
@@ -294,6 +301,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [expandedAfterSave, setExpandedAfterSave] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState("");
   const [routineSaved, setRoutineSaved] = useState(false);
+  const [clientId, setClientId] = useState<string | null>(null);
   const persistImmediateRef = useRef(false);
   const persistNow = useCallback(() => {
     persistImmediateRef.current = true;
@@ -596,6 +604,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSkipped(false);
     setSavedSummaries([]);
     setRoutineSaved(false);
+    setClientId(null);
     setExpandedAfterSave(new Set());
     draftKeyRef.current = null;
     snapshotRef.current = null;
@@ -625,9 +634,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (cancelled) {
         return;
       }
-      // Un borrador de otro día (sesión olvidada de ayer) se descarta: restaurarlo
-      // mezclaría la fecha vieja con la de hoy y la duración incluiría la noche.
-      if (draft !== null && draftDay(draft) !== todayIsoDate()) {
+      // Un borrador de otro día que lleva horas sin tocarse (sesión olvidada) se
+      // descarta. Si es reciente, es un entreno que ha cruzado la medianoche.
+      if (draft !== null && isStaleDraft(draftDay(draft), draft.savedAt, todayIsoDate(), Date.now())) {
         draft = null;
         void AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
       }
@@ -662,6 +671,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setSkipped(draft.skipped);
         setSavedSummaries(draft.savedSummaries);
         setRoutineSaved(draft.routineSaved);
+        setClientId(draft.clientId);
         if (wasRunning && draft.pausedAt === null) {
           void scheduleInactivity();
         }
@@ -706,6 +716,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         snapshot: snapshotRef.current,
         routineSaved,
         restEndAt,
+        clientId,
       };
       void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(payload)).catch(() => {});
     };
@@ -732,6 +743,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     savedSummaries,
     routineSaved,
     restEndAt,
+    clientId,
   ]);
 
   useEffect(
@@ -781,6 +793,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSavedSummaries,
       routineSaved,
       setRoutineSaved,
+      clientId,
+      setClientId,
       persistNow,
       expandedAfterSave,
       setExpandedAfterSave,
@@ -815,6 +829,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       skipped,
       savedSummaries,
       routineSaved,
+      clientId,
       persistNow,
       expandedAfterSave,
       notes,

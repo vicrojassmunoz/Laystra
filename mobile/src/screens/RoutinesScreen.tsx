@@ -376,7 +376,7 @@ export default function RoutinesScreen() {
   }
 
   if (state.status === "error") {
-    return <ScreenError message={state.message} />;
+    return <ScreenError message={state.message} onRetry={load} />;
   }
 
   const { routines, exercises } = state;
@@ -637,7 +637,7 @@ export default function RoutinesScreen() {
         animationType="slide"
         onRequestClose={() => setPickerRowId(null)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setPickerRowId(null)}>
+        <Pressable accessible={false} style={styles.modalBackdrop} onPress={() => setPickerRowId(null)}>
           {/* Este Modal se renderiza fuera del navigator de tabs, así que no
               lleva useBottomTabBarHeight() como offset (eso es correcto para
               el KeyboardAvoidingView de la pantalla normal más arriba, que sí
@@ -648,7 +648,7 @@ export default function RoutinesScreen() {
             behavior={Platform.OS === "ios" ? "padding" : undefined}
             keyboardVerticalOffset={0}
           >
-            <Pressable style={styles.modalCard} onPress={() => {}}>
+            <Pressable accessible={false} style={styles.modalCard} onPress={() => {}}>
               <SheetHeader title="Elige un ejercicio" onClose={() => setPickerRowId(null)} />
 
               <ExercisePickerList
@@ -689,13 +689,13 @@ export default function RoutinesScreen() {
         animationType="slide"
         onRequestClose={() => setSupersetPickerVisible(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setSupersetPickerVisible(false)}>
+        <Pressable accessible={false} style={styles.modalBackdrop} onPress={() => setSupersetPickerVisible(false)}>
           <KeyboardAvoidingView
             style={styles.avoider}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
             keyboardVerticalOffset={0}
           >
-            <Pressable style={styles.modalCard} onPress={() => {}}>
+            <Pressable accessible={false} style={styles.modalCard} onPress={() => {}}>
               <SheetHeader
                 title="Elige ejercicios para la super-serie"
                 onClose={() => setSupersetPickerVisible(false)}

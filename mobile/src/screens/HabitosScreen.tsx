@@ -265,7 +265,7 @@ export default function HabitosScreen() {
   }
 
   if (state.status === "loading") return <ScreenLoading />;
-  if (state.status === "error") return <ScreenError message={state.message} />;
+  if (state.status === "error") return <ScreenError message={state.message} onRetry={load} />;
 
   const { today, inactive } = state;
   const formKind = editing ? editing.kind : kind;
@@ -302,7 +302,7 @@ export default function HabitosScreen() {
           {habit.kind === "count" ? (
             <View style={styles.stepper}>
               <Button
-                title="Restar uno"
+                title={`Restar uno a ${habit.name}`}
                 icon="minus"
                 iconOnly
                 variant="tinted"
@@ -311,7 +311,7 @@ export default function HabitosScreen() {
                 onPress={() => log(item, Math.max(0, item.progress - 1))}
               />
               <Button
-                title="Sumar uno"
+                title={`Sumar uno a ${habit.name}`}
                 icon="plus"
                 iconOnly
                 variant="tinted"

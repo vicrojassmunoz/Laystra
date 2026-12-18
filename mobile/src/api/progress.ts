@@ -11,3 +11,14 @@ export async function fetchProgress(exerciseId: number): Promise<ProgressRespons
 
   return response.json();
 }
+
+export async function fetchProgressMany(exerciseIds: number[]): Promise<ProgressResponse[]> {
+  const query = exerciseIds.map((id) => `ids=${id}`).join("&");
+  const response = await fetch(`${API_BASE_URL}/exercises/progress?${query}`);
+
+  if (!response.ok) {
+    throw new Error(await buildErrorMessage(response));
+  }
+
+  return response.json();
+}

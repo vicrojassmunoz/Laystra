@@ -172,7 +172,7 @@ export default function HomeScreen() {
     return <ScreenLoading />;
   }
   if (state.status === "error") {
-    return <ScreenError message={state.message} />;
+    return <ScreenError message={state.message} onRetry={load} />;
   }
 
   const { days, water, routineName, habits, goals } = state;

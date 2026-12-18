@@ -198,7 +198,7 @@ export default function UserScreen() {
     return <ScreenLoading />;
   }
   if (state.status === "error") {
-    return <ScreenError message={state.message} />;
+    return <ScreenError message={state.message} onRetry={load} />;
   }
 
   const { metrics } = state;
