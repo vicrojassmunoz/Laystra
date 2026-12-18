@@ -1,8 +1,11 @@
+import os
+import secrets
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.db import SessionLocal, init_db
 from app.routers import (
@@ -38,7 +41,23 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 app = FastAPI(title="Laystra API", lifespan=lifespan)
 
-# Wildcard is fine here: single-user personal app, no auth, LAN-only for now.
+@app.middleware("http")
+async def require_api_key(request: Request, call_next):
+    """Exige X-API-Key en todo salvo /health cuando LAYSTRA_API_KEY está definida.
+
+    Sin la variable (desarrollo local) no se exige; docker-compose.yml no arranca
+    sin ella, así que producción no puede quedar abierta por olvido.
+    """
+    api_key = os.environ.get("LAYSTRA_API_KEY")
+    if api_key and request.url.path != "/health":
+        sent = request.headers.get("x-api-key", "")
+        if not secrets.compare_digest(sent.encode(), api_key.encode()):
+            return JSONResponse({"detail": "Invalid or missing API key"}, status_code=401)
+    return await call_next(request)
+
+
+# Registrado después del anterior para quedar por fuera: así responde los
+# preflight y añade las cabeceras CORS también a los 401.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
