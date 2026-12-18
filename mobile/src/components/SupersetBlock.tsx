@@ -18,6 +18,9 @@ export type SetDraft = {
   id: number;
   weight: string;
   reps: string;
+  // id de la serie de la que se autorrellenó el peso (ver utils/autofill.ts).
+  // Opcional: un borrador guardado sin él sigue siendo válido.
+  autoFrom?: number;
 };
 
 export type SupersetBlockMember = {
