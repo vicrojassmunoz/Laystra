@@ -304,3 +304,61 @@ def test_analytics_summary_uses_set_unit_not_exercise_default(client: TestClient
     body = client.get("/analytics/summary").json()
 
     assert body["week_tonnage"] == pytest.approx(45.359237)
+
+
+def _log(client: TestClient, day: date, exercise_id: int, *sets: tuple[float, int]) -> None:
+    response = client.post(
+        "/workouts",
+        json={
+            "date": day.isoformat(),
+            "sets": [
+                {"exercise_id": exercise_id, "weight": weight, "reps": reps, "order": order}
+                for order, (weight, reps) in enumerate(sets)
+            ],
+        },
+    )
+    assert response.status_code == 201
+
+
+def test_weekly_tonnage_uses_rolling_weeks_oldest_first(client: TestClient) -> None:
+    today = date.today()
+    exercise_id = _exercise_id_by_name(client, "Press banca")
+    _log(client, today, exercise_id, (100, 5))
+    _log(client, today - timedelta(days=7), exercise_id, (50, 4))
+    _log(client, today - timedelta(days=56), exercise_id, (200, 1))  # fuera de las 8 semanas
+
+    weeks = client.get("/analytics/summary").json()["weekly_tonnage"]
+
+    assert len(weeks) == 8
+    assert weeks[-1]["end"] == today.isoformat()
+    assert weeks[-1]["start"] == (today - timedelta(days=6)).isoformat()
+    assert [w["tonnage"] for w in weeks] == [0.0] * 6 + [200.0, 500.0]
+    assert [w["workouts"] for w in weeks] == [0] * 6 + [1, 1]
+
+
+def test_recent_prs_skip_baseline_and_flag_weight_and_volume(client: TestClient) -> None:
+    today = date.today()
+    exercise_id = _exercise_id_by_name(client, "Press banca")
+    _log(client, today - timedelta(days=10), exercise_id, (50, 5))  # base, no es récord
+    _log(client, today - timedelta(days=5), exercise_id, (50, 8))  # solo volumen
+    _log(client, today - timedelta(days=2), exercise_id, (50, 8), (60, 1))  # solo peso
+    _log(client, today, exercise_id, (60, 1))  # empate, no cuenta
+
+    prs = client.get("/analytics/summary").json()["recent_prs"]
+
+    assert [
+        (p["weight"], p["reps"], p["is_weight_pr"], p["is_volume_pr"]) for p in prs
+    ] == [(60.0, 1, True, False), (50.0, 8, False, True)]
+    assert prs[0]["exercise_name"] == "Press banca"
+
+
+def test_recent_prs_compare_against_older_history_but_only_list_last_30_days(
+    client: TestClient,
+) -> None:
+    today = date.today()
+    exercise_id = _exercise_id_by_name(client, "Press banca")
+    _log(client, today - timedelta(days=90), exercise_id, (80, 5))
+    _log(client, today - timedelta(days=60), exercise_id, (90, 5))  # récord, pero antiguo
+    _log(client, today - timedelta(days=1), exercise_id, (85, 5))  # no supera los 90
+
+    assert client.get("/analytics/summary").json()["recent_prs"] == []

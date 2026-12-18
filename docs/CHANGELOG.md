@@ -4,6 +4,12 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## 2026-12-18 — Análisis: tendencia y récords
+
+En `dev`, sin desplegar. `GET /analytics/summary` añade `weekly_tonnage` (8 semanas móviles) y `recent_prs` (30 días). Análisis muestra la variación frente a los 7 días anteriores, el gráfico y los récords.
+
+---
+
 ## 2026-11-07 — v3: sesión rápida, hábitos, eventos y perfil vivo
 
 Spec en [V3.md](V3.md).
