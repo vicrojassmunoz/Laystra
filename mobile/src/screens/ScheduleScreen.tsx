@@ -120,7 +120,7 @@ export default function ScheduleScreen() {
     return <ScreenLoading />;
   }
   if (state.status === "error") {
-    return <ScreenError message={state.message} />;
+    return <ScreenError message={state.message} onRetry={load} />;
   }
 
   const { schedule, routines } = state;
@@ -168,8 +168,8 @@ export default function ScheduleScreen() {
       </Section>
 
       <Modal visible={openDay !== null} transparent animationType="slide" onRequestClose={closeDayModal}>
-        <Pressable style={styles.backdrop} onPress={closeDayModal}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+        <Pressable accessible={false} style={styles.backdrop} onPress={closeDayModal}>
+          <Pressable accessible={false} style={styles.sheet} onPress={() => {}}>
             <View style={styles.grabber} />
             <Txt variant="title3" style={{ textAlign: "center" }}>
               {openDay !== null ? DAY_LABELS[openDay] : ""}

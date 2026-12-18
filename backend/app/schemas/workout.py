@@ -51,6 +51,7 @@ class WorkoutBase(BaseModel):
 
 
 class WorkoutCreate(WorkoutBase):
+    client_id: str | None = Field(default=None, min_length=8, max_length=64)
     sets: list[WorkoutSetCreate] = Field(default=[], max_length=500)
     duration_seconds: int | None = Field(default=None, ge=0, le=10**9)
 

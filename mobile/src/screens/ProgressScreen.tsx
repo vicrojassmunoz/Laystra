@@ -166,7 +166,7 @@ export default function ProgressScreen() {
     return <ScreenLoading />;
   }
   if (state.status === "error") {
-    return <ScreenError message={state.message} />;
+    return <ScreenError message={state.message} onRetry={load} />;
   }
 
   // ---------- Detalle de un ejercicio ----------

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, selectinload
 
 from app import models
@@ -57,19 +57,18 @@ def update_exercise(
     return exercise
 
 
-@router.get("/{exercise_id}/progress", response_model=ProgressResponse)
-def get_exercise_progress(exercise_id: int, db: Session = Depends(get_db)) -> ProgressResponse:
-    exercise = db.get(models.Exercise, exercise_id)
-    if exercise is None:
-        raise HTTPException(status_code=404, detail="Exercise not found")
-
-    workouts = (
+def _workouts_with(exercise_ids: list[int], db: Session) -> list[models.Workout]:
+    return (
         db.query(models.Workout)
-        .filter(models.Workout.sets.any(models.WorkoutSet.exercise_id == exercise_id))
+        .filter(models.Workout.sets.any(models.WorkoutSet.exercise_id.in_(exercise_ids)))
         .options(selectinload(models.Workout.sets))
         .order_by(models.Workout.date, models.Workout.id)
         .all()
     )
+
+
+def _progress(exercise: models.Exercise, workouts: list[models.Workout]) -> ProgressResponse:
+    exercise_id = exercise.id
     points: list[ProgressPoint] = []
     for workout in workouts:
         matching_sets = [s for s in workout.sets if s.exercise_id == exercise_id]
@@ -95,3 +94,22 @@ def get_exercise_progress(exercise_id: int, db: Session = Depends(get_db)) -> Pr
         )
 
     return ProgressResponse(exercise_id=exercise.id, exercise_name=exercise.name, points=points)
+
+
+@router.get("/progress", response_model=list[ProgressResponse])
+def get_progress_batch(
+    ids: list[int] = Query(max_length=100), db: Session = Depends(get_db)
+) -> list[ProgressResponse]:
+    """Progreso de varios ejercicios en una sola petición (los ids desconocidos se omiten)."""
+    exercises = db.query(models.Exercise).filter(models.Exercise.id.in_(ids)).all()
+    workouts = _workouts_with(ids, db)
+    return [_progress(exercise, workouts) for exercise in exercises]
+
+
+@router.get("/{exercise_id}/progress", response_model=ProgressResponse)
+def get_exercise_progress(exercise_id: int, db: Session = Depends(get_db)) -> ProgressResponse:
+    exercise = db.get(models.Exercise, exercise_id)
+    if exercise is None:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+
+    return _progress(exercise, _workouts_with([exercise_id], db))

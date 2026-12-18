@@ -36,6 +36,7 @@ def init_db() -> None:
     _backfill_workout_set_units()
     _ensure_builtin_habit_index()
     _ensure_workout_set_indexes()
+    _ensure_workout_client_id_index()
 
 
 def _ensure_workout_set_indexes(target_engine: Engine | None = None) -> None:
@@ -45,6 +46,15 @@ def _ensure_workout_set_indexes(target_engine: Engine | None = None) -> None:
             conn.execute(
                 text(f"CREATE INDEX IF NOT EXISTS ix_workout_sets_{column} ON workout_sets({column})")
             )
+        conn.commit()
+
+
+def _ensure_workout_client_id_index(target_engine: Engine | None = None) -> None:
+    """Un client_id identifica un solo entreno (los NULL no chocan). Idempotente."""
+    with (target_engine or engine).connect() as conn:
+        conn.execute(
+            text("CREATE UNIQUE INDEX IF NOT EXISTS uq_workouts_client_id ON workouts(client_id)")
+        )
         conn.commit()
 
 
@@ -83,7 +93,7 @@ _COLUMNS_TO_ADD: dict[str, list[tuple[str, str]]] = {
     "routine_exercises": [("superset_group", "INTEGER")],
     "workout_sets": [("superset_group", "INTEGER"), ("unit", "TEXT")],
     "exercises": [("muscle_group_primary", "TEXT")],
-    "workouts": [("notes", "TEXT"), ("duration_seconds", "INTEGER")],
+    "workouts": [("notes", "TEXT"), ("duration_seconds", "INTEGER"), ("client_id", "TEXT")],
 }
 
 

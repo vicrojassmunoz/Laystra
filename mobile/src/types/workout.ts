@@ -16,6 +16,8 @@ export type WorkoutSet = WorkoutSetCreate & {
 };
 
 export type WorkoutCreate = {
+  // Id del guardado: repetir el POST con el mismo no duplica el entreno.
+  client_id?: string;
   date: string;
   routine_id: number | null;
   // Sensaciones (texto libre). null/omitido = sin nota. Un PUT sin `notes` la borra.

@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { makeStyles, space, useTheme } from "../../theme/theme";
 import Txt from "./Txt";
+import Button from "./Button";
 
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.bg },
@@ -59,7 +60,7 @@ export function ScreenLoading() {
   );
 }
 
-export function ScreenError({ message }: { message: string }) {
+export function ScreenError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
@@ -71,6 +72,7 @@ export function ScreenError({ message }: { message: string }) {
         <Txt variant="subhead" style={{ textAlign: "center", color: colors.danger }}>
           {message}
         </Txt>
+        <Button title="Reintentar" variant="tinted" onPress={onRetry} />
       </View>
     </SafeAreaView>
   );

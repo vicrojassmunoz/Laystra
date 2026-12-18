@@ -101,6 +101,8 @@ class Workout(Base):
     # Duración de la sesión en segundos (cronómetro de la pantalla Sesión). Nulo =
     # no medida. ADD COLUMN idempotente en app/db.py.
     duration_seconds: Mapped[int | None] = mapped_column(nullable=True, default=None)
+    # Id que genera la app por guardado: reintentar un POST no duplica el entreno.
+    client_id: Mapped[str | None] = mapped_column(nullable=True, default=None)
 
     sets: Mapped[list["WorkoutSet"]] = relationship(
         back_populates="workout",

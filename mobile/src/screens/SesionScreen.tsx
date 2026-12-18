@@ -14,9 +14,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { fetchBodyMetrics } from "../api/bodyMetrics";
 import { fetchExercises } from "../api/exercises";
-import { fetchProgress } from "../api/progress";
+import { fetchProgressMany } from "../api/progress";
 import { createRoutine, fetchRoutines } from "../api/routines";
-import { createWorkout } from "../api/workouts";
+import { createWorkout, newClientId } from "../api/workouts";
 import { fetchToday, TodayExercise, TodayResponse } from "../api/today";
 import ExercisePickerList from "../components/ExercisePickerList";
 import SheetHeader from "../components/SheetHeader";
@@ -38,6 +38,7 @@ import { RootStackParamList } from "../types/navigation";
 import { Routine, RoutineExerciseCreate } from "../types/routine";
 import { WorkoutSetCreate } from "../types/workout";
 import { applySetPatch } from "../utils/autofill";
+import { keepsStartDay, sessionEnd } from "../utils/sessionDay";
 import { secondaryHint } from "../utils/exercisePicker";
 import { parseDecimalInput } from "../utils/number";
 import { BestMark, NO_PR, PrFlags, computePrFlags } from "../utils/pr";
@@ -236,6 +237,7 @@ export default function SesionScreen() {
     hydrated,
     startedAt: sessionStartedAt,
     startSession,
+    lastSetAt,
     setLastSetAt,
     restEndAt,
     startRest,
@@ -260,6 +262,8 @@ export default function SesionScreen() {
     setSavedSummaries,
     routineSaved,
     setRoutineSaved,
+    clientId,
+    setClientId,
     persistNow,
     expandedAfterSave,
     setExpandedAfterSave,
@@ -356,6 +360,7 @@ export default function SesionScreen() {
     setNotes("");
     setLastSetAt(null);
     setRoutineSaved(false);
+    setClientId(null);
   }
 
   // Cierra la sesión y vuelve a Hoy.
@@ -532,17 +537,14 @@ export default function SesionScreen() {
         // alguna llamada falla, no tira abajo la pantalla -- ese ejercicio
         // simplemente se queda sin badge de PR.
         const progressEpoch = ++progressEpochRef.current;
-        Promise.all(
-          data.exercises.map((exercise) =>
-            fetchProgress(exercise.exercise_id).catch(() => null)
-          )
-        ).then((progresses) => {
+        const ids = data.exercises.map((exercise) => exercise.exercise_id);
+        (ids.length > 0 ? fetchProgressMany(ids).catch(() => []) : Promise.resolve([])).then((progresses) => {
           if (progressEpoch !== progressEpochRef.current) {
             return;
           }
           const bestWeights = new Map<number, BestMark>();
           for (const progress of progresses) {
-            if (!progress || progress.points.length === 0) {
+            if (progress.points.length === 0) {
               continue;
             }
             const best = progress.points.reduce((winner, point) =>
@@ -633,7 +635,6 @@ export default function SesionScreen() {
     if (quick) {
       navigation.setParams({ quick: undefined });
     }
-    const keyChanged = draftKeyRef.current !== key;
     const hasWork = formRows.some((r) =>
       r.sets.some((s) => s.reps.trim() !== "" || s.weight.trim() !== "")
     );
@@ -642,8 +643,16 @@ export default function SesionScreen() {
     // hoy (o cruzar la medianoche) a mitad de entreno borraría lo hecho.
     const keepWork = hasWork && !submitted && !skipped;
 
+    // Entreno con series hechas que cruza la medianoche: conserva la clave (y con
+    // ella la fecha) del día en que se empezó.
+    const hasReps = formRows.some((r) => r.sets.some((s) => s.reps.trim() !== ""));
+    const previousDay = draftKeyRef.current?.split("|")[0];
+    const crossedMidnight =
+      !submitted && !skipped && keepsStartDay(previousDay, state.data.date, hasReps);
+    const keyChanged = !crossedMidnight && draftKeyRef.current !== key;
+
     if (keyChanged) {
-      const dayChanged = draftKeyRef.current?.split("|")[0] !== state.data.date;
+      const dayChanged = previousDay !== state.data.date;
       // Cambió el día (o la rutina de hoy): salvo que haya trabajo sin guardar, se
       // reconstruye y se olvidan los resúmenes de entrenos guardados.
       draftKeyRef.current = key;
@@ -1175,14 +1184,21 @@ export default function SesionScreen() {
     // descuenta las pausas (se desplaza al reanudar); si ahora mismo está en
     // pausa, el final es el instante de la pausa.
     const segmentStart = segmentStartRef.current ?? sessionStartedAt;
-    const endAt = pausedAt ?? Date.now();
+    const endAt = pausedAt ?? sessionEnd(Date.now(), lastSetAt);
     const durationSeconds =
       segmentStart === null ? null : Math.max(0, Math.round((endAt - segmentStart) / 1000));
     // Para "Guardar como rutina": series hechas por ejercicio (las que tienen reps).
     const routineExercises = buildRoutineExercises(rows);
     const wasFree = formTarget.routineId === null;
+    // El mismo id en cada reintento de este entreno (se guarda con el borrador).
+    const saveId = clientId ?? newClientId();
+    if (clientId === null) {
+      persistNow();
+      setClientId(saveId);
+    }
     createWorkout({
-      date: state.data.date,
+      client_id: saveId,
+      date: draftKeyRef.current?.split("|")[0] ?? state.data.date,
       routine_id: formTarget.routineId,
       notes: trimmedNotes === "" ? null : trimmedNotes,
       duration_seconds: durationSeconds,
@@ -1200,6 +1216,7 @@ export default function SesionScreen() {
         }${minutes >= 1 ? ` · ${minutes} min` : ""}`;
         setSavedSummaries((prev) => [...prev, { workoutId: workout.id, label }]);
         setSubmitted(true);
+        setClientId(null);
         setExpandedAfterSave(new Set());
         lastSubmittedSnapshotRef.current = { formTarget, formRows, notes: trimmedNotes };
 
@@ -1277,7 +1294,7 @@ export default function SesionScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       {state.status === "loading" && <ScreenLoading />}
 
-      {state.status === "error" && <ScreenError message={state.message} />}
+      {state.status === "error" && <ScreenError message={state.message} onRetry={load} />}
 
       {state.status === "ready" && (
         <KeyboardAvoidingView
@@ -1616,7 +1633,7 @@ export default function SesionScreen() {
             animationType="slide"
             onRequestClose={() => setPickerStep(null)}
           >
-            <Pressable style={styles.modalBackdrop} onPress={() => setPickerStep(null)}>
+            <Pressable accessible={false} style={styles.modalBackdrop} onPress={() => setPickerStep(null)}>
               {/* Este Modal se renderiza fuera del navigator de tabs (por eso
                   el KeyboardAvoidingView de más abajo, el que envuelve toda
                   la pantalla, no llega hasta aquí dentro) -- así que no usa
@@ -1628,7 +1645,7 @@ export default function SesionScreen() {
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
                 keyboardVerticalOffset={0}
               >
-                <Pressable style={styles.modalCard} onPress={() => {}}>
+                <Pressable accessible={false} style={styles.modalCard} onPress={() => {}}>
                   {pickerStep === "target" && (
                     <>
                       <SheetHeader title="¿Qué quieres loguear?" onClose={() => setPickerStep(null)} />
@@ -1841,13 +1858,13 @@ export default function SesionScreen() {
             animationType="slide"
             onRequestClose={dismissRoutinePrompt}
           >
-            <Pressable style={styles.modalBackdrop} onPress={dismissRoutinePrompt}>
+            <Pressable accessible={false} style={styles.modalBackdrop} onPress={dismissRoutinePrompt}>
               <KeyboardAvoidingView
                 style={styles.avoider}
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
                 keyboardVerticalOffset={0}
               >
-                <Pressable style={[styles.modalCard, { gap: space.md }]} onPress={() => {}}>
+                <Pressable accessible={false} style={[styles.modalCard, { gap: space.md }]} onPress={() => {}}>
                   <Txt variant="title3" style={{ textAlign: "center" }}>
                     Guardar como rutina
                   </Txt>

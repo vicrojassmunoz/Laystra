@@ -289,7 +289,7 @@ export default function AguaScreen() {
     return <ScreenLoading />;
   }
   if (state.status === "error") {
-    return <ScreenError message={state.message} />;
+    return <ScreenError message={state.message} onRetry={load} />;
   }
 
   const { day, containers, history } = state;
@@ -563,8 +563,8 @@ export default function AguaScreen() {
         animationType="slide"
         onRequestClose={() => setAdjust(null)}
       >
-        <Pressable style={styles.backdrop} onPress={() => setAdjust(null)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+        <Pressable accessible={false} style={styles.backdrop} onPress={() => setAdjust(null)}>
+          <Pressable accessible={false} style={styles.sheet} onPress={() => {}}>
             {adjust ? (
               <>
                 <View style={styles.grabber} />
