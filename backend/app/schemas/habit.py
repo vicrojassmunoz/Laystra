@@ -46,7 +46,7 @@ class HabitBase(BaseModel):
 
 
 class HabitCreate(HabitBase):
-    pass
+    target: float | None = Field(default=None, gt=0, le=1_000_000, allow_inf_nan=False)
 
 
 class Habit(HabitBase):

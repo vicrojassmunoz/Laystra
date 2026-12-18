@@ -31,6 +31,7 @@ class ExerciseBase(BaseModel):
 
 
 class ExerciseCreate(ExerciseBase):
+    name: str = Field(min_length=1, max_length=100)
     # Obligatorio al crear: no se puede dar de alta un ejercicio sin clasificar.
     muscle_group_primary: MuscleGroup
 

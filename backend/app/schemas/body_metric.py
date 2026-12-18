@@ -10,7 +10,8 @@ class BodyMetricBase(BaseModel):
 
 
 class BodyMetricCreate(BodyMetricBase):
-    pass
+    weight: float = Field(gt=0, le=1_000, allow_inf_nan=False)
+    body_fat_pct: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
 
 
 class BodyMetric(BodyMetricBase):

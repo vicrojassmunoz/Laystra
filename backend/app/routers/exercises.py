@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import models
 from app.db import get_db
@@ -65,6 +65,8 @@ def get_exercise_progress(exercise_id: int, db: Session = Depends(get_db)) -> Pr
 
     workouts = (
         db.query(models.Workout)
+        .filter(models.Workout.sets.any(models.WorkoutSet.exercise_id == exercise_id))
+        .options(selectinload(models.Workout.sets))
         .order_by(models.Workout.date, models.Workout.id)
         .all()
     )

@@ -4,6 +4,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -41,6 +42,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 app = FastAPI(title="Laystra API", lifespan=lifespan)
 
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    # Sin "input": un Infinity rechazado no es serializable a JSON (daría 500) y
+    # un texto enorme se devolvería entero.
+    detail = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
+    return JSONResponse({"detail": detail}, status_code=422)
+
+
+@app.exception_handler(OverflowError)
+async def overflow_error(request: Request, exc: OverflowError):
+    # Ids fuera del rango de SQLite o fechas que se salen del calendario.
+    return JSONResponse({"detail": "Value out of range"}, status_code=422)
+
+
 @app.middleware("http")
 async def require_api_key(request: Request, call_next):
     """Exige X-API-Key en todo salvo /health cuando LAYSTRA_API_KEY está definida.
@@ -60,7 +75,8 @@ async def require_api_key(request: Request, call_next):
 # preflight y añade las cabeceras CORS también a los 401.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    # La app nativa no usa CORS; solo la vista previa web en local o en la LAN.
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?",
     allow_methods=["*"],
     allow_headers=["*"],
 )

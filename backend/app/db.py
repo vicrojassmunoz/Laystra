@@ -35,6 +35,17 @@ def init_db() -> None:
     _backfill_muscle_groups()
     _backfill_workout_set_units()
     _ensure_builtin_habit_index()
+    _ensure_workout_set_indexes()
+
+
+def _ensure_workout_set_indexes(target_engine: Engine | None = None) -> None:
+    """SQLite no indexa las claves foráneas. Idempotente."""
+    with (target_engine or engine).connect() as conn:
+        for column in ("workout_id", "exercise_id"):
+            conn.execute(
+                text(f"CREATE INDEX IF NOT EXISTS ix_workout_sets_{column} ON workout_sets({column})")
+            )
+        conn.commit()
 
 
 def _ensure_builtin_habit_index(target_engine: Engine | None = None) -> None:
