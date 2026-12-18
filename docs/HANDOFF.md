@@ -11,11 +11,11 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `.claude/`, `.cursor/`, `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore` |
-| Último estado | `main` ae597e1 (v3, 2026-11-07); `dev` va por delante solo en docs y herramientas |
+| Último estado | `main` 5f9cedd (2026-12-18: análisis, arreglos de sesión, tests y CI), desplegado en el backend |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
-| Último build | EAS `preview` ad-hoc `43dc78c2` (SDK 58, commit ae597e1): `https://expo.dev/accounts/vicrojass/projects/laystra/builds/43dc78c2-3151-40a9-9660-ad3981f4abe8`. Sin confirmar que esté instalado y probado en el iPhone |
+| Último build | EAS `preview` ad-hoc `42c8c8e2` (commit 5f9cedd, lanzado el 2026-12-18): `https://expo.dev/accounts/vicrojass/projects/laystra/builds/42c8c8e2-3b2a-467b-80b3-8668fd436823`. Pendiente de instalar y probar ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
-| Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (el último visto es de 2026-11-07) |
+| Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-18; el script rota los antiguos) |
 
 ## v3 (2026-11-07)
 

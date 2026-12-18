@@ -1,9 +1,9 @@
 # Pendiente de probar en el iPhone
 
-Build de referencia: EAS `preview` `43dc78c2` (v3, 2026-11-07). Marcar lo que funcione; debajo de lo que falle, apuntar qué pasó.
+Build de referencia: EAS `preview` `42c8c8e2` (2026-12-18). Marcar lo que funcione; debajo de lo que falle, apuntar qué pasó.
 
 ## Primero
-- [ ] La app instalada es la v3 (aparecen Hábitos, Lesiones y la foto de perfil)
+- [ ] La app instalada es el build nuevo (en Análisis salen los récords)
 
 ## Sesión
 - [ ] Sesión rápida: empezar, loguear y guardar; aparece en Historial con su duración
@@ -25,7 +25,7 @@ Build de referencia: EAS `preview` `43dc78c2` (v3, 2026-11-07). Marcar lo que fu
 - [ ] La foto sigue tras cerrar y reabrir
 - [ ] Una lesión en rodilla avisa al añadir sentadilla; al desactivarla, no
 
-## Análisis (en Expo Go, con el backend local)
+## Análisis
 - [ ] Se ven la comparación con los 7 días anteriores, las barras de 8 semanas y los récords
 
 ## Tacto (arrastrado del 2026-11-02)
