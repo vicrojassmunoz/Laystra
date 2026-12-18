@@ -77,7 +77,7 @@ type PersistedDraft = {
 
 // Día (YYYY-MM-DD, hora local) al que pertenece el borrador: el de su draftKey
 // (que empieza por la fecha de /today) o, si no hay, el de su inicio.
-function draftDay(d: PersistedDraft): string {
+export function draftDay(d: PersistedDraft): string {
   const fromKey = d.draftKey?.split("|")[0];
   if (fromKey && /^\d{4}-\d{2}-\d{2}$/.test(fromKey)) {
     return fromKey;
@@ -94,7 +94,7 @@ function isNumOrNull(v: unknown): v is number | null {
 
 // Validación mínima del JSON leído: si algo no cuadra se ignora el borrador en
 // vez de arriesgar un crash al restaurar.
-function parseDraft(raw: string | null): PersistedDraft | null {
+export function parseDraft(raw: string | null): PersistedDraft | null {
   if (raw === null) {
     return null;
   }

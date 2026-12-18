@@ -270,6 +270,8 @@ export default function SesionScreen() {
     nextSetId,
   } = useSession();
   const [saving, setSaving] = useState(false);
+  // Además del estado: un segundo toque puede llegar antes de que React repinte.
+  const savingRef = useRef(false);
   // "Guardar como rutina" (tras un entreno libre guardado). `routinePrompt` es la
   // hoja con el nombre; `onClose` (solo al terminar la sesión) continúa el cierre
   // tanto si se guarda como si se declina.
@@ -369,7 +371,7 @@ export default function SesionScreen() {
   // medias (p. ej. solo hiciste la mitad del pecho) avisa y guarda SOLO las series
   // con reps; si no hay nada hecho, ofrece terminar sin guardar.
   function handleComplete() {
-    if (state.status !== "ready") {
+    if (state.status !== "ready" || savingRef.current) {
       return;
     }
 
@@ -416,6 +418,11 @@ export default function SesionScreen() {
   }
 
   function handleStopSession() {
+    // Con un guardado en vuelo, su respuesta escribiría sobre una sesión ya cerrada.
+    if (savingRef.current) {
+      return;
+    }
+
     const hasUnsaved =
       !submitted &&
       !skipped &&
@@ -630,14 +637,19 @@ export default function SesionScreen() {
       r.sets.some((s) => s.reps.trim() !== "" || s.weight.trim() !== "")
     );
 
+    // Con series escritas y sin guardar no se reconstruye: editar la rutina de
+    // hoy (o cruzar la medianoche) a mitad de entreno borraría lo hecho.
+    const keepWork = hasWork && !submitted && !skipped;
+
     if (keyChanged) {
-      // Cambió el día (o la rutina de hoy): es un día nuevo, así que también se
-      // olvidan los resúmenes de entrenos guardados anteriormente.
+      const dayChanged = draftKeyRef.current?.split("|")[0] !== state.data.date;
+      // Cambió el día (o la rutina de hoy): salvo que haya trabajo sin guardar, se
+      // reconstruye y se olvidan los resúmenes de entrenos guardados.
       draftKeyRef.current = key;
       // El tramo del entreno vuelve a empezar ahora: si la sesión quedó abierta de
       // un día para otro, duration_seconds no debe incluir la noche. En pausa se
       // ancla al instante de pausa (resumeSession lo desplazará lo que dure).
-      if (sessionStartedAt !== null) {
+      if (sessionStartedAt !== null && (dayChanged || !keepWork)) {
         segmentStartRef.current = pausedAt ?? Date.now();
       }
     }
@@ -659,7 +671,7 @@ export default function SesionScreen() {
       return;
     }
 
-    if (!keyChanged) {
+    if (!keyChanged || keepWork) {
       // Mismo día, misma rutina: conserva lo que haya en pantalla, tanto si
       // el usuario sigue rellenando como si ya se guardó (submitted=true).
       return;
@@ -1089,7 +1101,7 @@ export default function SesionScreen() {
   // partial: ignora las series sin reps en vez de dar error (guardar a medias).
   // finishAfter: tras guardar con éxito, cierra la sesión y vuelve a Hoy.
   function handleSave(opts: { partial?: boolean; finishAfter?: boolean } = {}) {
-    if (state.status !== "ready" || !formTarget) {
+    if (state.status !== "ready" || !formTarget || savingRef.current) {
       return;
     }
 
@@ -1168,6 +1180,7 @@ export default function SesionScreen() {
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     // Se usa la fecha que ya devolvió /today (no se recalcula "hoy" en el momento
     // de guardar) para que fecha y rutina no puedan desincronizarse si la app
@@ -1230,6 +1243,7 @@ export default function SesionScreen() {
         setFormError(error.message);
       })
       .finally(() => {
+        savingRef.current = false;
         setSaving(false);
       });
   }

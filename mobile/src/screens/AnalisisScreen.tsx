@@ -3,6 +3,8 @@ import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { fetchAnalyticsSummary } from "../api/analytics";
+import BarChart from "../components/BarChart";
+import { formatSetLine } from "../components/WeightUnitChips";
 import { Card, Section, SectionHeader } from "../components/ui/Card";
 import Icon from "../components/ui/Icon";
 import ProgressBar from "../components/ui/ProgressBar";
@@ -12,7 +14,7 @@ import Txt from "../components/ui/Txt";
 import { makeStyles, space, useTheme } from "../theme/theme";
 import { AnalyticsSummary } from "../types/analytics";
 import { MUSCLE_GROUP_ORDER } from "../utils/exercisePicker";
-import { formatVolume } from "../utils/workoutSummary";
+import { dayLabel, formatVolume } from "../utils/workoutSummary";
 
 type State =
   | { status: "loading" }
@@ -22,6 +24,7 @@ type State =
 // Un grupo muscular lleva "mucho" sin entrenarse a partir de esta cifra --
 // puramente visual (resalta la fila), no afecta a ningún cálculo.
 const STALE_DAYS_THRESHOLD = 7;
+const MAX_RECORDS = 5;
 
 const useStyles = makeStyles(() => ({
   volumeRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 28 },
@@ -71,6 +74,15 @@ export default function AnalisisScreen() {
 
   const { data } = state;
 
+  const weeks = data.weekly_tonnage ?? [];
+  const previousTonnage = weeks.length > 1 ? weeks[weeks.length - 2].tonnage : 0;
+  const change =
+    previousTonnage > 0 ? Math.round((data.week_tonnage / previousTonnage - 1) * 100) : null;
+  const maxWeek = Math.max(0, ...weeks.map((w) => w.tonnage));
+  // Con una sola semana con datos no hay tendencia que enseñar.
+  const showTrend = weeks.filter((w) => w.tonnage > 0).length > 1;
+  const records = data.recent_prs;
+
   // El backend devuelve las listas en el orden de MUSCLE_GROUPS; se indexa por
   // etiqueta y se recorre MUSCLE_GROUP_ORDER para no depender de ese orden.
   const volumeByLabel = new Map(data.volume_by_muscle.map((v) => [v.muscle_group, v.tonnage]));
@@ -108,7 +120,53 @@ export default function AnalisisScreen() {
         <Txt variant="subhead" tone="secondary">
           Suma de peso × repeticiones de los últimos 7 días.
         </Txt>
+        {change !== null ? (
+          <Txt variant="subhead" tone="secondary" numeric>
+            {change === 0 ? "Igual que" : `${change > 0 ? "+" : ""}${change} % frente a`} los 7 días
+            anteriores ({formatVolume(previousTonnage)}).
+          </Txt>
+        ) : null}
+        {showTrend ? (
+          <BarChart
+            bars={weeks.map((w) => ({ value: w.tonnage }))}
+            height={88}
+            maxLabel={formatVolume(maxWeek)}
+            endLabel="Últimas 8 semanas →"
+            accessibilityLabel={`Volumen de las últimas 8 semanas: ${weeks
+              .map((w) => formatVolume(w.tonnage))
+              .join(", ")}`}
+          />
+        ) : null}
       </Card>
+
+      {records ? (
+        <Section
+          title="Récords · últimos 30 días"
+          footer={
+            records.length > MAX_RECORDS
+              ? `Y ${records.length - MAX_RECORDS} más en este periodo.`
+              : undefined
+          }
+        >
+          {records.length === 0 ? (
+            <Row title="Sin récords nuevos" titleTone="secondary" />
+          ) : (
+            records.slice(0, MAX_RECORDS).map((pr) => (
+              <Row
+                key={`${pr.exercise_id}-${pr.date}-${pr.weight}-${pr.reps}`}
+                title={pr.exercise_name}
+                subtitle={`${dayLabel(pr.date)} · ${[
+                  pr.is_weight_pr ? "peso" : null,
+                  pr.is_volume_pr ? "volumen" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" y ")}`}
+                value={formatSetLine(pr.weight, pr.unit, pr.reps)}
+              />
+            ))
+          )}
+        </Section>
+      ) : null}
 
       {neglected.length > 0 ? (
         <Card>
