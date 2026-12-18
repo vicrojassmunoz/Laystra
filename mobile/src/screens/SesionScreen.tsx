@@ -37,6 +37,7 @@ import { Exercise, WeightUnit } from "../types/exercise";
 import { RootStackParamList } from "../types/navigation";
 import { Routine, RoutineExerciseCreate } from "../types/routine";
 import { WorkoutSetCreate } from "../types/workout";
+import { applySetPatch } from "../utils/autofill";
 import { secondaryHint } from "../utils/exercisePicker";
 import { parseDecimalInput } from "../utils/number";
 import { BestMark, NO_PR, PrFlags, computePrFlags } from "../utils/pr";
@@ -711,28 +712,9 @@ export default function SesionScreen() {
     }
 
     setFormRows((prev) =>
-      prev.map((row, i) => {
-        if (i !== exerciseIndex) {
-          return row;
-        }
-
-        const updatedSets = row.sets.map((s, j) => (j === setIndex ? { ...s, ...patch } : s));
-
-        // Autorrelleno: al escribir el peso de una serie, se propaga a las demás
-        // series del mismo ejercicio que sigan vacías (mismo ejercicio suele
-        // pesar lo mismo en todas sus series). El usuario solo corrige a mano
-        // las que difieran; si ya escribió algo distinto en una, esa deja de
-        // tocarse porque ya no está vacía.
-        if (patch.weight !== undefined && patch.weight.trim() !== "") {
-          for (let j = 0; j < updatedSets.length; j++) {
-            if (j !== setIndex && row.sets[j].weight.trim() === "") {
-              updatedSets[j] = { ...updatedSets[j], weight: patch.weight };
-            }
-          }
-        }
-
-        return { ...row, sets: updatedSets };
-      })
+      prev.map((row, i) =>
+        i === exerciseIndex ? { ...row, sets: applySetPatch(row.sets, setIndex, patch) } : row
+      )
     );
   }
 
