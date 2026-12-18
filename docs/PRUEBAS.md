@@ -13,6 +13,9 @@ Build de referencia: EAS `preview` `43dc78c2` (v3, 2026-11-07). Marcar lo que fu
 - [ ] Saltar el descanso o loguear la siguiente serie antes: no suena
 - [ ] Pausar la sesión: no llegan avisos sueltos
 
+- [ ] Tocar "Completar" dos veces seguidas guarda un solo entreno
+- [ ] Editar la rutina de hoy a mitad de sesión no borra las series escritas
+
 ## Hábitos, eventos y pasos
 - [ ] Un hábito sin marcar recuerda a su hora; marcado antes, no
 - [ ] Los pasos de hoy salen en Home y no se duplican al reabrir

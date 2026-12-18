@@ -54,7 +54,7 @@ mobile/src/
 ## Cómo trabajar (reglas del proyecto)
 
 - **Commits:** nunca añadir a Claude como co-autor ni trailers. Trabajo en `dev`.
-- **Promover a producción** (cuando el dueño dice "ship / pasa a producción"): 1) `git checkout main && git checkout dev -- backend mobile .gitignore && git commit && git push origin main` (**nunca** `git merge dev`); 2) `cd backend && docker compose up -d --build` y verificar `https://laystra.vicrojas.com/health` y endpoints nuevos; 3) `cd mobile && npx eas build --platform ios --profile preview --non-interactive`; esperar a "Uploaded to EAS" antes de volver a `dev`. **Antes:** backup (`backup_db.ps1`), `uv run pytest`, `npm run typecheck`, `npx expo-doctor`. No hay CI: nada se despliega solo.
+- **Promover a producción** (cuando el dueño dice "ship / pasa a producción"): 1) `git checkout main && git checkout dev -- backend mobile .gitignore .github && git commit && git push origin main` (**nunca** `git merge dev`); 2) `cd backend && docker compose up -d --build` y verificar `https://laystra.vicrojas.com/health` y endpoints nuevos; 3) `cd mobile && npx eas build --platform ios --profile preview --non-interactive`; esperar a "Uploaded to EAS" antes de volver a `dev`. **Antes:** backup (`backup_db.ps1`), `uv run pytest`, `npm run typecheck`, `npm test`, `npx expo-doctor`. El CI (`.github/workflows/ci.yml`) solo verifica: nada se despliega solo.
 - **SDK:** `mobile/AGENTS.md` fija SDK 58 = el Expo Go del iPhone. No subir sin comprobar que Expo Go coincide. Leer docs de la versión exacta.
 - **Ver la UI sin Mac:** `tools/visual/` (Playwright + Helium sobre la vista web). Ver su README. La web NO es la verdad del iPhone.
 
@@ -69,7 +69,7 @@ mobile/src/
 ## Deuda técnica / pendientes menores
 
 - Filas y hojas de los **pickers de ejercicio** (Sesión, Rutinas, Historial) siguen con estilos antiguos con tema (`ui/compat`); unificar en un `Sheet` + `PickerOption`.
-- **Sin tests JS** (solo `tsc`); la lógica de `pr.ts`, `superset.ts`, `workoutSummary.ts` se comprobó con scripts ad hoc. Candidata a Jest.
+- **Tests JS mínimos** (Jest, `mobile/__tests__/`): PR, super-series, fechas y restauración del borrador. Las pantallas no tienen tests.
 - No se ha pasado `reviewer` / `/code-review` sobre el trabajo del 2026-11-02 (es mucho código nuevo).
 - El borrador de sesión se persiste en AsyncStorage y la duración se guarda en el entreno (v3).
 - Hápticos, escala de pulsación y modo oscuro en el iPhone: implementados y revisados en web, **pendientes de juicio del dueño en el build real**.

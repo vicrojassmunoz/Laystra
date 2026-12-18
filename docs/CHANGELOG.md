@@ -4,6 +4,14 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## 2026-12-18 — Estabilidad
+
+- Arreglado: un segundo toque en "Completar" mientras se guardaba podía duplicar el entreno.
+- Arreglado: editar la rutina de hoy a mitad de sesión borraba las series escritas.
+- Primeros tests del móvil (Jest) y CI en GitHub Actions (pytest, typecheck, Jest).
+
+---
+
 ## 2026-12-18 — Análisis: tendencia y récords
 
 En `dev`, sin desplegar. `GET /analytics/summary` añade `weekly_tonnage` (8 semanas móviles) y `recent_prs` (30 días). Análisis muestra la variación frente a los 7 días anteriores, el gráfico y los récords.

@@ -14,7 +14,7 @@ Never add Claude as a co-author or include any "Generated with Claude Code" / `C
 - When something on `dev` is ready to promote to `main`, do **not** `git merge dev` into `main` — that would drag `.claude/` and `CLAUDE.md` along with it. Instead, from `main`, selectively check out just the working directories:
   ```
   git checkout main
-  git checkout dev -- backend mobile .gitignore
+  git checkout dev -- backend mobile .gitignore .github
   git commit -m "..."
   ```
 - If a new top-level working directory is added later, remember to include it explicitly in the checkout list above — it won't come along automatically.
@@ -61,6 +61,7 @@ npm install
 cp .env.example .env && $EDITOR .env             # set EXPO_PUBLIC_API_URL to your machine's LAN IP
 npx expo start                                    # scan QR with Expo Go on the iPhone
 npx tsc --noEmit                                  # typecheck
+npm test                                          # Jest (mobile/__tests__/)
 eas build --platform ios --profile preview        # standalone build, ad-hoc install on-device; needs Apple Developer Program enrolled
 eas submit --platform ios                         # only if TestFlight distribution is wanted later; not used so far (personal single-device app)
 ```
