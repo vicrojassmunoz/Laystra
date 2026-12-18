@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.db import get_db
+from app.services.csv_safe import csv_safe
 from app.schemas.water import (
     WaterContainer,
     WaterContainerCreate,
@@ -159,7 +160,7 @@ def export_water(db: Session = Depends(get_db)) -> Response:
     writer = csv.writer(buffer, quoting=csv.QUOTE_MINIMAL)
     writer.writerow(_EXPORT_HEADER)
     for entry in entries:
-        writer.writerow([entry.date.isoformat(), entry.ml, entry.container_name or ""])
+        writer.writerow([entry.date.isoformat(), entry.ml, csv_safe(entry.container_name or "")])
     body = "﻿" + buffer.getvalue()
     return Response(
         content=body.encode("utf-8"),

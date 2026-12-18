@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from app import models
 from app.db import get_db
 from app.schemas.workout import Workout, WorkoutCreate, WorkoutSetCreate
+from app.services.csv_safe import csv_safe
 from app.services.superset import validate_superset_groups
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
@@ -29,7 +30,12 @@ def _sets_from_payload(items: list[WorkoutSetCreate], db: Session) -> list[model
 
 @router.get("", response_model=list[Workout])
 def list_workouts(db: Session = Depends(get_db)) -> list[models.Workout]:
-    return db.query(models.Workout).order_by(models.Workout.date.desc(), models.Workout.id.desc()).all()
+    return (
+        db.query(models.Workout)
+        .options(selectinload(models.Workout.sets))
+        .order_by(models.Workout.date.desc(), models.Workout.id.desc())
+        .all()
+    )
 
 
 @router.post("", response_model=Workout, status_code=201)
@@ -75,13 +81,13 @@ def export_workouts(db: Session = Depends(get_db)) -> Response:
             writer.writerow(
                 [
                     workout.date.isoformat(),
-                    name,
+                    csv_safe(name),
                     workout_set.weight,
                     workout_set.reps,
                     workout_set.order,
                     unit,
                     superset,
-                    workout.notes or "",
+                    csv_safe(workout.notes or ""),
                 ]
             )
 

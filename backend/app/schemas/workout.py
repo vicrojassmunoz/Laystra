@@ -20,7 +20,10 @@ class WorkoutSetBase(BaseModel):
 
 
 class WorkoutSetCreate(WorkoutSetBase):
-    pass
+    # Límites solo de entrada: en la respuesta romperían filas antiguas.
+    weight: float = Field(ge=0, le=10_000, allow_inf_nan=False)
+    reps: int = Field(ge=0, le=10_000)
+    order: int = Field(ge=0, le=10_000)
 
 
 class WorkoutSet(WorkoutSetBase):
@@ -48,7 +51,8 @@ class WorkoutBase(BaseModel):
 
 
 class WorkoutCreate(WorkoutBase):
-    sets: list[WorkoutSetCreate] = []
+    sets: list[WorkoutSetCreate] = Field(default=[], max_length=500)
+    duration_seconds: int | None = Field(default=None, ge=0, le=10**9)
 
 
 class Workout(WorkoutBase):

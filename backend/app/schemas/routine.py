@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class RoutineExerciseBase(BaseModel):
@@ -12,7 +12,8 @@ class RoutineExerciseBase(BaseModel):
 
 
 class RoutineExerciseCreate(RoutineExerciseBase):
-    pass
+    target_sets: int = Field(gt=0, le=100)
+    order: int = Field(ge=0, le=1_000)
 
 
 class RoutineExercise(RoutineExerciseBase):
@@ -27,7 +28,16 @@ class RoutineBase(BaseModel):
 
 
 class RoutineCreate(RoutineBase):
-    exercises: list[RoutineExerciseCreate] = []
+    name: str = Field(min_length=1, max_length=100)
+    exercises: list[RoutineExerciseCreate] = Field(default=[], max_length=100)
+
+    @field_validator("name")
+    @classmethod
+    def name_not_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("name must not be blank")
+        return stripped
 
 
 class Routine(RoutineBase):

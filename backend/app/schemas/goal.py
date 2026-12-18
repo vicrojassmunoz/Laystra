@@ -19,7 +19,8 @@ class GoalBase(BaseModel):
 
 class GoalCreate(GoalBase):
     # done no se pasa al crear: siempre nace en False.
-    pass
+    text: str = Field(min_length=1, max_length=500)
+    target_value: float | None = Field(default=None, ge=0, le=1_000_000, allow_inf_nan=False)
 
 
 class GoalUpdate(GoalBase):
@@ -27,6 +28,8 @@ class GoalUpdate(GoalBase):
     # reasignable aquí a diferencia de GoalCreate: mismo endpoint sirve tanto
     # para editar texto/objetivo como para el toggle de "hecho".
     done: bool
+    text: str = Field(min_length=1, max_length=500)
+    target_value: float | None = Field(default=None, ge=0, le=1_000_000, allow_inf_nan=False)
 
 
 class Goal(GoalBase):
