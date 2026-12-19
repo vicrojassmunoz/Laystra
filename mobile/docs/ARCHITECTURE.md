@@ -141,7 +141,7 @@ Lo que cambia en web, y por qué hay helpers:
 
 ## Contrato API
 
-Tipos duplicados a mano respecto al backend. Mapa completo: `.cursor/rules/api-contract.mdc`.
+Tipos duplicados a mano respecto al backend. Catálogos sincronizados a mano: ver `CLAUDE.md` (rama `dev`).
 
 Ejercicios: `types/exercise.ts` expone `WeightUnit = "kg" | "lb" | "bw"` y `api/exercises.ts` implementa GET, POST y `updateExercise` para `PUT /exercises/{id}`.
 
@@ -163,7 +163,7 @@ Sin tests unitarios por ahora — verificación en dispositivo vía Expo Go o bu
 
 ## Build
 
-Sin Mac — iOS vía EAS. Ver `eas.json` y subagente `eas-agent`. Salir de Expo Go implica development build.
+Sin Mac — iOS vía EAS. Ver `eas.json`. Salir de Expo Go implica development build.
 
 Dependencias nativas en Expo Go (directas en `package.json`): `expo-file-system` / `expo-sharing` en la línea SDK 58. No fuerzan development build. Un build EAS `preview` anterior a v2/SDK 57 hay que reconstruirlo para CSV y para el bump de SDK.
 

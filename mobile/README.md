@@ -29,4 +29,4 @@ src/config.ts  # reads EXPO_PUBLIC_API_URL, fails loudly if unset
 src/api/       # one module per backend resource, typed fetch wrappers
 ```
 
-No Xcode/simulator — there's no Mac. All on-device testing goes through Expo Go for now; native builds go through EAS (see `.claude/agents/eas-agent.md`) once something requires leaving Expo Go.
+No Xcode/simulator — there's no Mac. All on-device testing goes through Expo Go for now; native builds go through EAS (see `eas.json`) once something requires leaving Expo Go.

@@ -1,5 +1,4 @@
-// Mismo factor que backend/app/units.py — catálogo duplicado a mano
-// (ver .cursor/rules/api-contract.mdc).
+// Mismo factor que backend/app/units.py — catálogo duplicado a mano.
 const LB_TO_KG = 0.45359237;
 
 export function formatWeightUnit(unit: string): string {
