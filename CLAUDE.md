@@ -29,6 +29,7 @@ Las mismas comprobaciones que el CI:
 - Avisa ANTES de escribir algo que obligue a salir de Expo Go.
 - La web no detecta errores nativos: tras tocar algo nativo o animaciones, pide probar en Expo Go.
 - `expo-notifications` sigue con `enableRemoteNotifications: false` o falla el build.
+- El JS se publica con EAS Update (`npm run actualizar -- --message "…"`, desde `main`). Si cambia algo nativo (librerías, permisos, SDK), sube `version` en `mobile/app.json` y haz build.
 - iOS solo vía EAS. URLs y claves, en variables de entorno o EAS.
 - No implementes nada de `docs/ROADMAP.md` sin que se pida.
 
