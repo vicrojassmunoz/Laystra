@@ -10,7 +10,7 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 
 | Qué | Dónde |
 |---|---|
-| Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `.claude/`, `.cursor/`, `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore` |
+| Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/` |
 | Último estado | `main` 5f9cedd (2026-12-18: análisis, arreglos de sesión, tests y CI), desplegado en el backend |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
 | Último build | EAS `preview` ad-hoc `42c8c8e2` (commit 5f9cedd, lanzado el 2026-12-18): `https://expo.dev/accounts/vicrojass/projects/laystra/builds/42c8c8e2-3b2a-467b-80b3-8668fd436823`. Pendiente de instalar y probar ([PRUEBAS.md](PRUEBAS.md)) |
@@ -21,7 +21,7 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 
 Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2026-12-18: 130 tests de backend y `typecheck` en verde; producción expone `/injuries`, `/habits` y `/steps`.
 
-**Pendiente:** v3.7 (README, licencia, CI) y la verificación en el iPhone (casillas de V3.md).
+**Pendiente:** v3.7 (README y licencia; el CI ya existe) y la verificación en el iPhone (casillas de V3.md).
 
 ## Lo conseguido (hasta el 2026-11-02)
 
@@ -78,7 +78,7 @@ mobile/src/
 ## Siguiente
 
 1. Usar la v3 en el iPhone y apuntar lo que falle o moleste.
-2. v3.7: README en español, licencia, CI (ver [V3.md](V3.md)).
+2. v3.7: README en español y licencia (ver [V3.md](V3.md)).
 3. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).
 
 ## Cómo empezar la próxima sesión
