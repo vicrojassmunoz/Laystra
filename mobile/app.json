@@ -11,6 +11,9 @@
       "bundleIdentifier": "com.vicrojasmunoz.laystra",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "runtimeVersion": {
+        "policy": "appVersion"
       }
     },
     "android": {
@@ -56,6 +59,9 @@
         }
       ],
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "updates": {
+      "url": "https://u.expo.dev/fd97440d-bcf4-4ab7-bb62-7d916b0e0d54"
+    }
   }
 }

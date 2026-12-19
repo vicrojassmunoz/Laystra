@@ -7,19 +7,24 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_URL": "http://192.168.1.100:8000"
-      }
+      },
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://laystra.vicrojas.com"
-      }
+      },
+      "channel": "preview",
+      "environment": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://laystra.vicrojas.com"
-      }
+      },
+      "channel": "production",
+      "environment": "production"
     }
   },
   "submit": {
