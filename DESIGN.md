@@ -7,7 +7,7 @@ A well-made iPhone app that disappears into the task: scan numbers between sets,
 
 ## Rules
 - **Native first.** Native stack header with large titles on top-level screens, grouped inset lists, SF Symbols, system text styles, 44 pt targets, edge-swipe back untouched.
-- **One tint.** Teal (`#0B7F73` light / `#3FD0BF` dark) drives everything interactive. Other colors carry meaning only: success (running / done), warning (paused / adjusted), danger (destructive), water (blue, water progress), gold (PR).
+- **One tint.** Teal (`#09695F` light / `#3FD0BF` dark) drives everything interactive. Other colors carry meaning only: success (running / done), warning (paused / adjusted), danger (destructive), water (blue, water progress), gold (PR).
 - **One elevation.** Cards are `surface` on `bg`; no shadow, no border. Never nest cards. Only the floating session pill has a shadow.
 - **Type:** iOS text styles via `Txt` (`largeTitle` … `caption`), system font (San Francisco), tabular numerals for clocks and totals. No hard-coded sizes in new code.
 - **Motion** (implemented 2026-11-02 with Emil Kowalski's `animate-expo` rules): state feedback only, never decoration. Reanimated 4 on the UI thread, curve `cubic-bezier(0.23, 1, 0.32, 1)`, no ease-in. Respect Reduce Motion. See *Motion* below.
