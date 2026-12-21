@@ -1,0 +1,17 @@
+import * as Updates from "expo-updates";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// Con EAS Update el JS puede ser más nuevo que la app instalada, así que se
+// muestra la fecha del código que está corriendo, no solo la versión.
+export function formatAppVersion(version: string | null, createdAt: Date | null): string {
+  // En Expo Go y en la web no hay ni build ni actualización que identificar.
+  if (!version || !createdAt) return "Versión de desarrollo";
+  const date = `${pad(createdAt.getDate())}/${pad(createdAt.getMonth() + 1)}/${createdAt.getFullYear()}`;
+  const time = `${pad(createdAt.getHours())}:${pad(createdAt.getMinutes())}`;
+  return `Versión ${version} · ${date} ${time}`;
+}
+
+export function appVersionLabel(): string {
+  return formatAppVersion(Updates.runtimeVersion, Updates.createdAt);
+}

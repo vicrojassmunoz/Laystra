@@ -22,6 +22,7 @@ import { AppearancePreference, useAppearancePreference } from "../theme/appearan
 import { makeStyles, space } from "../theme/theme";
 import { BodyMetric } from "../types/bodyMetric";
 import { showAlert } from "../utils/alert";
+import { appVersionLabel } from "../utils/appVersion";
 import { parseDecimalInput } from "../utils/number";
 import {
   loadProfileName,
@@ -390,7 +391,7 @@ export default function UserScreen() {
         />
       </Section>
 
-      <Section title="Tus datos" footer={`Servidor: ${host}`}>
+      <Section title="Tus datos" footer={`Servidor: ${host}\n${appVersionLabel()}`}>
         <Row
           icon="note"
           title="Exportar entrenos (CSV)"
