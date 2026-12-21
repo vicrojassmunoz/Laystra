@@ -7,6 +7,8 @@ import { fetchRoutines } from "../api/routines";
 import { fetchToday, todayIsoDate, TodayResponse } from "../api/today";
 import { fetchWaterDay } from "../api/water";
 import { fetchWorkouts } from "../api/workouts";
+import { orNull } from "../offline/net";
+import { useOfflineStatus } from "../offline/status";
 import SessionClock from "../components/SessionClock";
 import Button from "../components/ui/Button";
 import { Card, SectionHeader } from "../components/ui/Card";
@@ -75,6 +77,7 @@ export default function HoyScreen() {
     useSession();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
+  const { pending, synced } = useOfflineStatus();
   // Entrenos de hoy desplegados (ids). Vacío = todos recogidos.
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
 
@@ -104,7 +107,7 @@ export default function HoyScreen() {
       fetchExercises().catch(() => [] as Exercise[]),
       fetchWorkouts(),
       // El agua es opcional aquí: si falla, el resto del resumen sigue.
-      fetchWaterDay(todayIso).catch(() => null),
+      orNull(fetchWaterDay(todayIso)),
     ])
       .then(([today, routines, exercises, workouts, water]) => {
         hasDataRef.current = true;
@@ -122,7 +125,7 @@ export default function HoyScreen() {
           setState({ status: "error", message: error.message });
         }
       });
-  }, []);
+  }, [synced]);
 
   useFocusEffect(
     useCallback(() => {
@@ -160,7 +163,14 @@ export default function HoyScreen() {
     return <ScreenError message={state.message} onRetry={load} />;
   }
 
-  const { today, routines, exercises, workouts, water } = state;
+  const { today, routines, exercises, water } = state;
+  // Los que aún no han subido también cuentan como entrenos de hoy.
+  const workouts = [
+    ...state.workouts,
+    ...pending
+      .filter((w) => w.date === today.date)
+      .map((w, i) => ({ ...w, id: -i - 1, sets: w.sets.map((s, j) => ({ ...s, id: -j - 1, workout_id: -i - 1 })) })),
+  ];
   const routineById = new Map(routines.map((r) => [r.id, r]));
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
   const totalVolumeKg = workouts.reduce((sum, w) => sum + workoutStats(w).volumeKg, 0);
@@ -285,6 +295,7 @@ export default function HoyScreen() {
                     <Icon name="check" size={20} color={colors.success} />
                     <Txt variant="headline" style={{ flex: 1 }}>
                       {name}
+                      {workout.id < 0 ? " · pendiente de subir" : ""}
                     </Txt>
                   </View>
                   <Txt variant="subhead" tone="secondary" numeric>

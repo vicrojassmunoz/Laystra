@@ -1,15 +1,10 @@
 import { API_BASE_URL } from "../config";
+import { cachedGet } from "../offline/net";
 import { Routine, RoutineCreate } from "../types/routine";
 import { buildErrorMessage } from "./http";
 
-export async function fetchRoutines(): Promise<Routine[]> {
-  const response = await fetch(`${API_BASE_URL}/routines`);
-
-  if (!response.ok) {
-    throw new Error(await buildErrorMessage(response));
-  }
-
-  return response.json();
+export function fetchRoutines(): Promise<Routine[]> {
+  return cachedGet("routines", `${API_BASE_URL}/routines`);
 }
 
 export async function createRoutine(payload: RoutineCreate): Promise<Routine> {
