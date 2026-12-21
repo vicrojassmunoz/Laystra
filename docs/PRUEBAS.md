@@ -1,6 +1,6 @@
 # Pendiente de probar en el iPhone
 
-Build de referencia: EAS `preview` `42c8c8e2` (2026-12-18). Marcar lo que funcione; debajo de lo que falle, apuntar qué pasó.
+Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La versión en ejecución sale al final de Perfil. Marcar lo que funcione; debajo de lo que falle, apuntar qué pasó.
 
 ## Primero
 - [ ] La app instalada es el build nuevo (en Análisis salen los récords)
