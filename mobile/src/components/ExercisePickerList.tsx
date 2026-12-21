@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from "react-n
 import { createExercise, updateExercise } from "../api/exercises";
 import { makeStyles, space } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
+import { findSimilar } from "../utils/exerciseMatch";
 import { MUSCLE_GROUP_ORDER, filterExercises, groupExercisesByMuscle } from "../utils/exercisePicker";
 import { relatedAreas, relatedInjuries } from "../utils/injuryMap";
 import { useActiveInjuries } from "../utils/useActiveInjuries";
@@ -119,13 +120,20 @@ export default function ExercisePickerList({
 
   const filtered = filterExercises(exercises, query);
   const groups = groupExercisesByMuscle(filtered);
+  // Parecidos que la búsqueda exacta no ha encontrado.
+  const found = new Set(filtered.map((e) => e.id));
+  const suggestions = findSimilar(exercises, query).filter((e) => !found.has(e.id));
+  // En el formulario de alta: avisa antes de crear un duplicado.
+  const lookalikes = formOpen && editingId === null ? findSimilar(exercises, form.name) : [];
+  const typed = query.trim();
+  const exactExists = exercises.some((e) => e.name.toLowerCase() === typed.toLowerCase());
   // Cabecera solo si alguna lesión activa se relaciona con algún ejercicio del catálogo
   // (p. ej. una lesión "otro" no genera avisos).
   const hasRelated = exercises.some((e) => relatedInjuries(e, injuries).length > 0);
 
-  function openCreate() {
+  function openCreate(name = "") {
     setFormError(null);
-    setForm(emptyForm());
+    setForm({ ...emptyForm(), name });
     setEditingId(null);
     setFormOpen(true);
   }
@@ -194,6 +202,24 @@ export default function ExercisePickerList({
       });
   }
 
+  function renderRow(exercise: Exercise) {
+    const areas = relatedAreas(exercise, injuries);
+    return (
+      <View key={exercise.id}>
+        <View style={styles.exerciseRow}>
+          <View style={styles.exerciseSelection}>{renderItem(exercise)}</View>
+          <Button title="Editar" variant="plain" size="compact" onPress={() => openEdit(exercise)} />
+        </View>
+        {areas.length > 0 ? (
+          <Txt variant="caption" tone="warning" style={{ marginTop: -space.xs, marginBottom: space.xs }}>
+            Podría cargar tu zona lesionada ({areas.join(", ")}). Ve con cuidado y, si
+            dudas, consúltalo con un profesional.
+          </Txt>
+        ) : null}
+      </View>
+    );
+  }
+
   return (
     <>
       <View style={styles.topActions}>
@@ -206,7 +232,7 @@ export default function ExercisePickerList({
           accessibilityLabel="Buscar ejercicio"
         />
         {keyboardVisible ? null : (
-          <Button title="Nuevo ejercicio" icon="plus" variant="tinted" fullWidth onPress={openCreate} />
+          <Button title="Nuevo ejercicio" icon="plus" variant="tinted" fullWidth onPress={() => openCreate()} />
         )}
         {hasRelated && !keyboardVisible ? (
           <Txt variant="footnote" tone="warning">
@@ -222,7 +248,7 @@ export default function ExercisePickerList({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {groups.length === 0 ? (
+        {groups.length === 0 && suggestions.length === 0 ? (
           <Txt variant="subhead" tone="secondary" style={{ textAlign: "center", marginTop: space.md }}>
             Sin resultados.
           </Txt>
@@ -235,30 +261,24 @@ export default function ExercisePickerList({
                 {group.label}
               </Txt>
             </View>
-            {group.exercises.map((exercise) => {
-              const areas = relatedAreas(exercise, injuries);
-              return (
-                <View key={exercise.id}>
-                  <View style={styles.exerciseRow}>
-                    <View style={styles.exerciseSelection}>{renderItem(exercise)}</View>
-                    <Button
-                      title="Editar"
-                      variant="plain"
-                      size="compact"
-                      onPress={() => openEdit(exercise)}
-                    />
-                  </View>
-                  {areas.length > 0 ? (
-                    <Txt variant="caption" tone="warning" style={{ marginTop: -space.xs, marginBottom: space.xs }}>
-                      Podría cargar tu zona lesionada ({areas.join(", ")}). Ve con cuidado y, si
-                      dudas, consúltalo con un profesional.
-                    </Txt>
-                  ) : null}
-                </View>
-              );
-            })}
+            {group.exercises.map(renderRow)}
           </View>
         ))}
+
+        {suggestions.length > 0 ? (
+          <View>
+            <View style={styles.sectionHeader}>
+              <Txt variant="footnote" tone="secondary" weight="600">
+                ¿Querías decir…?
+              </Txt>
+            </View>
+            {suggestions.map(renderRow)}
+          </View>
+        ) : null}
+
+        {typed !== "" && !exactExists ? (
+          <Button title={`Crear «${typed}»`} icon="plus" variant="plain" onPress={() => openCreate(typed)} />
+        ) : null}
       </ScrollView>
 
       <Modal visible={formOpen} transparent animationType="slide" onRequestClose={closeForm}>
@@ -287,6 +307,28 @@ export default function ExercisePickerList({
                   editable={!saving}
                   accessibilityLabel="Nombre del ejercicio"
                 />
+
+                {lookalikes.length > 0 ? (
+                  <View style={{ gap: space.xs }}>
+                    <Txt variant="footnote" tone="warning">
+                      Ya tienes parecidos. Si es uno de estos, tócalo; si es otra variante, sigue.
+                    </Txt>
+                    <View style={styles.chipWrap}>
+                      {lookalikes.map((exercise) => (
+                        <Chip
+                          key={exercise.id}
+                          label={exercise.name}
+                          selected={false}
+                          disabled={saving}
+                          onPress={() => {
+                            closeForm();
+                            onQueryChange(exercise.name);
+                          }}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
 
                 <Txt variant="footnote" tone="secondary" weight="600">
                   Unidad
