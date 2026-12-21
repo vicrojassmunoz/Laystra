@@ -23,7 +23,7 @@ test("la duración de una sesión olvidada acaba en la última serie", () => {
   expect(sessionEnd(NOW, null)).toBe(NOW);
 });
 
-test("un guardado sin respuesta se corta con un mensaje claro", async () => {
+test("un guardado sin respuesta se corta y queda pendiente de subir", async () => {
   jest.useFakeTimers();
   const original = globalThis.fetch;
   globalThis.fetch = jest.fn(
@@ -34,7 +34,7 @@ test("un guardado sin respuesta se corta con un mensaje claro", async () => {
   );
   const result = expect(
     createWorkout({ client_id: newClientId(), date: "2026-12-19", routine_id: null, sets: [] })
-  ).rejects.toThrow("no se duplicará");
+  ).resolves.toMatchObject({ pending: true });
   jest.advanceTimersByTime(20_000);
   await result;
   globalThis.fetch = original;

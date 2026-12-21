@@ -1,15 +1,10 @@
 import { API_BASE_URL } from "../config";
+import { cachedGet } from "../offline/net";
 import { ScheduleEntry } from "../types/schedule";
 import { buildErrorMessage } from "./http";
 
-export async function fetchSchedule(): Promise<ScheduleEntry[]> {
-  const response = await fetch(`${API_BASE_URL}/schedule`);
-
-  if (!response.ok) {
-    throw new Error(await buildErrorMessage(response));
-  }
-
-  return response.json();
+export function fetchSchedule(): Promise<ScheduleEntry[]> {
+  return cachedGet("schedule", `${API_BASE_URL}/schedule`);
 }
 
 export async function updateScheduleDay(

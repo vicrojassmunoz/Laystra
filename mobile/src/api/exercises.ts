@@ -1,15 +1,10 @@
 import { API_BASE_URL } from "../config";
+import { cachedGet } from "../offline/net";
 import { Exercise, ExerciseCreate } from "../types/exercise";
 import { buildErrorMessage } from "./http";
 
-export async function fetchExercises(): Promise<Exercise[]> {
-  const response = await fetch(`${API_BASE_URL}/exercises`);
-
-  if (!response.ok) {
-    throw new Error(await buildErrorMessage(response));
-  }
-
-  return response.json();
+export function fetchExercises(): Promise<Exercise[]> {
+  return cachedGet("exercises", `${API_BASE_URL}/exercises`);
 }
 
 export async function createExercise(payload: ExerciseCreate): Promise<Exercise> {

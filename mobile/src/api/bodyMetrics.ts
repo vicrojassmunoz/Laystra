@@ -1,15 +1,10 @@
 import { API_BASE_URL } from "../config";
+import { cachedGet } from "../offline/net";
 import { BodyMetric, BodyMetricCreate } from "../types/bodyMetric";
 import { buildErrorMessage } from "./http";
 
-export async function fetchBodyMetrics(): Promise<BodyMetric[]> {
-  const response = await fetch(`${API_BASE_URL}/body-metrics`);
-
-  if (!response.ok) {
-    throw new Error(await buildErrorMessage(response));
-  }
-
-  return response.json();
+export function fetchBodyMetrics(): Promise<BodyMetric[]> {
+  return cachedGet("bodyMetrics", `${API_BASE_URL}/body-metrics`);
 }
 
 export async function createBodyMetric(payload: BodyMetricCreate): Promise<BodyMetric> {

@@ -17,6 +17,7 @@ import { fetchExercises } from "../api/exercises";
 import { fetchProgressMany } from "../api/progress";
 import { createRoutine, fetchRoutines } from "../api/routines";
 import { createWorkout, newClientId } from "../api/workouts";
+import OfflineBanner from "../components/OfflineBanner";
 import { fetchToday, TodayExercise, TodayResponse } from "../api/today";
 import ExercisePickerList from "../components/ExercisePickerList";
 import SheetHeader from "../components/SheetHeader";
@@ -1213,7 +1214,7 @@ export default function SesionScreen() {
         segmentStartRef.current = endAt;
         const label = `${formTarget.routineName ?? "Entreno libre"} — ${distinctExercises} ejercicio${
           distinctExercises === 1 ? "" : "s"
-        }${minutes >= 1 ? ` · ${minutes} min` : ""}`;
+        }${minutes >= 1 ? ` · ${minutes} min` : ""}${workout.pending ? " · pendiente de subir" : ""}`;
         setSavedSummaries((prev) => [...prev, { workoutId: workout.id, label }]);
         setSubmitted(true);
         setClientId(null);
@@ -1226,7 +1227,8 @@ export default function SesionScreen() {
             stopSession();
             navigation.reset({ index: 1, routes: [{ name: "Home" }, { name: "Hoy" }] });
           };
-          if (wasFree && routineExercises.length > 0) {
+          // Sin conexión no se puede crear la rutina: se cierra sin preguntar.
+          if (wasFree && !workout.pending && routineExercises.length > 0) {
             // Entreno libre: antes de cerrar, ofrece guardarlo como rutina
             // (guardar o declinar, ambos continúan el cierre).
             openRoutinePrompt(routineExercises, close);
@@ -1322,6 +1324,7 @@ export default function SesionScreen() {
             tip={!skipped && !submitted ? nextExerciseTip : null}
           />
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <OfflineBanner />
             <Txt variant="title2">{headerRoutineName(formTarget, state.data)}</Txt>
 
             {state.data.exercises.length === 0 && formRows.length === 0 && (

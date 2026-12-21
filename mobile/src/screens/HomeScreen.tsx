@@ -8,6 +8,8 @@ import { fetchSchedule } from "../api/schedule";
 import { fetchToday, todayIsoDate } from "../api/today";
 import { fetchWaterDay } from "../api/water";
 import { fetchWorkouts } from "../api/workouts";
+import { orNull } from "../offline/net";
+import { useOfflineStatus } from "../offline/status";
 import { Card, Section } from "../components/ui/Card";
 import PressableScale from "../components/ui/PressableScale";
 import ProgressBar from "../components/ui/ProgressBar";
@@ -43,7 +45,8 @@ type State =
   | { status: "error"; message: string }
   | {
       status: "ready";
-      days: DayInfo[];
+      schedule: ScheduleEntry[];
+      workouts: Workout[];
       water: WaterDay | null;
       routineName: string | null;
       habits: HabitProgress[] | null;
@@ -122,6 +125,7 @@ export default function HomeScreen() {
   const { active, paused, running } = useSession();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
+  const { pending, synced } = useOfflineStatus();
   const steps = useSteps();
 
   const load = useCallback(() => {
@@ -135,16 +139,17 @@ export default function HomeScreen() {
     Promise.all([
       fetchSchedule(),
       fetchWorkouts(),
-      fetchWaterDay(todayIso).catch(() => null),
+      orNull(fetchWaterDay(todayIso)),
       fetchToday().catch(() => null),
-      fetchHabitsToday(todayIso).catch(() => null),
-      fetchGoals().catch(() => null),
+      orNull(fetchHabitsToday(todayIso)),
+      orNull(fetchGoals()),
     ])
       .then(([schedule, workouts, water, today, habits, goals]) => {
         hasDataRef.current = true;
         setState({
           status: "ready",
-          days: deriveDays(schedule, workouts, todayIso),
+          schedule,
+          workouts,
           water,
           routineName: today?.routine_name ?? null,
           habits,
@@ -158,7 +163,7 @@ export default function HomeScreen() {
           setState({ status: "error", message: error.message });
         }
       });
-  }, []);
+  }, [synced]);
 
   // Corre cada vez que Home gana foco (no solo al montar), para reflejar
   // workouts logueados o cambios de calendario hechos en otras pantallas.
@@ -175,7 +180,13 @@ export default function HomeScreen() {
     return <ScreenError message={state.message} onRetry={load} />;
   }
 
-  const { days, water, routineName, habits, goals } = state;
+  const { schedule, workouts, water, routineName, habits, goals } = state;
+  // Los entrenos pendientes de subir también marcan el día como entrenado.
+  const days = deriveDays(
+    schedule,
+    [...workouts, ...pending.map((w) => ({ ...w, id: -1, sets: [] }))],
+    todayIsoDate()
+  );
   const stepsGoal = stepsGoalFrom(habits);
   const habitsDone = habits ? habits.filter((h) => h.done).length : 0;
   const event = goals ? nextEvent(goals, todayIsoDate()) : null;

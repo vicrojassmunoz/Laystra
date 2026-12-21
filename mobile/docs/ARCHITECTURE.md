@@ -173,3 +173,11 @@ Dependencias nativas en Expo Go (directas en `package.json`): `expo-file-system`
 - `@react-native-community/datetimepicker` (`PickerField`).
 - `expo-notifications` ya existía (solo locales, `enableRemoteNotifications: false`); los recordatorios de hábitos la reutilizan.
 Los tres primeros se importan o usan de forma que en web no rompen (picker y file-system con `import()` dinámico; `PickerField` cae a texto; `Pedometer` devuelve `unavailable`), pero la comprobación real debe hacerse en dispositivo.
+
+## Sin conexión (`src/offline/`)
+
+- `net.ts`: `cachedGet` guarda la última respuesta y la devuelve si el servidor cae (red, tiempo agotado o 5xx). Cubre semana, rutinas, ejercicios, peso y entrenos.
+- `today.ts`: réplica de `GET /today` sobre la copia. Si cambia `routers/today.py`, cambiar también aquí.
+- `outbox.ts`: cola de entrenos sin guardar; se reenvían con su `client_id` al abrir la app, al volver a ella o al recuperar el servidor.
+- `status.ts`: estado que leen el aviso `OfflineBanner`, Hoy y Home.
+- Fuera: el resto de escrituras (ejercicios, rutinas, agua, hábitos...) necesita servidor.
