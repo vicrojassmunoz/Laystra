@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import SessionPill from "./src/components/SessionPill";
+import { useAutoUpdate } from "./src/components/UpdateBanner";
 import { useOfflineSync } from "./src/offline/useOfflineSync";
 import AguaScreen from "./src/screens/AguaScreen";
 import AnalisisScreen from "./src/screens/AnalisisScreen";
@@ -41,6 +42,7 @@ function Root() {
   // Reprograma recordatorios de hábitos al abrir y al volver a primer plano.
   useHabitReminders();
   useOfflineSync();
+  useAutoUpdate();
   // Ruta visible, para ocultar la píldora de sesión en la propia pantalla Sesión.
   const [currentRoute, setCurrentRoute] = useState<string | undefined>();
   const syncRoute = () => setCurrentRoute(navigationRef.getCurrentRoute()?.name);

@@ -14,6 +14,7 @@ import { makeStyles, space, useTheme } from "../../theme/theme";
 import Txt from "./Txt";
 import Button from "./Button";
 import OfflineBanner from "../OfflineBanner";
+import UpdateBanner from "../UpdateBanner";
 
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.bg },
@@ -43,6 +44,7 @@ export default function Screen({ children, contentStyle }: Props) {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
       >
+        <UpdateBanner />
         <OfflineBanner />
         {children}
       </ScrollView>

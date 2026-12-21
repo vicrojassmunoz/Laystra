@@ -7,9 +7,11 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export function formatAppVersion(version: string | null, createdAt: Date | null): string {
   // En Expo Go y en la web no hay ni build ni actualización que identificar.
   if (!version || !createdAt) return "Versión de desarrollo";
-  const date = `${pad(createdAt.getDate())}/${pad(createdAt.getMonth() + 1)}/${createdAt.getFullYear()}`;
-  const time = `${pad(createdAt.getHours())}:${pad(createdAt.getMinutes())}`;
-  return `Versión ${version} · ${date} ${time}`;
+  return `Versión ${version} · ${formatDateTime(createdAt)}`;
+}
+
+export function formatDateTime(d: Date): string {
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function appVersionLabel(): string {

@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
@@ -6,14 +7,29 @@ import { fetchExercises } from "../api/exercises";
 import { fetchRoutines } from "../api/routines";
 import { fetchSchedule } from "../api/schedule";
 import { flushOutbox } from "./outbox";
-import { getStatus, subscribe } from "./status";
+import { getStatus, setStatus, subscribe } from "./status";
 
 // Al abrir la app y al volver a ella: sube lo pendiente y refresca la copia
 // local de lo que hace falta para entrenar sin conexión.
 function sync() {
   void flushOutbox();
-  for (const load of [fetchSchedule, fetchRoutines, fetchExercises, fetchBodyMetrics]) {
-    load().catch(() => {});
+  void refreshCopy();
+}
+
+const CACHED_AT_KEY = "laystra.cachedAt.v1";
+
+async function refreshCopy() {
+  try {
+    const saved = Number(await AsyncStorage.getItem(CACHED_AT_KEY));
+    if (saved) setStatus({ cachedAt: saved });
+    await Promise.all([fetchSchedule(), fetchRoutines(), fetchExercises(), fetchBodyMetrics()]);
+    // Sin conexión las lecturas salen de la copia: esa no cuenta como nueva.
+    if (getStatus().offline) return;
+    const now = Date.now();
+    setStatus({ cachedAt: now });
+    await AsyncStorage.setItem(CACHED_AT_KEY, String(now));
+  } catch {
+    // Sin copia y sin servidor: se intentará la próxima vez.
   }
 }
 
