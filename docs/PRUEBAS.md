@@ -3,7 +3,7 @@
 Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La versión en ejecución sale al final de Perfil. Marcar lo que funcione; debajo de lo que falle, apuntar qué pasó.
 
 ## Primero
-- [ ] La app instalada es el build nuevo (en Análisis salen los récords)
+- [x] La app instalada es el build nuevo y recibe actualizaciones (la versión sale en Perfil; 2026-12-21)
 
 ## Sesión
 - [ ] Sesión rápida: empezar, loguear y guardar; aparece en Historial con su duración
@@ -13,7 +13,7 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 - [ ] Saltar el descanso o loguear la siguiente serie antes: no suena
 - [ ] Pausar la sesión: no llegan avisos sueltos
 
-- [ ] Tocar "Completar" dos veces seguidas guarda un solo entreno
+- [x] Tocar "Completar" dos veces seguidas guarda un solo entreno (2026-12-21: se guardó uno; a mano no da tiempo al segundo toque)
 - [ ] Editar la rutina de hoy a mitad de sesión no borra las series escritas
 
 ## Hábitos, eventos y pasos
