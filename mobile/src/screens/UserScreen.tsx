@@ -17,12 +17,13 @@ import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import { API_BASE_URL } from "../config";
+import { useOfflineStatus } from "../offline/status";
 import { INACTIVITY_LABEL } from "../session/SessionContext";
 import { AppearancePreference, useAppearancePreference } from "../theme/appearance";
 import { makeStyles, space } from "../theme/theme";
 import { BodyMetric } from "../types/bodyMetric";
 import { showAlert } from "../utils/alert";
-import { appVersionLabel } from "../utils/appVersion";
+import { appVersionLabel, formatDateTime } from "../utils/appVersion";
 import { parseDecimalInput } from "../utils/number";
 import {
   loadProfileName,
@@ -63,6 +64,7 @@ const useStyles = makeStyles(() => ({
 export default function UserScreen() {
   const navigation = useNavigation();
   const styles = useStyles();
+  const { cachedAt } = useOfflineStatus();
     const [appearance, setAppearance] = useAppearancePreference();
   const [restSeconds, setRestSeconds] = useRestSeconds();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -391,7 +393,7 @@ export default function UserScreen() {
         />
       </Section>
 
-      <Section title="Tus datos" footer={`Servidor: ${host}\n${appVersionLabel()}`}>
+      <Section title="Tus datos" footer={`Servidor: ${host}\n${appVersionLabel()}\n${cachedAt ? `Copia sin conexión: ${formatDateTime(new Date(cachedAt))}` : "Sin copia para usar sin conexión"}`}>
         <Row
           icon="note"
           title="Exportar entrenos (CSV)"
