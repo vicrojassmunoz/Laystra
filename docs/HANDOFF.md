@@ -83,7 +83,7 @@ mobile/src/
 ## Deuda técnica / pendientes menores
 
 - **Tests JS** (Jest, `mobile/__tests__/`) solo de utilidades y sesión. Las pantallas no tienen tests.
-- `restore_db.ps1` (con su `chown` nuevo) no se ha ejecutado nunca contra un volumen real.
+- `restore_db.ps1` probado el 2026-12-22 contra un volumen desechable (`$env:COMPOSE_PROJECT_NAME='laystra-drill'`), con y sin contenedor previo. Tras un desastre hace falta además `backend/.env` y `docker compose up -d` para el túnel.
 - El borrador de sesión se persiste en AsyncStorage y la duración se guarda en el entreno (v3).
 - Hápticos, escala de pulsación y modo oscuro en el iPhone: implementados y revisados en web, **pendientes de juicio del dueño en el build real**.
 - Android no está soportado (decisión: iPhone primero; la vista web es solo para diseño).
