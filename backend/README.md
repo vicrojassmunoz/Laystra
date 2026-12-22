@@ -1,6 +1,6 @@
 # Laystra backend
 
-FastAPI backend for the Laystra workout-tracking app. See the repo root [`CLAUDE.md`](../CLAUDE.md) for project scope and architecture.
+FastAPI backend for the Laystra workout-tracking app. See the repo root [`README.md`](../README.md) for the project and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for details.
 
 ## Setup
 

@@ -23,7 +23,7 @@ Las mismas comprobaciones que el CI:
 
 ## Reglas
 - Se trabaja en `dev`. A `main` nunca con merge; desde `main`:
-  `git checkout dev -- backend mobile .gitignore .github` (un directorio nuevo de código hay que añadirlo).
+  `git checkout dev -- backend mobile .gitignore .github README.md LICENSE docs/assets` (un directorio nuevo de código hay que añadirlo; el README solo puede enlazar a lo que está en esta lista).
 - Hay datos reales en producción: avisa antes de cualquier cambio de esquema.
 - No subas el SDK sin confirmar el Expo Go del iPhone (`mobile/AGENTS.md`).
 - Avisa ANTES de escribir algo que obligue a salir de Expo Go.

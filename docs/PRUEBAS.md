@@ -16,6 +16,12 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 - [x] Tocar "Completar" dos veces seguidas guarda un solo entreno (2026-12-21: se guardó uno; a mano no da tiempo al segundo toque)
 - [ ] Editar la rutina de hoy a mitad de sesión no borra las series escritas
 
+## Cambios del 2026-12-22 (tras publicarlos)
+- [ ] Los selectores de ejercicio (Sesión, Rutinas, Historial) abren, buscan y se cierran bien con el teclado
+- [ ] "Quitar entreno de hoy" con series escritas pide confirmación
+- [ ] Dejar la app en segundo plano de un día para otro: Sesión y Hábitos muestran el día nuevo
+- [ ] En Historial, cambiar una serie a PC pone tu peso corporal
+
 ## Hábitos, eventos y pasos
 - [ ] Un hábito sin marcar recuerda a su hora; marcado antes, no
 - [ ] Los pasos de hoy salen en Home y no se duplican al reabrir

@@ -1,4 +1,4 @@
-# Handoff — estado de Laystra (2026-12-18)
+# Handoff — estado de Laystra (2026-12-22)
 
 Documento para arrancar una sesión nueva (humana o de Claude) con todo el contexto. Léelo antes de planificar. Complementa: [PRODUCT.md](../PRODUCT.md) (quién usa la app y por qué), [DESIGN.md](../DESIGN.md) (sistema visual y de movimiento), [ROADMAP.md](ROADMAP.md) (ideas), [CHANGELOG.md](CHANGELOG.md) (qué se entregó y cuándo), `mobile/docs/ARCHITECTURE.md` y `backend/docs/ARCHITECTURE.md` (detalle técnico).
 
@@ -10,10 +10,10 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 
 | Qué | Dónde |
 |---|---|
-| Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/` |
-| Último estado | `main` 5f9cedd (2026-12-18: análisis, arreglos de sesión, tests y CI), desplegado en el backend |
+| Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
+| Último estado | `main` 5c3598c (2026-12-21: sin conexión, EAS Update, ejercicios parecidos). `dev` va por delante con lo del 2026-12-22, **sin promover ni desplegar** |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
-| Último build | EAS `preview` ad-hoc `42c8c8e2` (commit 5f9cedd, lanzado el 2026-12-18): `https://expo.dev/accounts/vicrojass/projects/laystra/builds/42c8c8e2-3b2a-467b-80b3-8668fd436823`. Pendiente de instalar y probar ([PRUEBAS.md](PRUEBAS.md)) |
+| App instalada | Build EAS `preview` `0fb77806` (2026-12-19) + EAS Update (último: 2026-12-21, "Sugerencias de ejercicios parecidos"). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
 | Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-18; el script rota los antiguos) |
 
@@ -21,7 +21,21 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 
 Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2026-12-18: 130 tests de backend y `typecheck` en verde; producción expone `/injuries`, `/habits` y `/steps`.
 
-**Pendiente:** v3.7 (README y licencia; el CI ya existe) y la verificación en el iPhone (casillas de V3.md).
+## Desde el 2026-12-18
+
+- **Sin conexión:** lecturas en copia local y cola de entrenos (`mobile/src/offline/`); cada entreno lleva `client_id` para no duplicarse.
+- **EAS Update** y aviso de versión nueva; Perfil enseña la versión en ejecución.
+- **2026-12-22:** revisión del código desde el 2026-11-02 y sus arreglos, selectores unificados, README y licencia. Lista en [CHANGELOG.md](CHANGELOG.md). Comprobado: 162 tests de backend, 35 del móvil y `typecheck`.
+
+**Para publicar lo del 2026-12-22:** promover a `main`, reconstruir el backend y publicar con EAS Update (no hay cambios nativos, no hace falta build). El README y la licencia se ven en GitHub al promover.
+
+## Hallazgos de la revisión sin arreglar
+
+- **Borrador olvidado:** al día siguiente, tras 3 h sin tocarlo, se descarta aunque tenga series hechas (`utils/sessionDay.ts`, con test). Cambiarlo es una decisión de producto.
+- **Reenvío tardío de la cola:** puede pisar una edición posterior o recrear un entreno borrado. Evitarlo pide un cambio de esquema.
+- **Historial sin conexión** no muestra los entrenos pendientes; un entreno de la cola rechazado con 4xx no se puede corregir ni descartar.
+- Tras guardar, cambiar la rutina de hoy vuelve a abrir el formulario como no guardado.
+- Si se pierde la respuesta al añadir agua, repetir suma dos veces.
 
 ## Lo conseguido (hasta el 2026-11-02)
 
@@ -54,7 +68,7 @@ mobile/src/
 ## Cómo trabajar (reglas del proyecto)
 
 - **Commits:** nunca añadir a Claude como co-autor ni trailers. Trabajo en `dev`.
-- **Promover a producción** (cuando el dueño dice "ship / pasa a producción"): 1) `git checkout main && git checkout dev -- backend mobile .gitignore .github && git commit && git push origin main` (**nunca** `git merge dev`); 2) `cd backend && docker compose up -d --build` y verificar `https://laystra.vicrojas.com/health` y endpoints nuevos; 3) `cd mobile && npx eas build --platform ios --profile preview --non-interactive`; esperar a "Uploaded to EAS" antes de volver a `dev`. **Antes:** backup (`backup_db.ps1`), `uv run pytest`, `npm run typecheck`, `npm test`, `npx expo-doctor`. El CI (`.github/workflows/ci.yml`) solo verifica: nada se despliega solo.
+- **Promover a producción** (cuando el dueño dice "ship / pasa a producción"): 1) `git checkout main && git checkout dev -- backend mobile .gitignore .github README.md LICENSE docs/assets && git commit && git push origin main` (**nunca** `git merge dev`); 2) `cd backend && docker compose up -d --build` y verificar `https://laystra.vicrojas.com/health` y endpoints nuevos; 3) `cd mobile && npx eas build --platform ios --profile preview --non-interactive`; esperar a "Uploaded to EAS" antes de volver a `dev`. **Antes:** backup (`backup_db.ps1`), `uv run pytest`, `npm run typecheck`, `npm test`, `npx expo-doctor`. El CI (`.github/workflows/ci.yml`) solo verifica: nada se despliega solo.
 - **SDK:** `mobile/AGENTS.md` fija SDK 58 = el Expo Go del iPhone. No subir sin comprobar que Expo Go coincide. Leer docs de la versión exacta.
 - **Ver la UI sin Mac:** `tools/visual/` (Playwright + Helium sobre la vista web). Ver su README. La web NO es la verdad del iPhone.
 
@@ -69,18 +83,18 @@ mobile/src/
 
 ## Deuda técnica / pendientes menores
 
-- Filas y hojas de los **pickers de ejercicio** (Sesión, Rutinas, Historial) siguen con estilos antiguos con tema (`ui/compat`); unificar en un `Sheet` + `PickerOption`.
-- **Tests JS mínimos** (Jest, `mobile/__tests__/`): PR, super-series, fechas y restauración del borrador. Las pantallas no tienen tests.
-- No se ha pasado `reviewer` / `/code-review` sobre el trabajo del 2026-11-02 (es mucho código nuevo).
+- **Tests JS** (Jest, `mobile/__tests__/`) solo de utilidades y sesión. Las pantallas no tienen tests.
+- `restore_db.ps1` (con su `chown` nuevo) no se ha ejecutado nunca contra un volumen real.
 - El borrador de sesión se persiste en AsyncStorage y la duración se guarda en el entreno (v3).
 - Hápticos, escala de pulsación y modo oscuro en el iPhone: implementados y revisados en web, **pendientes de juicio del dueño en el build real**.
 - Android no está soportado (decisión: iPhone primero; la vista web es solo para diseño).
 
 ## Siguiente
 
-1. Usar la v3 en el iPhone y apuntar lo que falle o moleste.
-2. v3.7: README en español y licencia (ver [V3.md](V3.md)).
-3. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).
+1. Publicar lo del 2026-12-22 (ver arriba).
+2. Terminar las pruebas de [PRUEBAS.md](PRUEBAS.md) en el iPhone.
+3. Decidir qué hacer con los hallazgos sin arreglar.
+4. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).
 
 ## Cómo empezar la próxima sesión
 

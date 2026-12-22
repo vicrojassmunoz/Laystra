@@ -4,6 +4,27 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## 2026-12-22 — Revisión, selectores y README
+
+- Selectores de ejercicio de Sesión, Rutinas e Historial con la misma hoja y las mismas filas.
+- Arreglado: editar en Historial podía cambiar la unidad de series guardadas (mismo ejercicio en kg y lb).
+- Arreglado: una sesión o la pantalla de Hábitos abiertas de un día para otro seguían en el día anterior.
+- Arreglado: "Quitar entreno de hoy" y "Cancelar" descartaban series hechas sin preguntar.
+- Arreglado: borrar una rutina a mitad de sesión impedía guardar el entreno.
+- Arreglado: restaurar una copia dejaba la base de datos sin permiso de escritura.
+- Arreglado: series PC añadidas en Historial con peso 0; Historial no se recargaba al subir lo pendiente; Análisis usaba la fecha UTC; los errores de validación no decían qué campo fallaba.
+- README en español con capturas y licencia (v3.7).
+
+---
+
+## 2026-12-21 — Sin conexión y actualizaciones
+
+- Entrenar sin conexión: copia local de lo necesario y cola de entrenos pendientes.
+- Actualizaciones con EAS Update, botón de aviso y versión visible en Perfil.
+- Al buscar o crear un ejercicio se sugieren los parecidos.
+
+---
+
 ## 2026-12-18 — Estabilidad
 
 - Arreglado: un segundo toque en "Completar" mientras se guardaba podía duplicar el entreno.
