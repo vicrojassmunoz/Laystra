@@ -44,6 +44,7 @@ import { keepsStartDay, sessionEnd } from "../utils/sessionDay";
 import { secondaryHint } from "../utils/exercisePicker";
 import { parseDecimalInput } from "../utils/number";
 import { BestMark, NO_PR, PrFlags, computePrFlags } from "../utils/pr";
+import { restBefore } from "../utils/rest";
 import { tipFor } from "../utils/sessionTips";
 import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../utils/superset";
 import { convertWeight, toKg } from "../utils/weightUnit";
@@ -727,6 +728,10 @@ export default function SesionScreen() {
       if (sessionStartedAt === null) {
         startSession();
       }
+      // Se mide una vez: borrar las reps y reescribirlas no cambia el descanso.
+      if (formRows[exerciseIndex]?.sets[setIndex]?.restSeconds === undefined) {
+        patch = { ...patch, restSeconds: restBefore(lastSetAt, pausedAt ?? Date.now()) };
+      }
       setLastSetAt(Date.now());
       // Cuenta atrás de descanso (y su notificación); reinicia la anterior si la había.
       startRest();
@@ -1189,6 +1194,7 @@ export default function SesionScreen() {
           reps,
           order: order++,
           unit,
+          rest_seconds: draft.restSeconds ?? null,
           superset_group: group != null && validGroups.has(group) ? group : null,
         });
       }
@@ -1477,6 +1483,10 @@ export default function SesionScreen() {
                                 submitted ? undefined : () => removeSet(exerciseIndex, setIndex)
                               }
                               flags={prBySetId.get(setDraft.id) ?? NO_PR}
+                              restSeconds={setDraft.restSeconds}
+                              onChangeRest={(restSeconds) =>
+                                updateSet(exerciseIndex, setIndex, { restSeconds })
+                              }
                             />
                           ))}
 

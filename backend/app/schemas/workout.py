@@ -17,6 +17,8 @@ class WorkoutSetBase(BaseModel):
     # este workout (solo comparable dentro del mismo workout). Validado en el
     # router: un valor usado por menos de 2 exercise_id distintos es un 400.
     superset_group: int | None = None
+    # Descanso antes de la serie, en segundos; None = sin dato.
+    rest_seconds: int | None = None
 
 
 class WorkoutSetCreate(WorkoutSetBase):
@@ -24,6 +26,7 @@ class WorkoutSetCreate(WorkoutSetBase):
     weight: float = Field(ge=0, le=10_000, allow_inf_nan=False)
     reps: int = Field(ge=0, le=10_000)
     order: int = Field(ge=0, le=10_000)
+    rest_seconds: int | None = Field(default=None, ge=0, le=86_400)
 
 
 class WorkoutSet(WorkoutSetBase):

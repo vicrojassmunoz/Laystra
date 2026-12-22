@@ -5,6 +5,7 @@ import { WeightUnit } from "../types/exercise";
 import { PrFlags } from "../utils/pr";
 import { formatWeightUnit } from "../utils/weightUnit";
 import PrBadge from "./PrBadge";
+import RestLine from "./RestLine";
 import Icon from "./ui/Icon";
 import TextField from "./ui/TextField";
 import Txt from "./ui/Txt";
@@ -31,6 +32,10 @@ type Props = {
   // Si se pasa, se muestra el botón de quitar (icono, 44 pt).
   onRemove?: () => void;
   flags?: PrFlags;
+  // Descanso antes de esta serie; la línea sale si hay dato o con showEmptyRest.
+  restSeconds?: number | null;
+  showEmptyRest?: boolean;
+  onChangeRest?: (seconds: number | null) => void;
 };
 
 // Fila de una serie: etiqueta, peso, reps y quitar. El badge de PR va en su
@@ -47,12 +52,18 @@ export default function SetRow({
   onChangeReps,
   onRemove,
   flags,
+  restSeconds,
+  showEmptyRest = false,
+  onChangeRest,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
 
   return (
     <View style={styles.wrap}>
+      {onChangeRest && (typeof restSeconds === "number" || showEmptyRest) ? (
+        <RestLine seconds={restSeconds ?? null} editable={editable} onChange={onChangeRest} />
+      ) : null}
       <View style={styles.row}>
         <Txt variant="subhead" tone="secondary" numberOfLines={1} style={{ width: labelWidth }}>
           {label}

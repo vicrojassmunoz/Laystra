@@ -398,6 +398,7 @@ export default function HistorialScreen() {
           reps,
           order: order++,
           unit: group.unit,
+          rest_seconds: draft.restSeconds ?? null,
           superset_group:
             supersetGroup != null && validGroups.has(supersetGroup) ? supersetGroup : null,
         });
@@ -578,6 +579,11 @@ export default function HistorialScreen() {
                                     updateEditSet(groupIndex, setIndex, { reps: text })
                                   }
                                   onRemove={() => removeEditSet(groupIndex, setIndex)}
+                                  restSeconds={setDraft.restSeconds}
+                                  showEmptyRest
+                                  onChangeRest={(restSeconds) =>
+                                    updateEditSet(groupIndex, setIndex, { restSeconds })
+                                  }
                                 />
                               ))}
 
@@ -608,6 +614,7 @@ export default function HistorialScreen() {
                         return (
                           <SupersetBlock
                             key={`group-${entry.groupId}`}
+                            showEmptyRest
                             members={members}
                             disabled={editSaving}
                             onChangeUnit={(memberIndex, unit) =>

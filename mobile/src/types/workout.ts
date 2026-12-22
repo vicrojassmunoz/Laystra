@@ -7,6 +7,9 @@ export type WorkoutSetCreate = {
   reps: number;
   order: number;
   unit?: WeightUnit | null;
+  // Segundos de descanso antes de la serie; null/omitido = sin dato. PUT es
+  // reemplazo total: si no se reenvía, se borra.
+  rest_seconds?: number | null;
   superset_group: number | null;
 };
 
