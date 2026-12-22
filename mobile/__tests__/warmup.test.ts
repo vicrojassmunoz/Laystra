@@ -7,11 +7,6 @@ import { computePrFlags } from "../src/utils/pr";
 import { lastWorkingWeight, setLabels, setMarks } from "../src/utils/warmup";
 import { summarizeByExercise, workoutStats } from "../src/utils/workoutSummary";
 
-// El formateador vive en un componente que arrastra módulos nativos.
-jest.mock("../src/components/WeightUnitChips", () => ({
-  formatSetLine: (weight: number, unit: string, reps: number) => `${weight} ${unit} × ${reps}`,
-}));
-
 const empty = (): SetDraft[] => [1, 2, 3].map((id) => ({ id, weight: "", reps: "" }));
 const weights = (sets: SetDraft[]) => sets.map((s) => s.weight);
 

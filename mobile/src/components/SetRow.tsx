@@ -103,7 +103,8 @@ export default function SetRow({
             style={styles.field}
             placeholder={formatWeightUnit(unit)}
             keyboardType="decimal-pad"
-            value={weight}
+            // Los pesos guardados llegan con punto.
+            value={weight.replace(".", ",")}
             editable={editable}
             selectTextOnFocus
             onChangeText={onChangeWeight}

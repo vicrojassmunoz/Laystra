@@ -1,12 +1,12 @@
-import { formatSetLine } from "../components/WeightUnitChips";
 import { Exercise } from "../types/exercise";
 import { Workout, WorkoutSet } from "../types/workout";
-import { formatWeightUnit, toKg } from "./weightUnit";
+import { formatSetLine, formatWeight, parseIso } from "./format";
+import { toKg } from "./weightUnit";
 
 export type ExerciseSummary = {
   exerciseId: number;
   name: string;
-  // Una entrada por serie, ya formateada ("60kg x 8").
+  // Una entrada por serie, ya formateada ("60 kg × 8").
   entries: string[];
   // Línea lista para mostrar: si todas las series pesan lo mismo, el peso una
   // sola vez y las reps en lista ("70 kg × 6, 5, 5"); si no, las series una a una.
@@ -15,18 +15,11 @@ export type ExerciseSummary = {
 
 type Raw = { weight: number; unit: string; reps: number };
 
-function weightLabel(weight: number, unit: string): string {
-  if (unit === "bw") {
-    return weight > 0 ? `PC ${weight} kg` : "PC";
-  }
-  return `${weight} ${formatWeightUnit(unit)}`;
-}
-
 function buildLine(raw: Raw[], entries: string[]): string {
   const first = raw[0];
   const same = raw.every((r) => r.weight === first.weight && r.unit === first.unit);
   if (same && raw.length > 1) {
-    return `${weightLabel(first.weight, first.unit)} × ${raw.map((r) => r.reps).join(", ")}`;
+    return `${formatWeight(first.weight, first.unit)} × ${raw.map((r) => r.reps).join(", ")}`;
   }
   return entries.join("   ");
 }
@@ -89,26 +82,8 @@ export function workoutStats(workout: Workout): { exercises: number; sets: numbe
   return { exercises, sets: working.length, volumeKg };
 }
 
-// "4,2 t" a partir de 1000 kg, "850 kg" por debajo.
-export function formatVolume(kg: number): string {
-  if (kg >= 1000) {
-    return `${(kg / 1000).toFixed(1).replace(".", ",")} t`;
-  }
-  return `${Math.round(kg)} kg`;
-}
-
-function parseIso(iso: string): Date {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
-
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-// "lun 7 sep"
-export function dayLabel(iso: string): string {
-  return parseIso(iso).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" }).replace(/[.,]/g, "");
 }
 
 // "Septiembre 2026"

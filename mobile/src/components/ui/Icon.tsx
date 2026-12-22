@@ -25,7 +25,6 @@ const ICONS = {
   trophy: { sf: "trophy.fill", ion: "trophy" },
   volume: { sf: "bolt.fill", ion: "flash" },
   quick: { sf: "bolt.fill", ion: "flash" },
-  tip: { sf: "lightbulb", ion: "bulb-outline" },
   check: { sf: "checkmark.circle.fill", ion: "checkmark-circle" },
   plus: { sf: "plus", ion: "add" },
   minus: { sf: "minus", ion: "remove" },

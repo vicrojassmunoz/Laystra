@@ -13,6 +13,7 @@ import { fetchBodyMetrics } from "../api/bodyMetrics";
 import { fetchExercises } from "../api/exercises";
 import { fetchRoutines } from "../api/routines";
 import { todayIsoDate } from "../api/today";
+import { dateLabel, dayLabel, formatVolume } from "../utils/format";
 import { formatDuration } from "../utils/duration";
 import { deleteWorkout, exportWorkoutsCsv, fetchWorkouts, updateWorkout } from "../api/workouts";
 import ExercisePickerList from "../components/ExercisePickerList";
@@ -48,8 +49,6 @@ import { useOfflineStatus } from "../offline/status";
 import { showAlert } from "../utils/alert";
 import { shareCsv } from "../utils/shareCsv";
 import {
-  dayLabel,
-  formatVolume,
   monthLabel,
   summarizeByExercise,
   workoutStats,
@@ -246,7 +245,7 @@ export default function HistorialScreen() {
   function confirmDelete(workout: Workout, routineName: string) {
     showAlert(
       "¿Borrar entreno?",
-      `Se borrará el entreno de "${routineName}" del ${workout.date} permanentemente.`,
+      `Se borrará el entreno de "${routineName}" del ${dateLabel(workout.date)} permanentemente.`,
       [
         { text: "Cancelar", style: "cancel" },
         {

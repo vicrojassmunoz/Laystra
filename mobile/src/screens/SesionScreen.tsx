@@ -43,7 +43,6 @@ import { secondaryHint } from "../utils/exercisePicker";
 import { parseDecimalInput } from "../utils/number";
 import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags } from "../utils/pr";
 import { restBefore } from "../utils/rest";
-import { tipFor } from "../utils/sessionTips";
 import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../utils/superset";
 import { convertWeight } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
@@ -1280,7 +1279,6 @@ export default function SesionScreen() {
   // Siguiente ejercicio pendiente: el primero (en el orden del formulario) con
   // alguna serie sin reps. Super-series cuentan por ejercicio de la ronda.
   let nextExerciseLabel: string | null = null;
-  let nextExerciseTip: string | null = null;
   if (state.status === "ready" && formRows.length > 0) {
     const pending = findNextSet(formRows);
 
@@ -1291,10 +1289,6 @@ export default function SesionScreen() {
       }${
         inSuperset ? " (super-serie)" : ""
       }`;
-      const muscle = state.exercises.find(
-        (e) => e.id === pending.row.exercise.exercise_id
-      )?.muscle_group_primary;
-      nextExerciseTip = tipFor(muscle, pending.row.exercise.exercise_id);
     } else if (formRows.some((r) => r.sets.length > 0)) {
       nextExerciseLabel = "Todo rellenado. Guarda el entreno.";
     }
@@ -1331,7 +1325,6 @@ export default function SesionScreen() {
             onComplete={handleComplete}
             onStop={handleStopSession}
             nextLabel={!skipped && !submitted ? nextExerciseLabel : null}
-            tip={!skipped && !submitted ? nextExerciseTip : null}
           />
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <OfflineBanner />

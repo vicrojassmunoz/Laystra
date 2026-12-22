@@ -4,8 +4,7 @@ import { View } from "react-native";
 
 import { fetchAnalyticsSummary } from "../api/analytics";
 import BarChart from "../components/BarChart";
-import { formatSetLine } from "../components/WeightUnitChips";
-import { Card, Section, SectionHeader } from "../components/ui/Card";
+import { Card, Section } from "../components/ui/Card";
 import { Scene } from "../components/Figures";
 import ProgressBar from "../components/ui/ProgressBar";
 import Row from "../components/ui/Row";
@@ -14,24 +13,21 @@ import Txt from "../components/ui/Txt";
 import { makeStyles, space } from "../theme/theme";
 import { AnalyticsSummary } from "../types/analytics";
 import { MUSCLE_GROUP_ORDER } from "../utils/exercisePicker";
-import { dayLabel, formatVolume } from "../utils/workoutSummary";
+import { agoLabel, dayLabel, formatSetLine, formatVolume, num } from "../utils/format";
 
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "ready"; data: AnalyticsSummary };
 
-// Un grupo muscular lleva "mucho" sin entrenarse a partir de esta cifra --
-// puramente visual (resalta la fila), no afecta a ningún cálculo.
-const STALE_DAYS_THRESHOLD = 7;
 const MAX_RECORDS = 5;
 
 const useStyles = makeStyles(() => ({
   scene: { marginHorizontal: -space.xxl },
-  volumeRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 28 },
-  volumeLabel: { width: 96 },
-  volumeBar: { flex: 1 },
-  volumeValue: { width: 62, textAlign: "right" },
+  muscle: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 50, paddingVertical: space.sm },
+  muscleLabel: { width: 96 },
+  muscleBar: { flex: 1 },
+  muscleValue: { minWidth: 56, textAlign: "right" },
 }));
 
 export default function AnalisisScreen() {
@@ -88,21 +84,13 @@ export default function AnalisisScreen() {
   );
   const maxTonnage = Math.max(0, ...data.volume_by_muscle.map((v) => v.tonnage));
 
-  // Volumen: de más a menos (los que no se han trabajado, al final, en el orden del catálogo).
-  const volumeRows = MUSCLE_GROUP_ORDER.map((label) => ({
+  // Un músculo, una fila: primero lo trabajado esta semana, de más a menos; después
+  // el resto, del más reciente al más antiguo (sin registros, al final).
+  const muscles = MUSCLE_GROUP_ORDER.map((label) => ({
     label,
     tonnage: volumeByLabel.get(label) ?? 0,
-  })).sort((a, b) => b.tonnage - a.tonnage);
-
-  // Días sin entrenar: el más abandonado primero (nunca = el que más).
-  const gapRows = MUSCLE_GROUP_ORDER.map((label) => ({
-    label,
     days: gapByLabel.get(label) ?? null,
-  })).sort((a, b) => {
-    const av = a.days === null ? Number.POSITIVE_INFINITY : a.days;
-    const bv = b.days === null ? Number.POSITIVE_INFINITY : b.days;
-    return bv - av;
-  });
+  })).sort((a, b) => b.tonnage - a.tonnage || (a.days ?? Infinity) - (b.days ?? Infinity) || 0);
 
   return (
     <Screen>
@@ -114,12 +102,12 @@ export default function AnalisisScreen() {
           {formatVolume(data.week_tonnage)}
         </Txt>
         <Txt variant="subhead" tone="secondary">
-          Suma de peso × repeticiones de los últimos 7 días.
+          Peso × repeticiones, últimos 7 días
         </Txt>
         {change !== null ? (
-          <Txt variant="subhead" tone="secondary" numeric>
-            {change === 0 ? "Igual que" : `${change > 0 ? "+" : ""}${change} % frente a`} los 7 días
-            anteriores ({formatVolume(previousTonnage)}).
+          <Txt variant="subhead" numeric>
+            {change === 0 ? "Igual que" : `${num(Math.abs(change))} % ${change > 0 ? "más" : "menos"} que`} los 7
+            días anteriores
           </Txt>
         ) : null}
         {showTrend ? (
@@ -127,7 +115,7 @@ export default function AnalisisScreen() {
             bars={weeks.map((w) => ({ value: w.tonnage }))}
             height={88}
             maxLabel={formatVolume(maxWeek)}
-            endLabel="Últimas 8 semanas →"
+            endLabel="Últimas 8 semanas"
             accessibilityLabel={`Volumen de las últimas 8 semanas: ${weeks
               .map((w) => formatVolume(w.tonnage))
               .join(", ")}`}
@@ -170,38 +158,31 @@ export default function AnalisisScreen() {
         </Section>
       ) : null}
 
-      <View>
-        <SectionHeader>Volumen por músculo, 7 días</SectionHeader>
-        <Card>
-          {volumeRows.map(({ label, tonnage }) => (
-            <View key={label} style={styles.volumeRow}>
-              <Txt variant="subhead" tone={tonnage > 0 ? "label" : "secondary"} style={styles.volumeLabel}>
-                {label}
-              </Txt>
-              <View style={styles.volumeBar}>
+      <Section title="Por músculo, 7 días">
+        {muscles.map(({ label, tonnage, days }) => {
+          const last = days === null ? "Sin registros" : agoLabel(days);
+          return tonnage > 0 ? (
+            <View key={label} style={styles.muscle}>
+              <View style={styles.muscleLabel}>
+                <Txt>{label}</Txt>
+                <Txt variant="footnote" tone="secondary">
+                  {last}
+                </Txt>
+              </View>
+              <View style={styles.muscleBar}>
                 <ProgressBar value={maxTonnage > 0 ? tonnage / maxTonnage : 0} />
               </View>
-              <Txt variant="subhead" tone="secondary" numeric style={styles.volumeValue}>
-                {tonnage > 0 ? formatVolume(tonnage) : "—"}
+              <Txt weight="700" numeric style={styles.muscleValue}>
+                {formatVolume(tonnage)}
               </Txt>
             </View>
-          ))}
-        </Card>
-      </View>
-
-      <Section title="Días sin entrenar">
-        {gapRows.map(({ label, days }) => {
-          const stale = days === null || days >= STALE_DAYS_THRESHOLD;
-          return (
-            <Row
-              key={label}
-              title={label}
-              value={
-                <Txt weight="700" tone={stale ? "warning" : "label"} numeric>
-                    {days === null ? "Nunca" : `${days} ${days === 1 ? "día" : "días"}`}
-                  </Txt>
-              }
-            />
+          ) : (
+            <View key={label} style={styles.muscle}>
+              <Txt style={styles.muscleBar}>{label}</Txt>
+              <Txt variant="subhead" tone="secondary">
+                {last}
+              </Txt>
+            </View>
           );
         })}
       </Section>

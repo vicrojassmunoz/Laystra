@@ -6,6 +6,7 @@ import { createBodyMetric, deleteBodyMetric, fetchBodyMetrics } from "../api/bod
 import { todayIsoDate } from "../api/today";
 import { exportWorkoutsCsv } from "../api/workouts";
 import { exportWaterCsv } from "../api/water";
+import PickerField from "../components/PickerField";
 import Avatar from "../components/profile/Avatar";
 import BodyProgress from "../components/profile/BodyProgress";
 import InjuriesSection from "../components/profile/InjuriesSection";
@@ -23,6 +24,7 @@ import { AppearancePreference, useAppearancePreference } from "../theme/appearan
 import { makeStyles, space } from "../theme/theme";
 import { BodyMetric } from "../types/bodyMetric";
 import { showAlert } from "../utils/alert";
+import { dateLabel, dayLabel, num } from "../utils/format";
 import { appVersionLabel, formatDateTime } from "../utils/appVersion";
 import { parseDecimalInput } from "../utils/number";
 import {
@@ -127,7 +129,7 @@ export default function UserScreen() {
   );
 
   function confirmDelete(metric: BodyMetric) {
-    showAlert("¿Borrar registro?", `Se borrará el registro del ${metric.date} permanentemente.`, [
+    showAlert("¿Borrar registro?", `Se borrará el registro del ${dateLabel(metric.date)} permanentemente.`, [
       { text: "Cancelar", style: "cancel" },
       { text: "Borrar", style: "destructive", onPress: () => handleDelete(metric.id) },
     ]);
@@ -233,7 +235,7 @@ export default function UserScreen() {
           value={name}
           onChangeText={setName}
           onEndEditing={() => void saveProfileName(name)}
-          placeholder="Tu nombre (para las iniciales)"
+          placeholder="Tu nombre"
           autoCorrect={false}
           accessibilityLabel="Tu nombre"
         />
@@ -254,14 +256,7 @@ export default function UserScreen() {
       {showForm ? (
       <Card>
         <Txt variant="title3">Nueva medición</Txt>
-        <TextField
-          value={date}
-          onChangeText={setDate}
-          placeholder="AAAA-MM-DD"
-          autoCapitalize="none"
-          autoCorrect={false}
-          accessibilityLabel="Fecha"
-        />
+        <PickerField mode="date" label="Fecha" value={date} required onChange={(d) => setDate(d ?? "")} />
         <View style={styles.twoCols}>
           <TextField
             style={styles.grow}
@@ -309,8 +304,8 @@ export default function UserScreen() {
             {visible.map((metric) => (
               <Row
                 key={metric.id}
-                title={`${metric.weight} kg`}
-                subtitle={`${metric.date}${metric.body_fat_pct != null ? ` · ${metric.body_fat_pct} % grasa` : ""}`}
+                title={`${num(metric.weight)} kg`}
+                subtitle={`${dayLabel(metric.date)}${metric.body_fat_pct != null ? ` · ${num(metric.body_fat_pct)} % grasa` : ""}`}
                 value={
                   <Button
                     title="Borrar"
@@ -350,9 +345,6 @@ export default function UserScreen() {
               />
             ))}
           </View>
-          <Txt variant="footnote" tone="secondary">
-            Sistema sigue el modo claro/oscuro de tu iPhone.
-          </Txt>
         </Card>
       </View>
 
@@ -370,9 +362,7 @@ export default function UserScreen() {
             ))}
           </View>
           <Txt variant="footnote" tone="secondary">
-            Al completar una serie empieza una cuenta atrás en Sesión y, con la app en segundo
-            plano, suena una notificación al terminar (sonido estándar de iOS, no una alarma en
-            bucle; respeta el modo silencio y Concentración).
+            Al terminar te llega un aviso, aunque no tengas la app abierta. En silencio no suena.
           </Txt>
         </Card>
       </View>
@@ -380,7 +370,6 @@ export default function UserScreen() {
       <Section title="Ajustes">
         <Row
           title="Objetivo de agua"
-          subtitle="Se cambia desde la pantalla Agua"
           onPress={() => navigation.navigate("Agua")}
         />
         <Row

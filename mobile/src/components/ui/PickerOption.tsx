@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 
-import { TOUCH, makeStyles, space, useTheme } from "../../theme/theme";
-import Icon from "./Icon";
+import { TOUCH, makeStyles, space } from "../../theme/theme";
+import OctagonMark from "./OctagonMark";
 import Txt from "./Txt";
 
 type Props = {
@@ -24,7 +24,6 @@ export default function PickerOption({
   emphasis = false,
 }: Props) {
   const styles = useStyles();
-  const { colors } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -47,7 +46,7 @@ export default function PickerOption({
           </Txt>
         ) : null}
       </View>
-      {selected ? <Icon name="check" size={22} color={colors.tint} /> : null}
+      {selected ? <OctagonMark filled size={20} /> : null}
     </Pressable>
   );
 }

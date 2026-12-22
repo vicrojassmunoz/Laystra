@@ -17,6 +17,7 @@ import ExercisePickerList from "../components/ExercisePickerList";
 import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
 import Button from "../components/ui/Button";
+import CreateButton from "../components/ui/CreateButton";
 import FadeInView from "../components/ui/FadeInView";
 import { Card } from "../components/ui/Card";
 import Icon from "../components/ui/Icon";
@@ -448,19 +449,8 @@ export default function RoutinesScreen() {
           keyboardShouldPersistTaps="handled"
         >
 
-          {!formOpen ? (
-            <Button
-              title="Nueva rutina"
-              icon="plus"
-              variant="filled"
-              size="large"
-              fullWidth
-              onPress={() => setCreating(true)}
-            />
-          ) : null}
-
           {routines.length === 0 && !formOpen ? (
-            <Card>
+            <Card rule={false}>
               <Txt variant="title3">Todavía no hay rutinas</Txt>
               <Txt variant="subhead" tone="secondary">
                 Crea una rutina con sus ejercicios y series, y luego asígnala a un día en Semana.
@@ -476,7 +466,7 @@ export default function RoutinesScreen() {
 
           {routines
             .filter((routine) => routine.id !== editingId)
-            .map((routine) => {
+            .map((routine, index) => {
             const isOpen = expandedIds.has(routine.id);
             const totalSets = routine.exercises.reduce((sum, re) => sum + re.target_sets, 0);
             const exerciseLine = (re: RoutineExercise) => {
@@ -494,7 +484,7 @@ export default function RoutinesScreen() {
             };
 
             return (
-              <Card key={routine.id}>
+              <Card key={routine.id} rule={index > 0}>
                 <Pressable
                   onPress={() => toggleExpanded(routine.id)}
                   accessibilityRole="button"
@@ -554,6 +544,14 @@ export default function RoutinesScreen() {
               </Card>
             );
             })}
+
+          {!formOpen ? (
+            <CreateButton
+              title="Nueva rutina"
+              empty={routines.length === 0}
+              onPress={() => setCreating(true)}
+            />
+          ) : null}
 
           {formOpen ? (
             <Card rule={false}>

@@ -6,14 +6,14 @@ import { fetchRoutines } from "../api/routines";
 import { fetchSchedule, updateScheduleDay } from "../api/schedule";
 import Button from "../components/ui/Button";
 import { Section } from "../components/ui/Card";
-import Icon from "../components/ui/Icon";
+import OctagonMark from "../components/ui/OctagonMark";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import { Lambda, Medallion } from "../components/Figures";
 import Tag from "../components/ui/Tag";
 import Txt from "../components/ui/Txt";
 import { figureFor } from "../utils/figure";
-import { makeStyles, SCRIM, sheetSurface, space, useTheme } from "../theme/theme";
+import { makeStyles, SCRIM, sheetSurface, space } from "../theme/theme";
 import { Routine } from "../types/routine";
 import { ScheduleEntry } from "../types/schedule";
 
@@ -38,7 +38,6 @@ const useStyles = makeStyles(({ colors }) => ({
 
 export default function ScheduleScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
   const [openDay, setOpenDay] = useState<number | null>(null);
@@ -117,10 +116,6 @@ export default function ScheduleScreen() {
 
   return (
     <Screen>
-      <Txt variant="subhead" tone="secondary">
-        Toca un día para asignarle una rutina o dejarlo de descanso.
-      </Txt>
-
       <Section>
         {sorted.map((entry) => {
           const routine = routines.find((r) => r.id === entry.routine_id);
@@ -158,7 +153,7 @@ export default function ScheduleScreen() {
                 title="Descanso"
                 value={
                   openEntry && openEntry.routine_id === null ? (
-                    <Icon name="check" size={20} color={colors.tint} />
+                    <OctagonMark filled size={20} />
                   ) : undefined
                 }
                 onPress={updating ? undefined : () => openDay !== null && handleSelect(openDay, null)}
@@ -171,7 +166,7 @@ export default function ScheduleScreen() {
                   subtitle={`${routine.exercises.length} ejercicio${routine.exercises.length === 1 ? "" : "s"}`}
                   value={
                     openEntry && openEntry.routine_id === routine.id ? (
-                      <Icon name="check" size={20} color={colors.tint} />
+                      <OctagonMark filled size={20} />
                     ) : undefined
                   }
                   onPress={

@@ -216,7 +216,7 @@ export default function AguaScreen() {
       // avisa. Lo ya registrado no cambia (cada entrada guarda sus propios ml).
       showAlert(
         "Cambiar capacidad",
-        `"${container.name}" pasará de ${container.ml} ml a ${ml} ml. Solo afecta a lo que añadas desde ahora; el agua ya registrada no cambia.`,
+        `"${container.name}" pasará de ${formatMl(container.ml)} a ${formatMl(ml)}. Solo afecta a lo que añadas desde ahora; el agua ya registrada no cambia.`,
         [
           { text: "Cancelar", style: "cancel" },
           { text: "Cambiar", onPress: () => void save() },
@@ -337,7 +337,7 @@ export default function AguaScreen() {
             <Row
               key={container.id}
               title={container.name}
-              subtitle={`${container.ml} ml`}
+              subtitle={formatMl(container.ml)}
               value={
                 <View style={styles.valueWithAction}>
                   <Button
@@ -389,7 +389,7 @@ export default function AguaScreen() {
             {day.entries.map((entry) => (
               <Row
                 key={entry.id}
-                title={`${entry.ml} ml`}
+                title={formatMl(entry.ml)}
                 subtitle={entry.container_name ?? undefined}
                 value={
                   <Button
@@ -542,7 +542,7 @@ export default function AguaScreen() {
                   Añadir {adjust.container.name}
                 </Txt>
                 <Txt variant="largeTitle" numeric style={{ textAlign: "center" }}>
-                  {adjust.ml} ml
+                  {formatMl(adjust.ml)}
                 </Txt>
 
                 <View style={styles.chips}>
@@ -577,7 +577,7 @@ export default function AguaScreen() {
 
                 {adjust.ml !== adjust.container.ml ? (
                   <Txt variant="subhead" tone="warning">
-                      Ajustado: {adjust.ml} ml en vez de los {adjust.container.ml} ml del recipiente.
+                      Ajustado: {formatMl(adjust.ml)} en vez de {formatMl(adjust.container.ml)}.
                     </Txt>
                 ) : null}
 

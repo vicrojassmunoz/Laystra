@@ -28,6 +28,7 @@ import { WaterDay } from "../types/water";
 import { Workout } from "../types/workout";
 import { formatDuration } from "../utils/duration";
 import { workoutFigure } from "../utils/figure";
+import { num } from "../utils/format";
 import { formatMl } from "../utils/water";
 import { summarizeByExercise, workoutStats } from "../utils/workoutSummary";
 
@@ -224,11 +225,13 @@ export default function HoyScreen() {
             <Txt variant="title1">
               {today.routine_name ? today.routine_name : "Día de descanso"}
             </Txt>
-            <Txt variant="subhead" tone="secondary">
-              {today.exercises.length > 0
-                ? `${today.exercises.length} ejercicio${today.exercises.length === 1 ? "" : "s"} planificados`
-                : "Puedes entrenar igualmente: empieza la sesión o lanza una sesión rápida sin rutina."}
-            </Txt>
+            {today.exercises.length > 0 ? (
+              <Txt variant="subhead" tone="secondary">
+                {today.exercises.length === 1
+                  ? "1 ejercicio planificado"
+                  : `${today.exercises.length} ejercicios planificados`}
+              </Txt>
+            ) : null}
             <View style={{ marginTop: space.sm, gap: space.sm }}>
               <Button
                 title="Empezar sesión"
@@ -280,7 +283,7 @@ export default function HoyScreen() {
                   </View>
                   <Txt variant="subhead" tone="secondary" numeric>
                     {stats.exercises} ejercicio{stats.exercises === 1 ? "" : "s"} · {stats.sets} serie
-                    {stats.sets === 1 ? "" : "s"} · {Math.round(stats.volumeKg)} kg de volumen
+                    {stats.sets === 1 ? "" : "s"} · {num(stats.volumeKg, 0)} kg de volumen
                     {formatDuration(workout.duration_seconds)
                       ? ` · ${formatDuration(workout.duration_seconds)}`
                       : ""}
@@ -322,7 +325,7 @@ export default function HoyScreen() {
             })}
             {workouts.length > 1 ? (
               <Txt variant="footnote" tone="secondary" >
-                Total hoy: {Math.round(totalVolumeKg)} kg de volumen
+                Total hoy: {num(totalVolumeKg, 0)} kg de volumen
               </Txt>
             ) : null}
           </View>

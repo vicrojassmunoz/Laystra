@@ -54,11 +54,24 @@ Componentes en `mobile/src/components/ui/`.
 - **Secundario** (`tinted`): contorno `tint` de 1,5 pt, sin relleno. **Terciario** (`plain`): solo texto en negrita. **Destructivo**: `danger`.
 - **Opción** (`Chip`): cuadrada con contorno; elegida, rellena de `tint`.
 - **Campo** (`TextField`): fondo `surface` y línea inferior.
-- **Casilla** (`OctagonMark`): octógono hueco si está por hacer, relleno si está hecho. Con el número en las series de Sesión; vacía en hábitos y eventos.
+- **Casilla** (`OctagonMark`): octógono hueco si está por hacer, relleno si está hecho. Con el número en las series de Sesión; vacía en hábitos y eventos. También marca la opción elegida en una lista.
 - **Progreso** (`ProgressBar`): contorno `tint` y relleno dorado, en ambos modos.
 - **Etiqueta** (`Tag`): contorno; la de récord, dorado macizo con tinta.
 - **Gráfica** (`BarChart`): barras `tint`; el récord, dorado con contorno en claro y marfil en oscuro.
 - **Hoja inferior**: fondo `bg` con filete `tint` de 3 pt arriba y velo de tinta al 60 %.
+
+- **Crear** (`CreateButton`): enlace al acabar la lista; botón principal solo si la lista está vacía. El contenido va primero.
+
+## Datos y textos
+Todo pasa por `mobile/src/utils/format.ts`; nunca se escribe una cifra o una fecha a mano.
+
+- Cifras: coma decimal y punto de millar desde cinco cifras: 20,5 · 8000 · 13.740.
+- Pesos y series con espacio y ×: 14 kg × 8 · PC 70 kg. Volumen en toneladas desde 1000 kg: 13,7 t.
+- Fechas: lun 14 sept; el año solo si no es el actual. Nunca 2026-09-14.
+- Un dato se cuenta con una cifra protagonista y una frase ("70 kg. Igual que el 17 ago"), no con tres cifras rotuladas.
+- Cada dato sale una vez por pantalla.
+- No se explica lo que ya se ve ("Toca un día para…"). Una gráfica sin datos suficientes no se anuncia: no está.
+- Lo que falta se dice en neutro ("Sin registros"), sin color de alarma.
 
 ## Figuras
 Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobile/assets/figuras/CREDITOS.md`.
@@ -95,7 +108,7 @@ De arriba abajo: "Laystra" y Perfil, título, escena, acción, semana, filas.
 La semana cuenta lo hecho: un día pasado sin entrenar queda con la Λ, sin marca de fallo. Hoy va subrayado.
 
 ## Récords
-El único sitio con escena fuera de Home: Análisis enseña a Heracles laureado si hay récords en los últimos 30 días, y nada si no los hay. En Sesión, un récord es una etiqueta dorada bajo la serie.
+El único sitio con escena fuera de Home: Análisis enseña a Heracles laureado si hay récords en los últimos 30 días, y nada si no los hay. En Sesión, un récord es una etiqueta dorada bajo la serie. La primera sesión de un ejercicio no es récord: no bate nada.
 
 ## Movimiento
 Solo confirma un cambio; nunca adorna. Reanimated en el hilo de UI, curva `cubic-bezier(0.23, 1, 0.32, 1)`, sin ease-in. Valores en `motion/motion.ts`.

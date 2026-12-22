@@ -29,7 +29,6 @@ type Props = {
   onStop: () => void;
   // "Siguiente: X" ya formateado por quien conoce el formulario; null = nada pendiente.
   nextLabel: string | null;
-  tip: string | null;
 };
 
 export function formatClock(totalSeconds: number): string {
@@ -70,7 +69,7 @@ const useStyles = makeStyles(({ colors }) => ({
 
 // Barra de asistencia en sesión: cronómetro de sesión, cuenta atrás de descanso
 // (±15 s / saltar; la alarma en segundo plano es una notificación local que
-// programa SessionContext), siguiente ejercicio y un tip estático. El
+// programa SessionContext), y siguiente ejercicio. El
 // tick de 1 s vive aquí dentro para no re-renderizar toda la pantalla Sesión.
 export default function SessionBar({
   startedAt,
@@ -84,7 +83,6 @@ export default function SessionBar({
   onComplete,
   onStop,
   nextLabel,
-  tip,
 }: Props) {
   const styles = useStyles();
   const [now, setNow] = useState(() => Date.now());
@@ -208,11 +206,6 @@ export default function SessionBar({
       {nextLabel ? (
         <Txt variant="callout" weight="600">
           {nextLabel}
-        </Txt>
-      ) : null}
-      {tip ? (
-        <Txt variant="footnote" tone="secondary">
-          {tip}
         </Txt>
       ) : null}
     </Animated.View>

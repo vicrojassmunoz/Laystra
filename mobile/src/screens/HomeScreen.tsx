@@ -35,6 +35,7 @@ import { WeekDay, buildWeek } from "../utils/homeWeek";
 import { formatSteps, stepsGoalFrom } from "../utils/steps";
 import { useOnNewDay } from "../utils/useOnNewDay";
 import { useSteps } from "../utils/useSteps";
+import { num } from "../utils/format";
 import { formatMl } from "../utils/water";
 import { workoutStats } from "../utils/workoutSummary";
 
@@ -352,7 +353,7 @@ export default function HomeScreen() {
       <>
         {head(
           routine?.name ?? "Entreno libre",
-          `Hecho hoy: ${plural(stats.sets, "serie", "series")}, ${Math.round(stats.volumeKg)} kg`
+          `Hecho hoy: ${plural(stats.sets, "serie", "series")}, ${num(stats.volumeKg, 0)} kg`
         )}
         <Scene figure={figureFor(routine)} />
         {link("Hacer otro entreno", () => setChoosing(true))}

@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { makeStyles, space, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
 import { showAlert } from "../utils/alert";
-import { formatWeightUnit } from "../utils/weightUnit";
+import { num } from "../utils/format";
 import Chip from "./ui/Chip";
 import Icon from "./ui/Icon";
 import Txt from "./ui/Txt";
@@ -81,16 +81,8 @@ export function LockedBodyweightLabel({ bodyWeightKg }: LockedProps) {
   return (
     <View style={styles.locked}>
       <Txt variant="body" tone="secondary" numeric numberOfLines={1}>
-        {bodyWeightKg != null && bodyWeightKg > 0 ? `${bodyWeightKg} kg` : "PC"}
+        {bodyWeightKg != null && bodyWeightKg > 0 ? `${num(bodyWeightKg)} kg` : "PC"}
       </Txt>
     </View>
   );
-}
-
-export function formatSetLine(weight: number, unit: string, reps: number): string {
-  if (unit === "bw") {
-    const extra = weight > 0 ? ` ${weight} kg` : "";
-    return `PC${extra} x ${reps}`;
-  }
-  return `${weight}${formatWeightUnit(unit)} x ${reps}`;
 }

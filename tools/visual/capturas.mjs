@@ -68,6 +68,7 @@ const analytics = {
       workouts: i === 2 ? 0 : 2,
     })),
     volume_by_muscle: summary.volume_by_muscle.map((m, i) => ({ ...m, tonnage: [3100, 5200, 1900, 1400, 1100, 0, 0, 0][i] ?? 0 })),
+    days_since_trained: summary.days_since_trained.map((m, i) => ({ ...m, days_since_trained: [1, 0, 1, 0, 1, 9, null, null][i] ?? null })),
     recent_prs: [
       { exercise_id: 1, exercise_name: "Dominadas", date: today, weight: 70, unit: "bw", reps: 9, is_weight_pr: false, is_volume_pr: true },
       { exercise_id: 2, exercise_name: "Curl martillo", date: dayOfWeek(0), weight: 14, unit: "kg", reps: 8, is_weight_pr: true, is_volume_pr: true },
@@ -98,6 +99,7 @@ const REST = {
   "15-historial-abierto": [history, [text("Historial"), text(push.name)]],
   "16-historial-editar": [history, [text("Historial"), text(push.name), text("Editar")]],
   "17-rutinas": [{}, [text("Rutinas")]],
+  "17b-rutinas-nueva": [{}, [text("Rutinas"), text("Nueva rutina")]],
   "18-rutinas-abierta": [{}, [text("Rutinas"), text(pull.name)]],
   "19-rutinas-editar": [{}, [text("Rutinas"), text(pull.name), text("Editar"), down(3000)]],
   "19b-rutinas-figura": [
@@ -113,8 +115,10 @@ const REST = {
   "26-eventos": [{}, [text("Eventos")]],
   "27-eventos-nuevo": [{}, [text("Eventos"), text("Nuevo evento")]],
   "28-habitos": [{}, [text("Hábitos")]],
+  "28b-habitos-nuevo": [{}, [text("Hábitos"), text("Nuevo hábito")]],
   "29-perfil": [{}, [text("Perfil")]],
   "30-perfil-abajo": [{}, [text("Perfil"), down(700)]],
+  "31-perfil-medicion": [{}, [text("Perfil"), text("Nueva medición")]],
 };
 
 const all = { ...HOME, ...REST };

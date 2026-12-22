@@ -7,7 +7,7 @@ import { fetchProgress } from "../api/progress";
 import { fetchWorkouts } from "../api/workouts";
 import BarChart from "../components/BarChart";
 import Button from "../components/ui/Button";
-import { Card, Section, SectionHeader } from "../components/ui/Card";
+import { Card, Section } from "../components/ui/Card";
 import Tag from "../components/ui/Tag";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
@@ -17,8 +17,7 @@ import { Exercise } from "../types/exercise";
 import { ProgressResponse } from "../types/progress";
 import { Workout } from "../types/workout";
 import { toKg } from "../utils/weightUnit";
-import { dayLabel } from "../utils/workoutSummary";
-import { formatWeightUnit } from "../utils/weightUnit";
+import { dateLabel, dayLabel, formatWeight } from "../utils/format";
 
 type State =
   | { status: "loading" }
@@ -39,10 +38,6 @@ type Overview = {
   bestWeight: number;
   bestUnit: string;
 };
-
-function weightText(weight: number, unit: string): string {
-  return unit === "bw" ? (weight > 0 ? `PC ${weight} kg` : "PC") : `${weight} ${formatWeightUnit(unit)}`;
-}
 
 function buildOverviews(exercises: Exercise[], workouts: Workout[]): Overview[] {
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
@@ -90,8 +85,6 @@ function buildOverviews(exercises: Exercise[], workouts: Workout[]): Overview[] 
 }
 
 const useStyles = makeStyles(() => ({
-  statsRow: { flexDirection: "row", justifyContent: "space-between", gap: space.lg },
-  stat: { flex: 1, gap: 2 },
   bestValue: { flexDirection: "row", alignItems: "center", gap: space.sm },
 }));
 
@@ -198,60 +191,33 @@ export default function ProgressScreen() {
               const points = detail.data.points; // de más antiguo a más reciente
               const kgOf = (p: (typeof points)[number]) => toKg(p.best_weight, p.unit ?? unit);
               const best = points.reduce((w, p) => (kgOf(p) > kgOf(w) ? p : w));
-              const last = points[points.length - 1];
+              // La primera sesión no bate nada: solo es récord si había otra antes.
+              const record = best === points[0] ? null : best;
               const recent = points.slice(-16);
               const bestUnit = best.unit ?? unit;
               return (
                 <>
-                  <Card>
-                    <View style={styles.statsRow}>
-                      <View style={styles.stat}>
-                        <Txt variant="footnote" tone="secondary">
-                          Mejor peso
-                        </Txt>
-                                                  <Txt variant="title2" numeric>
-                            {weightText(best.best_weight, bestUnit)}
-                          </Txt>
-                      </View>
-                      <View style={styles.stat}>
-                        <Txt variant="footnote" tone="secondary">
-                          Último
-                        </Txt>
-                        <Txt variant="title2" numeric>
-                          {weightText(last.best_weight, last.unit ?? unit)}
-                        </Txt>
-                      </View>
-                      <View style={styles.stat}>
-                        <Txt variant="footnote" tone="secondary">
-                          Sesiones
-                        </Txt>
-                        <Txt variant="title2" numeric>
-                          {points.length}
-                        </Txt>
-                      </View>
-                    </View>
-                  </Card>
-
                   <View>
-                    <SectionHeader>Mejor peso por sesión</SectionHeader>
-                    <Card>
-                      {points.length >= 3 ? (
-                        <BarChart
-                          bars={recent.map((p) => ({ value: kgOf(p), highlight: p === best }))}
-                          maxLabel={weightText(best.best_weight, bestUnit)}
-                          startLabel={dayLabel(recent[0].date)}
-                          endLabel={dayLabel(recent[recent.length - 1].date)}
-                          accessibilityLabel={`Gráfico de ${recent.length} sesiones. Mejor peso ${weightText(best.best_weight, bestUnit)}`}
-                        />
-                      ) : (
-                        <Txt variant="subhead" tone="secondary">
-                          Con 3 sesiones o más verás aquí la gráfica de tu evolución.
-                        </Txt>
-                      )}
-                    </Card>
+                    <Txt variant="largeTitle" numeric>
+                      {formatWeight(best.best_weight, bestUnit)}
+                    </Txt>
+                    <Txt variant="subhead" tone="secondary">
+                      Tu mejor peso, el {dateLabel(best.date)}
+                    </Txt>
                   </View>
 
-                  <Section title="Sesiones">
+                  {/* Con menos de 3 sesiones no hay evolución que dibujar. */}
+                  {points.length >= 3 ? (
+                    <BarChart
+                      bars={recent.map((p) => ({ value: kgOf(p), highlight: p === record }))}
+                      maxLabel={formatWeight(best.best_weight, bestUnit)}
+                      startLabel={dayLabel(recent[0].date)}
+                      endLabel={dayLabel(recent[recent.length - 1].date)}
+                      accessibilityLabel={`Gráfico de ${recent.length} sesiones. Mejor peso ${formatWeight(best.best_weight, bestUnit)}`}
+                    />
+                  ) : null}
+
+                  <Section title={`Sesiones (${points.length})`}>
                     {points
                       .slice()
                       .reverse()
@@ -262,9 +228,9 @@ export default function ProgressScreen() {
                           subtitle={`${point.total_reps} reps en total`}
                           value={
                             <View style={styles.bestValue}>
-                              {point === best ? <Tag record>Récord</Tag> : null}
+                              {point === record ? <Tag record>Récord</Tag> : null}
                               <Txt weight="700" numeric>
-                                {weightText(point.best_weight, point.unit ?? unit)}
+                                {formatWeight(point.best_weight, point.unit ?? unit)}
                               </Txt>
                             </View>
                           }
@@ -293,16 +259,13 @@ export default function ProgressScreen() {
         </Card>
       ) : (
         <>
-          <Txt variant="subhead" tone="secondary">
-            Toca un ejercicio para ver su evolución.
-          </Txt>
           <Section title={`Tus ejercicios (${overviews.length})`}>
             {overviews.map((o) => (
               <Row
                 key={o.exercise.id}
                 title={o.exercise.name}
                 subtitle={`${o.sessions} ${o.sessions === 1 ? "sesión" : "sesiones"} · último ${dayLabel(o.lastDate)}`}
-                value={weightText(o.bestWeight, o.bestUnit)}
+                value={formatWeight(o.bestWeight, o.bestUnit)}
                 onPress={() => select(o.exercise)}
               />
             ))}

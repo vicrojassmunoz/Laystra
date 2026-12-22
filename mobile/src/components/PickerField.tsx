@@ -3,8 +3,8 @@ import { Platform, View } from "react-native";
 
 import { makeStyles, space, useTheme } from "../theme/theme";
 import { isoOf } from "../utils/date";
+import { dateLabel } from "../utils/format";
 import Button from "./ui/Button";
-import TextField from "./ui/TextField";
 import Txt from "./ui/Txt";
 
 const useStyles = makeStyles(() => ({
@@ -18,6 +18,8 @@ type Props = {
   // "AAAA-MM-DD" (date) o "HH:MM" (time); null = sin valor.
   value: string | null;
   onChange: (value: string | null) => void;
+  // Sin "Quitar": siempre hay un valor.
+  required?: boolean;
 };
 
 function pad(n: number): string {
@@ -42,23 +44,10 @@ function fromDate(mode: "date" | "time", d: Date): string {
 }
 
 // Campo opcional de fecha u hora. Nativo: selector del sistema (calendario /
-// rueda de hora) con "Quitar". Web (vista previa): campo de texto AAAA-MM-DD / HH:MM.
-export default function PickerField({ mode, label, value, onChange }: Props) {
+// rueda de hora) con "Quitar". En web (solo vista previa) el valor se ve pero no se elige.
+export default function PickerField({ mode, label, value, onChange, required = false }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
-
-  if (Platform.OS === "web") {
-    return (
-      <TextField
-        placeholder={`${label} ${mode === "date" ? "AAAA-MM-DD" : "HH:MM"} (opcional)`}
-        value={value ?? ""}
-        onChangeText={(t) => onChange(t.trim() === "" ? null : t.trim())}
-        autoCapitalize="none"
-        autoCorrect={false}
-        accessibilityLabel={label}
-      />
-    );
-  }
 
   return (
     <View style={styles.row}>
@@ -74,18 +63,24 @@ export default function PickerField({ mode, label, value, onChange }: Props) {
         />
       ) : (
         <>
-          <DateTimePicker
-            value={toDate(mode, value)}
-            mode={mode}
-            // "compact" es solo iOS (la app es solo iOS); en Android se ignora.
-            display="compact"
-            locale="es-ES"
-            accentColor={colors.tint}
-            // API nueva (onChange está deprecado): onValueChange solo se dispara
-            // al elegir un valor, así que ya no hace falta mirar event.type.
-            onValueChange={(_e, d) => onChange(fromDate(mode, d))}
-          />
-          <Button title="Quitar" variant="plain" size="compact" onPress={() => onChange(null)} />
+          {Platform.OS === "web" ? (
+            <Txt weight="700">{mode === "date" ? dateLabel(value) : value}</Txt>
+          ) : (
+            <DateTimePicker
+              value={toDate(mode, value)}
+              mode={mode}
+              // "compact" es solo iOS (la app es solo iOS); en Android se ignora.
+              display="compact"
+              locale="es-ES"
+              accentColor={colors.tint}
+              // API nueva (onChange está deprecado): onValueChange solo se dispara
+              // al elegir un valor, así que ya no hace falta mirar event.type.
+              onValueChange={(_e, d) => onChange(fromDate(mode, d))}
+            />
+          )}
+          {required ? null : (
+            <Button title="Quitar" variant="plain" size="compact" onPress={() => onChange(null)} />
+          )}
         </>
       )}
     </View>
