@@ -11,9 +11,9 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` a547349 (2026-12-22: revisión y arreglos, README y licencia), desplegado en el backend y publicado con EAS Update |
+| Último estado | `main` 57fc83f (2026-12-22: Live Activity de la sesión y arreglo de `restore_db.ps1`), publicado con EAS Update. El backend no cambió desde a547349 |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
-| App instalada | Build EAS `preview` `0fb77806` (2026-12-19) + EAS Update (último: 2026-12-22, grupo `f8f17398`). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
+| App instalada | Build EAS `preview` `3dcb2311` (1.1.0, 2026-12-22) + EAS Update (último: 2026-12-22, grupo `1a9058db`). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
 | Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-22; el script rota a los 14 días) |
 
@@ -28,6 +28,12 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 - **2026-12-22:** revisión del código desde el 2026-11-02 y sus arreglos, selectores unificados, README y licencia. Lista en [CHANGELOG.md](CHANGELOG.md). Un entreno olvidado sin guardar ahora se pregunta en vez de descartarse.
 
 **Publicado el 2026-12-22.** Falta comprobarlo en el iPhone ([PRUEBAS.md](PRUEBAS.md)).
+
+## Descanso (en curso, plan aprobado el 2026-12-22)
+
+1. Live Activity durante toda la sesión, con diseño: publicada, **sin comprobar en el iPhone** (en especial la barra, que iOS acompaña de un contador que se intenta recortar, y si el diseño llega por EAS Update sin build).
+2. Ajustar el descanso en curso: botones 1:00/1:30/2:00/3:00 contando desde la última serie, aunque ya haya terminado. Duración por defecto global (Perfil).
+3. Guardar el descanso real de cada serie, editable en Sesión e Historial: columna nueva opcional `workout_sets.rest_seconds` (cambio de esquema: copia antes). Se mide de apuntar una serie a apuntar la siguiente, sin pausas.
 
 ## Hallazgos de la revisión sin arreglar
 
