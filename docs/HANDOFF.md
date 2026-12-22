@@ -11,11 +11,11 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` 5c3598c (2026-12-21: sin conexión, EAS Update, ejercicios parecidos). `dev` va por delante con lo del 2026-12-22, **sin promover ni desplegar** |
+| Último estado | `main` a547349 (2026-12-22: revisión y arreglos, README y licencia), desplegado en el backend y publicado con EAS Update |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
-| App instalada | Build EAS `preview` `0fb77806` (2026-12-19) + EAS Update (último: 2026-12-21, "Sugerencias de ejercicios parecidos"). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
+| App instalada | Build EAS `preview` `0fb77806` (2026-12-19) + EAS Update (último: 2026-12-22, grupo `f8f17398`). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
-| Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-18; el script rota los antiguos) |
+| Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-22; el script rota a los 14 días) |
 
 ## v3 (2026-11-07)
 
@@ -27,7 +27,7 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 - **EAS Update** y aviso de versión nueva; Perfil enseña la versión en ejecución.
 - **2026-12-22:** revisión del código desde el 2026-11-02 y sus arreglos, selectores unificados, README y licencia. Lista en [CHANGELOG.md](CHANGELOG.md). Comprobado: 162 tests de backend, 35 del móvil y `typecheck`.
 
-**Para publicar lo del 2026-12-22:** promover a `main`, reconstruir el backend y publicar con EAS Update (no hay cambios nativos, no hace falta build). El README y la licencia se ven en GitHub al promover.
+**Publicado el 2026-12-22.** Falta comprobarlo en el iPhone ([PRUEBAS.md](PRUEBAS.md)).
 
 ## Hallazgos de la revisión sin arreglar
 
@@ -90,7 +90,7 @@ mobile/src/
 
 ## Siguiente
 
-1. Publicar lo del 2026-12-22 (ver arriba).
+1. Comprobar en el iPhone que llega la actualización del 2026-12-22.
 2. Terminar las pruebas de [PRUEBAS.md](PRUEBAS.md) en el iPhone.
 3. Decidir qué hacer con los hallazgos sin arreglar.
 4. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).
