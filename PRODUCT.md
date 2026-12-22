@@ -32,7 +32,7 @@ Delivered: routines and weekly schedule, Hoy summary, Sesión (timer, pause, not
 Constraints: Expo SDK 58 (must match the Expo Go on the phone), React Native 0.88, React 19; no heavy state libraries or exotic architecture; iOS only; single user, no auth; most data entry is numeric and must stay fast. Planned but undecided: HealthKit steps (needs an EAS build).
 
 ## Brand Commitments
-Name: **Laystra**. The owner wants a **clean look** (stated 2026-11-02, the day of the first design pass). No logo or palette is committed yet; the current UI uses plain default controls and grey cards and is the thing being replaced, not preserved.
+Name: **Laystra**. The owner wants a **clean look** (stated 2026-11-02, the day of the first design pass). Since 2026-12-22 the visual identity is Greek vase painting in black and gold ([DESIGN.md](DESIGN.md)), rolled out screen by screen starting with Home. No logo yet.
 
 ## Evidence on Hand
 Real data exists in the owner's database (real routines, 24+ exercises, logged workouts). There are no testimonials, customers or press, and none should be invented. App icon and splash live in `mobile/assets/`.

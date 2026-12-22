@@ -1,39 +1,101 @@
-# Design — Laystra "Native Calm"
+# Diseño de Laystra: "La vasija"
 
-Visual world for Laystra (iOS, Operate mode). Product truth lives in [PRODUCT.md](PRODUCT.md). Decided 2026-11-02 with the owner: **Native Calm**, light + dark following the system.
+Lectura obligatoria antes de tocar la interfaz. Decidido con el dueño el 2026-12-22. El producto está en [PRODUCT.md](PRODUCT.md).
 
-## Intent
-A well-made iPhone app that disappears into the task: scan numbers between sets, add water in one tap, start/stop a session. Quiet by default; emphasis only for the running session, records (PR), goals reached and destructive actions.
+**Estado: solo Home está migrada.** Las demás pantallas siguen con [Native Calm](docs/DESIGN-native-calm.md) y no se tocan sin el OK del dueño. No mezcles los dos sistemas en una pantalla.
 
-## Rules
-- **Native first.** Native stack header with large titles on top-level screens, grouped inset lists, SF Symbols, system text styles, 44 pt targets, edge-swipe back untouched.
-- **One tint.** Teal (`#09695F` light / `#3FD0BF` dark) drives everything interactive. Other colors carry meaning only: success (running / done), warning (paused / adjusted), danger (destructive), water (blue, water progress), gold (PR).
-- **One elevation.** Cards are `surface` on `bg`; no shadow, no border. Never nest cards. Only the floating session pill has a shadow.
-- **Type:** iOS text styles via `Txt` (`largeTitle` … `caption`), system font (San Francisco), tabular numerals for clocks and totals. No hard-coded sizes in new code.
-- **Motion** (implemented 2026-11-02 with Emil Kowalski's `animate-expo` rules): state feedback only, never decoration. Reanimated 4 on the UI thread, curve `cubic-bezier(0.23, 1, 0.32, 1)`, no ease-in. Respect Reduce Motion. See *Motion* below.
-- **Copy:** Spanish, short, names the action ("Empezar sesión", "Añadir").
+## Idea
+Laystra se ve como una vasija griega: figuras de cerámica ática real, planas, en negro y dorado. Referencia: el juego *Apotheon*. Al abrirla debe dar épica, orgullo y ganas de entrenar.
 
-## Tokens (`mobile/src/theme/theme.ts`)
-Semantic colors (`bg`, `surface`, `surfaceInset`, `label`, `labelSecondary`, `labelTertiary`, `separator`, `fill`, `tint`, `onTint`, `tintSoft`, `success`, `danger`, `warning`, `water`, `gold` + `*Soft`), spacing `xs 4 … xxxl 32`, radius `control 10 / card 12`, `TOUCH = 44`. Use `makeStyles((theme) => ({...}))` and `useTheme()`; never raw hex in migrated screens.
+La épica vive en Home y en los récords y logros. Donde se apunta (Sesión, formularios) manda la rapidez: sin figuras. Los mitos no entran en botones ni en textos normales.
 
-## Components (`mobile/src/components/ui/`)
-`Txt`, `Screen` (+ `ScreenLoading` / `ScreenError`), `Card`, `Section`, `SectionHeader`, `Row`, `Button` (`filled` = the one primary action per screen, `tinted`, `plain`, `destructive`, `plainDestructive`, `iconOnly`), `Chip`, `TextField`, `ProgressBar`, `Icon` (SF Symbols on iOS, Ionicons stand-in on web). Domain pieces built on them: `SetRow`, `SupersetBlock`, `PrBadge`, `WeightUnitChips`, `SessionBar`, `SessionPill`.
+## Color
+Tokens `vasija` en `mobile/src/theme/theme.ts`. Nunca hex sueltos en una pantalla.
 
-## Migration status
-- **All screens redesigned:** Home, Hoy, Sesión, Agua, Perfil, Historial, Rutinas, Progreso, Análisis, Semana, Objetivos, the exercise picker's form, and the navigation shell.
-- **Exercise pickers** (Sesión, Rutinas, Historial) share `ui/Sheet` (bottom sheet with Cancelar / Listo) and `ui/PickerOption` (row with hint and selection check).
-- `app.json` is `userInterfaceStyle: "automatic"`; the user can override in Perfil → Apariencia (Sistema / Claro / Oscuro, stored with AsyncStorage and applied with `Appearance.setColorScheme`).
-- **Titles are inline** in the native header (centered, next to the back arrow) -- no large titles, to save vertical space.
+Pigmentos de las escenas, iguales en claro y oscuro (`pigment`):
 
-## Motion
-Frequency gate first: what a user does dozens of times a day gets near-invisible feedback or nothing.
-- **Press feedback** (`PressableScale`, used by `Button`, `Chip`, tappable cards, the session pill): scale 0.97 + opacity 0.8 in 120 ms on press-in, released on press-out. Reduce Motion drops the scale.
-- **Progress bars** (`ProgressBar`): width and color transition 380 ms when the value changes (water added, goal reached).
-- **Session pill:** fade in 180 ms / out 120 ms. **Session bar:** background color eases 200 ms when paused/resumed.
-- **Expanded details** (Hoy, Historial, Rutinas): content fades in 120 ms (`FadeInView`); height is NOT animated.
-- **Haptics** (`motion/motion.ts`, one per action, never the only feedback): `tick` on changing a chip option, `light` on adding water / starting or pausing a session, `medium` on ending a session, `success` on saving a workout or completing a goal.
-- **Deliberately not animated:** tab/screen transitions (native stack), list entrances, scroll effects, bottom sheets (native Modal slide).
-- Feel (haptic timing, press scale) must be judged on a **real device in a release build**, not Expo Go / web.
+| Dorado | Tinta | Marfil | Bronce |
+|---|---|---|---|
+| `#C9973F` | `#110E09` | `#F6E8CC` | `#7A381C` |
 
-## Verification
-No Simulator. Layout/color/type are checked in the Expo Web preview (390×844 @2×, light and dark) with a headless Helium driven by `playwright-core`; the iPhone via Expo Go is the final check (fonts, native header/large titles, safe areas and haptics differ from web).
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `bg` | `#E9DCBF` | `#110E09` | Fondo |
+| `surface` | `#DCCB9F` | `#241D12` | Avisos y campos |
+| `label` | `#110E09` | `#F6E8CC` | Texto y fondo del botón principal |
+| `labelSecondary` | `#5A4D34` | `#BBAA85` | Texto secundario |
+| `labelTertiary` | `#63553A` | `#93835F` | Texto de apoyo |
+| `separator` | `rgba(17,14,9,.28)` | `rgba(201,151,63,.35)` | Filetes de 1 pt |
+| `tint` | `#110E09` | `#C9973F` | Marca de hoy, Λ, controles |
+| `onTint` | `#F6E8CC` | `#110E09` | Texto sobre `tint` o sobre el botón |
+
+- El dorado es plano. En claro nunca va como texto sobre arena: no se lee.
+- El bronce solo aparece dentro de las figuras.
+- `success`, `danger`, `warning` y `water` solo comunican estado.
+
+## Tipografía
+Dos familias gratuitas (OFL) en `mobile/assets/fonts/`. Siempre a través de `Txt`.
+
+- **Piazzolla Black**: `largeTitle` 34/41, `title1` 28/34, `title2` 22/28, `title3` 20/25. Títulos y botón principal.
+- **Sofia Sans**: el resto. Medium (500) normal; Bold (700) para datos, enlaces y nombres.
+- Mayúscula solo inicial. Sin versalitas ni interletrado.
+- Cada peso es una familia distinta: en React Native `fontWeight` no cambia de archivo en una fuente propia. `Txt` ya lo resuelve.
+
+## Composición
+- Franjas de lado a lado, esquinas rectas. Márgenes: 24 pt para texto y filas, 16 pt para la semana.
+- Las filas se separan con filetes, no con tarjetas. Altura mínima 50 pt. Texto a la izquierda, dato en negrita a la derecha; sin icono ni flecha.
+- Botón principal: 60 pt de alto, a todo el ancho, pegado a la escena, fondo `label`. Uno por pantalla.
+- Acción secundaria: texto en negrita, 44 pt.
+- Las tarjetas solo sobreviven en los avisos (sin conexión, versión nueva).
+
+## Figuras
+Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobile/assets/figuras/CREDITOS.md`.
+
+- **Escena** (`Scene`): a todo el ancho, **una por pantalla**, con filete dorado de 3 pt arriba y abajo.
+- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 100 pt para elegir entreno, 54 pt en la semana (menos si no caben).
+- **Λ** (`Lambda`): un día sin nada. 16 pt, opacidad 0,55.
+- Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
+- Preparado pero sin hacer: el mismo medallón con opacidad 0,38.
+
+| Entreno | Figura | Se deduce de |
+|---|---|---|
+| Pull | Heracles | "pull", "tirón", "espalda", "bíceps", "dominad…" |
+| Push | Atenea | "push", "empuje", "pecho", "hombro", "tríceps" |
+| Pierna o cardio | Corredores | "leg", "pierna", "cardio", "correr", "carrera" |
+| Libre | Cástor | sin rutina |
+
+Una rutina sin pistas en el nombre recibe siempre la misma figura (`utils/figure.ts`).
+
+Una figura nueva sale de una foto de cerámica real con licencia que lo permita, se limpia sin redibujarla y se acredita. Ni generada por IA ni construida con formas geométricas.
+
+## Home
+De arriba abajo: "Laystra" y Perfil, título, escena, acción, semana, filas.
+
+| Situación | Título | Escena | Acción |
+|---|---|---|---|
+| Sesión abierta | Rutina y reloj | La suya | Volver a la sesión |
+| Entreno hecho hoy | Rutina, series y kg | La suya | Hacer otro entreno |
+| Entreno preparado | Rutina, ejercicios y series | La suya | Empezar sesión |
+| Sin plan | ¿Qué entrenas hoy? | Corredores | Un medallón por rutina, y Libre |
+
+La semana cuenta lo hecho: un día pasado sin entrenar queda con la Λ, sin marca de fallo. Hoy va subrayado.
+
+## Movimiento
+Solo respuesta al toque: `PressableScale` y los hápticos de `motion/motion.ts`, con sus duraciones actuales. Las figuras no se animan. Se respeta Reducir movimiento.
+
+## Accesibilidad
+Toque mínimo de 44 pt. Texto normal con contraste de 4,5:1 o más. Las figuras no se leen en VoiceOver; el control que las contiene lleva su etiqueta.
+
+## Prohibido
+- Mármol, terracota o naranja de fondo.
+- Dorado metálico, degradados, brillos, sombras y desenfoques.
+- Grecas, columnas y laureles como adorno.
+- Figuras geométricas, 3D o con aspecto de IA.
+- Figuras en Sesión o en formularios.
+- Más de una escena por pantalla.
+- Tarjetas para agruparlo todo, esquinas redondeadas y píldoras.
+- Iconos decorativos y emoji.
+- Textos de relleno, frases motivacionales y cifras inventadas.
+
+## Comprobar un cambio
+Capturas en claro y oscuro a 390×844 y a 320 pt de ancho (`tools/visual/README.md`), comparadas con este documento. Después, el iPhone con Expo Go: la web no detecta errores nativos.

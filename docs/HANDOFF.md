@@ -59,7 +59,9 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 - **Historial** por meses con tarjetas plegables; **Rutinas** plegables con formulario solo al crear/editar; **Progreso** (lista de ejercicios con datos + gráfico desde 3 sesiones); **Análisis** (volumen, músculos olvidados); **Semana** y **Objetivos** rediseñados; **formulario de ejercicios** en hoja propia con Guardar fijo (antes quedaba fuera de vista).
 - **Expo SDK 57 → 58**, vista previa web (`showAlert`, CSV por descarga), `expo-font` añadido, notificaciones **solo locales**.
 
-**Hoy, diseño:** sistema "Native Calm" (tema claro/oscuro con tokens en `mobile/src/theme/theme.ts`, componentes `mobile/src/components/ui/`, SF Symbols vía `expo-symbols`, títulos en línea). **Movimiento** con las reglas de Emil Kowalski (`animate-expo`): feedback de pulsación 0.97/120 ms, barras con transición, fundidos cortos, hápticos puntuales. Detalle en DESIGN.md.
+**Diseño nuevo (2026-12-22, solo en `dev`):** "La vasija", cerámica griega en negro y dorado; ver DESIGN.md. Solo Home está migrada.
+
+**Hoy, diseño del resto:** sistema "Native Calm" (tema claro/oscuro con tokens en `mobile/src/theme/theme.ts`, componentes `mobile/src/components/ui/`, SF Symbols vía `expo-symbols`, títulos en línea). **Movimiento** con las reglas de Emil Kowalski (`animate-expo`): feedback de pulsación 0.97/120 ms, barras con transición, fundidos cortos, hápticos puntuales. Detalle en [DESIGN-native-calm.md](DESIGN-native-calm.md).
 
 ## Mapa rápido del código
 
