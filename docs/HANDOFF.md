@@ -11,9 +11,9 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` 245bfb0 (2026-12-22: Live Activity, duración y registro del descanso), backend desplegado y publicado con EAS Update |
+| Último estado | `main` a583ce3 (2026-12-22: series de calentamiento), backend desplegado y publicado con EAS Update |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
-| App instalada | Build EAS `preview` `3dcb2311` (1.1.0, 2026-12-22) + EAS Update (último: 2026-12-22, descanso anotado). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
+| App instalada | Build EAS `preview` `3dcb2311` (1.1.0, 2026-12-22) + EAS Update (último: 2026-12-22, series de calentamiento). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
 | Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-22; el script rota a los 14 días) |
 
@@ -37,7 +37,7 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 
 ## Series de calentamiento (2026-12-22)
 
-En `dev`, **sin desplegar**. Columna nueva `workout_sets.is_warmup` (cambio de esquema: copia antes). Orden: primero el backend, después EAS Update. No cuentan para volumen, récords, progreso ni número de series.
+**Desplegado y publicado el 2026-12-22, sin probar en el iPhone.** Columna nueva `workout_sets.is_warmup`; copia previa: `laystra-2026-12-22-previa-calentamiento.db`. No cuentan para volumen, récords, progreso ni número de series.
 
 ## Hallazgos de la revisión sin arreglar
 
