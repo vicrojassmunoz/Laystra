@@ -130,6 +130,9 @@ class WorkoutSet(Base):
     # libre no tiene RoutineExercise detrás, así que lo realmente ejecutado se
     # agrupa aparte. Nulo = set suelto. Ver ADD COLUMN idempotente en app/db.py.
     superset_group: Mapped[int | None] = mapped_column(nullable=True, default=None)
+    # Segundos de descanso antes de esta serie (de apuntar la anterior a apuntar
+    # esta, sin pausas). Nulo = sin dato.
+    rest_seconds: Mapped[int | None] = mapped_column(nullable=True, default=None)
 
     workout: Mapped["Workout"] = relationship(back_populates="sets")
 

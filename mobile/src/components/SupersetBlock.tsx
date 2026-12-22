@@ -21,6 +21,8 @@ export type SetDraft = {
   // id de la serie de la que se autorrellenó el peso (ver utils/autofill.ts).
   // Opcional: un borrador guardado sin él sigue siendo válido.
   autoFrom?: number;
+  // Descanso antes de esta serie. undefined = aún sin medir; null = sin dato.
+  restSeconds?: number | null;
 };
 
 export type SupersetBlockMember = {
@@ -49,6 +51,8 @@ type Props = {
   // abierto, igual que antes.
   collapsed?: boolean;
   onToggleCollapse?: () => void;
+  // Historial: ofrecer anotar el descanso aunque no se midiera.
+  showEmptyRest?: boolean;
 };
 
 const useStyles = makeStyles(({ colors }) => ({
@@ -91,6 +95,7 @@ export default function SupersetBlock({
   prBySetId,
   collapsed = false,
   onToggleCollapse,
+  showEmptyRest = false,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -172,6 +177,9 @@ export default function SupersetBlock({
                       editable={!disabled}
                       onChangeWeight={(text) => onChangeSet(memberIndex, roundIndex, { weight: text })}
                       onChangeReps={(text) => onChangeSet(memberIndex, roundIndex, { reps: text })}
+                      restSeconds={setDraft.restSeconds}
+                      showEmptyRest={showEmptyRest}
+                      onChangeRest={(restSeconds) => onChangeSet(memberIndex, roundIndex, { restSeconds })}
                       flags={prBySetId?.get(setDraft.id) ?? NO_PR}
                     />
                   );

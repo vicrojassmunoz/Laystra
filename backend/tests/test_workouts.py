@@ -12,6 +12,7 @@ _EXPORT_HEADER = [
     "unit",
     "superset_group",
     "notes",
+    "rest_seconds",
 ]
 
 
@@ -333,6 +334,7 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         exercises[0]["unit"],
         "",
         "",
+        "",
     ]
     assert rows[2] == [
         "2026-08-09",
@@ -341,6 +343,7 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         "5",
         "1",
         exercises[1]["unit"],
+        "",
         "",
         "",
     ]
@@ -464,3 +467,21 @@ def test_create_workout_for_a_deleted_routine_is_saved_loose(client: TestClient)
 
     assert response.status_code == 201
     assert response.json()["routine_id"] is None
+
+
+def test_rest_seconds_is_saved_replaced_and_exported(client: TestClient) -> None:
+    exercise_id = client.get("/exercises").json()[0]["id"]
+    first = {"exercise_id": exercise_id, "weight": 60, "reps": 8, "order": 0}
+    second = {**first, "order": 1, "rest_seconds": 100}
+    payload = {"date": "2026-08-09", "sets": [first, second]}
+
+    workout = client.post("/workouts", json=payload).json()
+    assert [s["rest_seconds"] for s in workout["sets"]] == [None, 100]
+    assert [row[-1] for row in _parse_export_csv(client.get("/workouts/export").content)[1:]] == ["", "100"]
+
+    second["rest_seconds"] = 120
+    updated = client.put(f"/workouts/{workout['id']}", json=payload).json()
+    assert [s["rest_seconds"] for s in updated["sets"]] == [None, 120]
+
+    second["rest_seconds"] = -1
+    assert client.put(f"/workouts/{workout['id']}", json=payload).status_code == 422

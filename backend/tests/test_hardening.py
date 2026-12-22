@@ -54,7 +54,7 @@ def test_csv_exports_neutralise_formulas(client):
 
     workouts = list(csv.reader(io.StringIO(client.get("/workouts/export").text)))
     water = list(csv.reader(io.StringIO(client.get("/water/export").text)))
-    assert workouts[1][-1] == """'=HYPERLINK("http://x")"""
+    assert workouts[1][workouts[0].index("notes")] == """'=HYPERLINK("http://x")"""
     assert water[1][-1] == "'@SUM(1)"
 
 

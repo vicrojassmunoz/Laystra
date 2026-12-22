@@ -43,6 +43,7 @@ export function draftToWorkout(
         reps: Number(s.reps),
         order: sets.length,
         unit,
+        rest_seconds: s.restSeconds ?? null,
         superset_group: group != null && validGroups.has(group) ? group : null,
       });
     }
