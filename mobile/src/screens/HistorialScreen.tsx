@@ -29,7 +29,7 @@ import Icon from "../components/ui/Icon";
 import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
-import { WeightUnitChips } from "../components/WeightUnitChips";
+import ExerciseMenu from "../components/ExerciseMenu";
 import { BodyMetric } from "../types/bodyMetric";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { Routine } from "../types/routine";
@@ -560,12 +560,19 @@ export default function HistorialScreen() {
                             // combinarlo con el índice del tramo para que la key
                             // sea única.
                             <Card key={`${group.exerciseId}-${groupIndex}`}>
-                              <Txt variant="title3">{name}</Txt>
-                              <WeightUnitChips
-                                value={group.unit}
-                                onChange={(unit) => changeEditUnit(groupIndex, unit, bodyWeightOn(state.bodyMetrics, workout.date))}
-                                disabled={editSaving}
-                              />
+                              <View style={styles.exerciseHeader}>
+                                <Txt variant="title3" style={{ flex: 1 }}>
+                                  {name}
+                                </Txt>
+                                <ExerciseMenu
+                                  name={name}
+                                  unit={group.unit}
+                                  onChangeUnit={(unit) =>
+                                    changeEditUnit(groupIndex, unit, bodyWeightOn(state.bodyMetrics, workout.date))
+                                  }
+                                  disabled={editSaving}
+                                />
+                              </View>
 
                               {group.sets.map((setDraft, setIndex) => (
                                 <SetRow
@@ -823,6 +830,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.lg },
   editBlock: { gap: space.md },
+  exerciseHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
   editHeader: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
   editActions: { flexDirection: "row", gap: space.md },
   container: {

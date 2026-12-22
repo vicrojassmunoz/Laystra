@@ -1,15 +1,15 @@
 import { Pressable, View } from "react-native";
 
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { TOUCH, makeStyles, space, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
 import { NO_PR, PrFlags } from "../utils/pr";
+import ExerciseMenu from "./ExerciseMenu";
 import SetRow from "./SetRow";
 import Button from "./ui/Button";
 import { Card } from "./ui/Card";
 import Icon from "./ui/Icon";
 import Tag from "./ui/Tag";
 import Txt from "./ui/Txt";
-import { WeightUnitChips } from "./WeightUnitChips";
 
 // Forma compartida de una fila de serie editable -- misma forma que
 // `SetDraft` en SesionScreen y `EditSetDraft` en HistorialScreen (que son alias
@@ -60,7 +60,9 @@ type Props = {
 
 const useStyles = makeStyles(() => ({
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  memberRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   round: { gap: space.sm },
+  removeRound: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
   roundHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 }));
 
@@ -116,14 +118,15 @@ export default function SupersetBlock({
       ) : (
         <>
           {members.map((member, memberIndex) => (
-            <View key={`unit-${member.key}`} style={{ gap: space.sm }}>
-              <Txt variant="title3">
+            <View key={`unit-${member.key}`} style={styles.memberRow}>
+              <Txt variant="title3" style={{ flex: 1 }}>
                 {String.fromCharCode(65 + memberIndex)}. {member.name}
               </Txt>
-              <WeightUnitChips
-                value={member.unit}
-                onChange={(unit) => onChangeUnit?.(memberIndex, unit)}
-                disabled={disabled || !onChangeUnit}
+              <ExerciseMenu
+                name={member.name}
+                unit={member.unit}
+                onChangeUnit={onChangeUnit ? (unit) => onChangeUnit(memberIndex, unit) : undefined}
+                disabled={disabled}
               />
             </View>
           ))}
@@ -140,12 +143,14 @@ export default function SupersetBlock({
                 <View style={styles.roundHeader}>
                   <Txt variant="headline">Ronda {roundIndex + 1}</Txt>
                   {!disabled && (
-                    <Button
-                      title="Quitar ronda"
-                      variant="plainDestructive"
-                      size="compact"
+                    <Pressable
                       onPress={() => onRemoveRound(roundIndex)}
-                    />
+                      accessibilityRole="button"
+                      accessibilityLabel={`Quitar ronda ${roundIndex + 1}`}
+                      style={styles.removeRound}
+                    >
+                      <Icon name="remove" size={22} color={colors.labelSecondary} />
+                    </Pressable>
                   )}
                 </View>
 

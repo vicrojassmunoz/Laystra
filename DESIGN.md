@@ -7,7 +7,7 @@ Lectura obligatoria antes de tocar la interfaz. Decidido con el dueño el 2026-1
 ## Idea
 Laystra se ve como una vasija griega: figuras de cerámica ática real, planas, en negro y dorado. Referencia: el juego *Apotheon*. Al abrirla debe dar épica, orgullo y ganas de entrenar.
 
-La épica vive en Home y en los récords. Los medallones identifican entrenos en las listas. Donde se apunta (Sesión, formularios) manda la rapidez: sin figuras, salvo el selector de Rutinas. Los mitos no entran en botones ni en textos normales.
+La épica vive en Home, en el cierre del entreno y en los récords. Los medallones identifican entrenos en las listas. Donde se apunta (Sesión, formularios) manda la rapidez: sin figuras, salvo el selector de Rutinas. Los mitos no entran en botones ni en textos normales.
 
 ## Color
 Tokens en `mobile/src/theme/theme.ts`. Nunca hex sueltos en una pantalla.
@@ -107,8 +107,23 @@ De arriba abajo: "Laystra" y Perfil, título, escena, acción, semana, filas.
 
 La semana cuenta lo hecho: un día pasado sin entrenar queda con la Λ, sin marca de fallo. Hoy va subrayado.
 
+## Sesión
+Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
+
+- Un ejercicio es su nombre, su unidad y sus series. Tocar la unidad (`ExerciseMenu`) abre la hoja para cambiarla o quitar el ejercicio.
+- Descanso: a la vista, −15 s, +15 s y Saltar. Los tiempos fijos salen al tocar el reloj.
+- Quitar una serie o una ronda es el icono de menos, en gris. El rojo queda para terminar sin guardar y descartar.
+- "Completar" es la acción principal, arriba y al final.
+
+## Cierre
+Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".
+
+- Solo lo que ha pasado. Sin récords, sin mejora o sin tiempo, esa línea no está.
+- Compara con la vez anterior de la misma rutina solo si se han movido más kilos.
+- Ni felicitaciones ni frases: el orgullo lo ponen la figura y la cifra.
+
 ## Récords
-El único sitio con escena fuera de Home: Análisis enseña a Heracles laureado si hay récords en los últimos 30 días, y nada si no los hay. En Sesión, un récord es una etiqueta dorada bajo la serie. La primera sesión de un ejercicio no es récord: no bate nada.
+Fuera de Home y del cierre, la única escena es la de Análisis, que enseña a Heracles laureado si hay récords en los últimos 30 días, y nada si no los hay. En Sesión, un récord es una etiqueta dorada bajo la serie. La primera sesión de un ejercicio no es récord: no bate nada.
 
 ## Movimiento
 Solo confirma un cambio; nunca adorna. Reanimated en el hilo de UI, curva `cubic-bezier(0.23, 1, 0.32, 1)`, sin ease-in. Valores en `motion/motion.ts`.

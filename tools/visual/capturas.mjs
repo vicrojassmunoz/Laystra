@@ -53,6 +53,20 @@ const down = (y) => async (p) => {
   await p.mouse.move(195, 600);
   await p.mouse.wheel(0, y);
 };
+// Rellena una sesión entera como si durase 52 minutos y la completa.
+const train = async (p) => {
+  const weights = p.getByPlaceholder("kg", { exact: true });
+  for (let i = 0; i < (await weights.count()); i++) await weights.nth(i).fill("20");
+  const reps = p.getByPlaceholder("reps");
+  const n = await reps.count();
+  for (let i = 0; i < n; i++) {
+    if (i === n - 1) await p.evaluate(() => (window.__shift = 52 * 60_000));
+    await reps.nth(i).fill(String(12 - (i % 3)));
+  }
+};
+const previous = {
+  "/workouts": [{ ...trained(dayOfWeek(-7), pull, 80), sets: workouts[0].sets.slice(0, 14) }, ...workouts],
+};
 const history = {
   "/workouts": [trained(today, push, 91), ...week, ...workouts],
 };
@@ -93,6 +107,10 @@ const REST = {
   "09-sesion-en-marcha": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9", "8"])]],
   "10-sesion-super-serie": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9"]), down(520)]],
   "11-sesion-elegir": [{}, [label("Empezar entreno libre")]],
+  "09b-sesion-descanso": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9"]), text("Descanso")]],
+  "11b-sesion-opciones": [{}, [label(`Empezar ${pull.name}`), label("Opciones de Dominadas")]],
+  "11c-sesion-final": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9", "8"]), down(6000)]],
+  "11d-cierre": [previous, [label(`Empezar ${pull.name}`), train, text("Completar")]],
   "12-agua": [{}, [text("Agua")]],
   "13-agua-ajustar": [{}, [text("Agua"), text("Ajustar")]],
   "14-historial": [history, [text("Historial")]],
@@ -143,6 +161,12 @@ async function shoot([n, [mock, steps], mode]) {
     await context.route((u) => u.port === "8000", async (route) => {
       const req = route.request();
       const url = new URL(req.url());
+      // El guardado de un entreno se simula: no llega al backend.
+      if (req.method() === "POST" && url.pathname === "/workouts") {
+        const body = req.postDataJSON();
+        const sets = body.sets.map((s, i) => ({ ...s, id: i + 1, workout_id: 999 }));
+        return route.fulfill({ status: 201, json: { ...body, id: 999, sets }, headers: { "access-control-allow-origin": "*" } });
+      }
       if (!["GET", "OPTIONS"].includes(req.method())) return route.abort();
       if (req.method() === "GET" && mock[url.pathname]) {
         return route.fulfill({ json: mock[url.pathname], headers: { "access-control-allow-origin": "*" } });
@@ -152,6 +176,12 @@ async function shoot([n, [mock, steps], mode]) {
     });
     const page = await context.newPage();
     page.on("pageerror", (e) => console.log("ERROR DE PÁGINA", mode, n, e.message.split("\n")[0]));
+    page.on("dialog", (d) => d.accept());
+    await page.addInitScript(() => {
+      const now = Date.now;
+      window.__shift = 0;
+      Date.now = () => now() + window.__shift;
+    });
     page.setDefaultTimeout(15000);
     await page.goto(WEB, { waitUntil: "networkidle", timeout: 60000 });
     await page.getByText("Rutinas", { exact: true }).waitFor();

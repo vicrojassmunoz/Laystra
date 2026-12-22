@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { STATE_MS, transition } from "../motion/motion";
-import { makeStyles, space } from "../theme/theme";
+import { makeStyles, space, useTheme } from "../theme/theme";
 import { REST_OPTIONS } from "../utils/restTimer";
 import Button from "./ui/Button";
 import Chip from "./ui/Chip";
+import Icon from "./ui/Icon";
 import Txt from "./ui/Txt";
 
 type Props = {
@@ -60,6 +61,7 @@ const useStyles = makeStyles(({ colors }) => ({
     columnGap: space.xs,
     rowGap: space.md,
   },
+  restLabel: { flexDirection: "row", alignItems: "center", gap: space.xs },
   clocks: { flexDirection: "row", gap: space.md },
   buttons: { flexDirection: "row", alignItems: "center", gap: space.sm },
   restRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
@@ -85,6 +87,10 @@ export default function SessionBar({
   nextLabel,
 }: Props) {
   const styles = useStyles();
+  const { colors } = useTheme();
+  // Los tiempos de descanso salen al tocar el reloj de descanso.
+  const [choosingRest, setChoosingRest] = useState(false);
+  const canSetRest = startedAt !== null && lastSetAt !== null;
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -118,10 +124,22 @@ export default function SessionBar({
               {startedAt === null ? "--:--" : formatClock((clockNow - startedAt) / 1000)}
             </Txt>
           </View>
-          <View>
-            <Txt variant="caption" tone="secondary" weight="600">
-              Descanso
-            </Txt>
+          <Pressable
+            onPress={() => setChoosingRest((open) => !open)}
+            disabled={!canSetRest}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityHint="Elegir cuánto dura"
+            accessibilityState={{ expanded: canSetRest && choosingRest, disabled: !canSetRest }}
+          >
+            <View style={styles.restLabel}>
+              <Txt variant="caption" tone="secondary" weight="600">
+                Descanso
+              </Txt>
+              {canSetRest ? (
+                <Icon name={choosingRest ? "collapse" : "expand"} size={10} color={colors.labelSecondary} />
+              ) : null}
+            </View>
             <Txt
               variant="title3"
               numeric
@@ -136,7 +154,7 @@ export default function SessionBar({
             >
               {restRemaining === null ? "--:--" : formatClock(restRemaining)}
             </Txt>
-          </View>
+          </Pressable>
         </View>
         <View style={styles.buttons}>
           <Button
@@ -185,7 +203,7 @@ export default function SessionBar({
           />
         </View>
       ) : null}
-      {startedAt !== null && lastSetAt !== null ? (
+      {canSetRest && choosingRest ? (
         // Cuentan desde la última serie: valen aunque el descanso ya haya terminado.
         <View style={styles.restPresets}>
           {REST_OPTIONS.map((seconds) => (
@@ -193,14 +211,17 @@ export default function SessionBar({
               key={seconds}
               label={formatClock(seconds).replace(/^0/, "")}
               selected={restSeconds === seconds}
-              onPress={() => onRestDuration(seconds)}
+              onPress={() => {
+                onRestDuration(seconds);
+                setChoosingRest(false);
+              }}
             />
           ))}
         </View>
       ) : null}
       {startedAt === null ? (
         <Txt variant="footnote" tone="secondary">
-          Sesión preparada: el cronómetro empieza al completar tu primera serie.
+          El cronómetro empieza al apuntar tu primera serie.
         </Txt>
       ) : null}
       {nextLabel ? (

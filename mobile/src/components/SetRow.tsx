@@ -10,7 +10,7 @@ import Icon from "./ui/Icon";
 import OctagonMark from "./ui/OctagonMark";
 import TextField from "./ui/TextField";
 import Txt from "./ui/Txt";
-import { LockedBodyweightLabel } from "./WeightUnitChips";
+import LockedBodyweightLabel from "./LockedBodyweightLabel";
 
 const useStyles = makeStyles(() => ({
   wrap: { gap: space.xs },

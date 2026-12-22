@@ -16,6 +16,7 @@ import { useAutoUpdate } from "./src/components/UpdateBanner";
 import { useOfflineSync } from "./src/offline/useOfflineSync";
 import AguaScreen from "./src/screens/AguaScreen";
 import AnalisisScreen from "./src/screens/AnalisisScreen";
+import ClosingScreen from "./src/screens/ClosingScreen";
 import EventosScreen from "./src/screens/EventosScreen";
 import HabitosScreen from "./src/screens/HabitosScreen";
 import HistorialScreen from "./src/screens/HistorialScreen";
@@ -90,6 +91,7 @@ function Root() {
         <Stack.Screen name="Home" component={HomeScreen} options={{ title: "Laystra", headerShown: false }} />
         <Stack.Screen name="Hoy" component={HoyScreen} options={{ title: "Hoy" }} />
         <Stack.Screen name="Sesion" component={SesionScreen} options={{ title: "Sesión" }} />
+        <Stack.Screen name="Cierre" component={ClosingScreen} options={{ title: "Entreno", headerShown: false }} />
         <Stack.Screen name="Rutinas" component={RoutinesScreen} options={{ title: "Rutinas" }} />
         <Stack.Screen name="Semana" component={ScheduleScreen} options={{ title: "Semana" }} />
         <Stack.Screen name="Historial" component={HistorialScreen} options={{ title: "Historial" }} />

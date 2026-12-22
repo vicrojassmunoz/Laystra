@@ -32,6 +32,7 @@ const ICONS = {
   rest: { sf: "timer", ion: "timer-outline" },
   expand: { sf: "chevron.down", ion: "chevron-down" },
   collapse: { sf: "chevron.up", ion: "chevron-up" },
+  more: { sf: "ellipsis", ion: "ellipsis-horizontal" },
   remove: { sf: "minus.circle", ion: "remove-circle-outline" },
   circle: { sf: "circle", ion: "ellipse-outline" },
 } as const satisfies Record<string, { sf: SFSymbol; ion: keyof typeof Ionicons.glyphMap }>;
