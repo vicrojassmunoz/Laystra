@@ -23,6 +23,8 @@ export type SetDraft = {
   autoFrom?: number;
   // Descanso antes de esta serie. undefined = aún sin medir; null = sin dato.
   restSeconds?: number | null;
+  // Serie de calentamiento (ver utils/warmup.ts).
+  warmup?: boolean;
 };
 
 export type SupersetBlockMember = {
@@ -169,7 +171,12 @@ export default function SupersetBlock({
                     <SetRow
                       key={member.key}
                       label={String.fromCharCode(65 + memberIndex)}
-                      labelWidth={28}
+                      labelWidth={44}
+                      warmup={setDraft.warmup}
+                      warmupLabel={`${String.fromCharCode(65 + memberIndex)} cal.`}
+                      onToggleWarmup={() =>
+                        onChangeSet(memberIndex, roundIndex, { warmup: !setDraft.warmup })
+                      }
                       unit={member.unit}
                       weight={setDraft.weight}
                       reps={setDraft.reps}

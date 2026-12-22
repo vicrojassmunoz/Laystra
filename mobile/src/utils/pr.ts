@@ -52,7 +52,7 @@ export const NO_PR: PrFlags = { weight: false, volume: false };
 type PrRow = {
   exerciseId: number;
   unit: string;
-  sets: { id: number; weight: string; reps: string }[];
+  sets: { id: number; weight: string; reps: string; warmup?: boolean }[];
 };
 
 // Decide qué series del formulario actual llevan badge de PR, comparando contra
@@ -71,6 +71,7 @@ export function computePrFlags(
 
   for (const row of rows) {
     for (const set of row.sets) {
+      if (set.warmup) continue;
       const typed = row.unit === "bw" ? bodyWeightKg : parseDecimalInput(set.weight);
       const reps = parseReps(set.reps);
       const flags = prFlags(typed, row.unit, reps, bestMarks.get(row.exerciseId));

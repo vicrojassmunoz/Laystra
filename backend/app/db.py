@@ -91,7 +91,12 @@ def _ensure_builtin_habit_index(target_engine: Engine | None = None) -> None:
 # en una DB antigua que aún no la tiene.
 _COLUMNS_TO_ADD: dict[str, list[tuple[str, str]]] = {
     "routine_exercises": [("superset_group", "INTEGER")],
-    "workout_sets": [("superset_group", "INTEGER"), ("unit", "TEXT"), ("rest_seconds", "INTEGER")],
+    "workout_sets": [
+        ("superset_group", "INTEGER"),
+        ("unit", "TEXT"),
+        ("rest_seconds", "INTEGER"),
+        ("is_warmup", "INTEGER NOT NULL DEFAULT 0"),
+    ],
     "exercises": [("muscle_group_primary", "TEXT")],
     "workouts": [("notes", "TEXT"), ("duration_seconds", "INTEGER"), ("client_id", "TEXT")],
 }

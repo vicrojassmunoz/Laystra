@@ -19,6 +19,8 @@ class WorkoutSetBase(BaseModel):
     superset_group: int | None = None
     # Descanso antes de la serie, en segundos; None = sin dato.
     rest_seconds: int | None = None
+    # Calentamiento: no cuenta para volumen, récords ni progreso.
+    is_warmup: bool = False
 
 
 class WorkoutSetCreate(WorkoutSetBase):

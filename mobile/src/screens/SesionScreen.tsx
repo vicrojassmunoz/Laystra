@@ -50,6 +50,7 @@ import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "..
 import { convertWeight, toKg } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
 import { useOnNewDay } from "../utils/useOnNewDay";
+import { lastWorkingWeight, setLabels } from "../utils/warmup";
 
 type State =
   | { status: "loading" }
@@ -187,12 +188,12 @@ function freeExercisesToDraftExercises(
 }
 
 // Ejercicios para POST /routines a partir de un entreno hecho: target_sets = series
-// con reps por ejercicio (los que no tienen ninguna se omiten). Respeta el
+// efectivas con reps por ejercicio (los que no tienen ninguna se omiten). Respeta el
 // superset_group solo si sigue cubriendo 2+ ejercicios distintos (el backend
 // rechaza grupos de uno).
 function buildRoutineExercises(rows: ExerciseDraft[]): RoutineExerciseCreate[] {
   const included = rows
-    .map((row) => ({ row, n: row.sets.filter((s) => s.reps.trim() !== "").length }))
+    .map((row) => ({ row, n: row.sets.filter((s) => !s.warmup && s.reps.trim() !== "").length }))
     .filter((entry) => entry.n > 0);
   const valid = validSupersetGroups(
     included.map(({ row }) => ({
@@ -752,10 +753,10 @@ export default function SesionScreen() {
           return row;
         }
 
-        // La fila nueva hereda el peso de la última serie existente (si la
+        // La fila nueva hereda el peso de la última serie efectiva (si la
         // hay y no está vacía) -- el mismo ejercicio suele pesar lo mismo en
         // todas sus series, así que ahorra tener que volver a escribirlo.
-        const lastWeight = row.sets.length > 0 ? row.sets[row.sets.length - 1].weight : "";
+        const lastWeight = lastWorkingWeight(row.sets);
 
         return {
           ...row,
@@ -1174,14 +1175,14 @@ export default function SesionScreen() {
 
         if (unit !== "bw" && weight === null) {
           setFormError(
-            `Peso inválido en "${row.exercise.exercise_name}", serie ${i + 1}.`
+            `Peso inválido en "${row.exercise.exercise_name}", ${setLabels(row.sets)[i]}.`
           );
           return;
         }
 
         if (draft.reps.trim() === "" || !Number.isInteger(reps) || reps < 0) {
           setFormError(
-            `Reps inválidas en "${row.exercise.exercise_name}", serie ${i + 1}.`
+            `Reps inválidas en "${row.exercise.exercise_name}", ${setLabels(row.sets)[i]}.`
           );
           return;
         }
@@ -1195,6 +1196,7 @@ export default function SesionScreen() {
           order: order++,
           unit,
           rest_seconds: draft.restSeconds ?? null,
+          is_warmup: draft.warmup ?? false,
           superset_group: group != null && validGroups.has(group) ? group : null,
         });
       }
@@ -1306,7 +1308,9 @@ export default function SesionScreen() {
 
     if (pending) {
       const inSuperset = pending.row.exercise.superset_group != null;
-      nextExerciseLabel = `Siguiente: ${pending.row.exercise.exercise_name} · serie ${pending.setNumber}${
+      nextExerciseLabel = `Siguiente: ${pending.row.exercise.exercise_name} · ${
+        pending.warmup ? "calentamiento" : `serie ${pending.setNumber}`
+      }${
         inSuperset ? " (super-serie)" : ""
       }`;
       const muscle = state.exercises.find(
@@ -1467,7 +1471,11 @@ export default function SesionScreen() {
                           {row.sets.map((setDraft, setIndex) => (
                             <SetRow
                               key={setDraft.id}
-                              label={`Serie ${setIndex + 1}`}
+                              label={setLabels(row.sets)[setIndex]}
+                              warmup={setDraft.warmup}
+                              onToggleWarmup={() =>
+                                updateSet(exerciseIndex, setIndex, { warmup: !setDraft.warmup })
+                              }
                               unit={row.exercise.unit}
                               weight={setDraft.weight}
                               reps={setDraft.reps}

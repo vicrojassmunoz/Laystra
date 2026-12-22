@@ -133,6 +133,9 @@ class WorkoutSet(Base):
     # Segundos de descanso antes de esta serie (de apuntar la anterior a apuntar
     # esta, sin pausas). Nulo = sin dato.
     rest_seconds: Mapped[int | None] = mapped_column(nullable=True, default=None)
+    # Serie de calentamiento: se guarda y se ve, pero no cuenta para volumen,
+    # récords ni progreso.
+    is_warmup: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
 
     workout: Mapped["Workout"] = relationship(back_populates="sets")
 

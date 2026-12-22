@@ -4,22 +4,32 @@ import { SetDraft } from "../components/SupersetBlock";
 // ejercicio suele pesar lo mismo en todas). Una serie sigue a la que la rellenó
 // (`autoFrom`) mientras se teclea, así "80" no se queda en "8". Deja de seguirla
 // cuando el usuario toca su peso o anota sus reps.
+// El calentamiento ni reparte su peso ni lo recibe.
 export function applySetPatch(
   sets: SetDraft[],
   setIndex: number,
   patch: Partial<SetDraft>
 ): SetDraft[] {
-  const sourceId = sets[setIndex]?.id;
+  const source = sets[setIndex];
+  const sourceId = source?.id;
+  const sourceWarmup = patch.warmup ?? source?.warmup ?? false;
 
   return sets.map((set, j) => {
     if (j === setIndex) {
       const edited = { ...set, ...patch };
-      if (patch.weight !== undefined || patch.reps?.trim()) {
+      if (patch.weight !== undefined || patch.reps?.trim() || patch.warmup) {
         delete edited.autoFrom;
       }
       return edited;
     }
-    if (patch.weight === undefined) {
+    // Al marcar como calentamiento, las series sin hacer que tienen su mismo peso
+    // (autorrellenado o heredado por "Añadir serie") lo pierden.
+    if (patch.warmup && !set.warmup && set.reps.trim() === "" && set.weight === source?.weight) {
+      const cleared = { ...set, weight: "" };
+      delete cleared.autoFrom;
+      return cleared;
+    }
+    if (patch.weight === undefined || sourceWarmup || set.warmup) {
       return set;
     }
     const follows = set.autoFrom === sourceId;

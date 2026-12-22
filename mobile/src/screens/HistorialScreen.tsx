@@ -52,6 +52,7 @@ import {
   summarizeByExercise,
   workoutStats,
 } from "../utils/workoutSummary";
+import { lastWorkingWeight, setLabels } from "../utils/warmup";
 import { makeStyles, space, useTheme } from "../theme/theme";
 
 type State =
@@ -300,7 +301,7 @@ export default function HistorialScreen() {
         // La fila nueva hereda el peso de la última serie existente, igual que
         // en TodayScreen -- el mismo ejercicio suele pesar lo mismo en todas
         // sus series.
-        const lastWeight = group.sets.length > 0 ? group.sets[group.sets.length - 1].weight : "";
+        const lastWeight = lastWorkingWeight(group.sets);
         return {
           ...group,
           sets: [...group.sets, { id: nextEditId(), weight: lastWeight, reps: "" }],
@@ -381,12 +382,12 @@ export default function HistorialScreen() {
         const reps = Number(draft.reps);
 
         if (group.unit !== "bw" && weight === null) {
-          setEditError(`Peso inválido en "${exerciseName}", serie ${i + 1}.`);
+          setEditError(`Peso inválido en "${exerciseName}", ${setLabels(group.sets)[i]}.`);
           return;
         }
 
         if (draft.reps.trim() === "" || !Number.isInteger(reps) || reps < 0) {
-          setEditError(`Reps inválidas en "${exerciseName}", serie ${i + 1}.`);
+          setEditError(`Reps inválidas en "${exerciseName}", ${setLabels(group.sets)[i]}.`);
           return;
         }
 
@@ -399,6 +400,7 @@ export default function HistorialScreen() {
           order: order++,
           unit: group.unit,
           rest_seconds: draft.restSeconds ?? null,
+          is_warmup: draft.warmup ?? false,
           superset_group:
             supersetGroup != null && validGroups.has(supersetGroup) ? supersetGroup : null,
         });
@@ -566,7 +568,11 @@ export default function HistorialScreen() {
                               {group.sets.map((setDraft, setIndex) => (
                                 <SetRow
                                   key={setDraft.id}
-                                  label={`Serie ${setIndex + 1}`}
+                                  label={setLabels(group.sets)[setIndex]}
+                                  warmup={setDraft.warmup}
+                                  onToggleWarmup={() =>
+                                    updateEditSet(groupIndex, setIndex, { warmup: !setDraft.warmup })
+                                  }
                                   unit={group.unit}
                                   weight={setDraft.weight}
                                   reps={setDraft.reps}

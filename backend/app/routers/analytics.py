@@ -44,7 +44,7 @@ def _recent_prs(
     for workout in sorted(workouts, key=lambda w: (w.date, w.id)):
         sets_by_exercise: dict[int, list[tuple[float, float, models.WorkoutSet]]] = {}
         for workout_set in workout.sets:
-            if workout_set.reps <= 0:
+            if workout_set.reps <= 0 or workout_set.is_warmup:
                 continue
             exercise = exercises_by_id.get(workout_set.exercise_id)
             weight_kg = to_kg(workout_set.weight, _set_unit(workout_set, exercise))
@@ -117,6 +117,8 @@ def get_analytics_summary(
             trend_workouts[weeks_ago] += 1
 
         for workout_set in workout.sets:
+            if workout_set.is_warmup:
+                continue
             exercise = exercises_by_id.get(workout_set.exercise_id)
             group = exercise.muscle_group_primary if exercise is not None else None
             unit = _set_unit(workout_set, exercise)

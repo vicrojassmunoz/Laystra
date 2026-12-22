@@ -38,43 +38,55 @@ export function summarizeByExercise(
   sets: WorkoutSet[],
   exerciseById: Map<number, Exercise>
 ): ExerciseSummary[] {
-  const byId = new Map<number, { summary: ExerciseSummary; raw: Raw[] }>();
+  const byId = new Map<number, { summary: ExerciseSummary; raw: Raw[]; warmups: string[] }>();
 
   for (const set of sets) {
     const exercise = exerciseById.get(set.exercise_id);
     const unit = set.unit ?? exercise?.unit ?? "kg";
     const entry = formatSetLine(set.weight, unit, set.reps);
 
-    const existing = byId.get(set.exercise_id);
-    if (existing) {
-      existing.summary.entries.push(entry);
-      existing.raw.push({ weight: set.weight, unit, reps: set.reps });
-    } else {
-      byId.set(set.exercise_id, {
+    let item = byId.get(set.exercise_id);
+    if (!item) {
+      item = {
         summary: {
           exerciseId: set.exercise_id,
           name: exercise?.name ?? `Ejercicio #${set.exercise_id}`,
-          entries: [entry],
+          entries: [],
           line: "",
         },
-        raw: [{ weight: set.weight, unit, reps: set.reps }],
-      });
+        raw: [],
+        warmups: [],
+      };
+      byId.set(set.exercise_id, item);
+    }
+    if (set.is_warmup) {
+      item.warmups.push(entry);
+    } else {
+      item.summary.entries.push(entry);
+      item.raw.push({ weight: set.weight, unit, reps: set.reps });
     }
   }
 
-  return Array.from(byId.values()).map(({ summary, raw }) => ({
+  // El calentamiento va en su propia línea, encima de las series efectivas.
+  return Array.from(byId.values()).map(({ summary, raw, warmups }) => ({
     ...summary,
-    line: buildLine(raw, summary.entries),
+    line: [
+      warmups.length > 0 ? `Calent. ${warmups.join("   ")}` : "",
+      raw.length > 0 ? buildLine(raw, summary.entries) : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
   }));
 }
 
 export function workoutStats(workout: Workout): { exercises: number; sets: number; volumeKg: number } {
   const exercises = new Set(workout.sets.map((s) => s.exercise_id)).size;
-  const volumeKg = workout.sets.reduce(
+  const working = workout.sets.filter((s) => !s.is_warmup);
+  const volumeKg = working.reduce(
     (sum, s) => sum + toKg(s.weight, s.unit ?? "kg") * s.reps,
     0
   );
-  return { exercises, sets: workout.sets.length, volumeKg };
+  return { exercises, sets: working.length, volumeKg };
 }
 
 // "4,2 t" a partir de 1000 kg, "850 kg" por debajo.
