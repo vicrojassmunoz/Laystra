@@ -47,6 +47,7 @@ describe("buildActivityContent", () => {
       detail: "Serie 3 de 4",
       restStartAt: 5_000,
       restEndAt: 95_000,
+      restTotal: "1:30",
       restOver: false,
     });
   });

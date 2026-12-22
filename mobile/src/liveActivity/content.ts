@@ -11,6 +11,8 @@ export type ActivityContent = {
   sessionStartAt: number;
   restStartAt: number;
   restEndAt: number;
+  // Duración entera del descanso en curso ("1:30"), con los ajustes; "" si no hay.
+  restTotal: string;
 };
 
 export type NextSet = { row: ExerciseDraft; setNumber: number };
@@ -64,9 +66,12 @@ export function buildActivityContent(input: Input): ActivityContent | null {
 
   const resting = !paused && restEndAt !== null && restEndAt > now;
   let restStartAt = 0;
+  let restTotal = "";
   if (resting) {
     // La barra se vacía desde la última serie hasta el fin del descanso.
     restStartAt = lastSetAt !== null && lastSetAt < restEndAt ? lastSetAt : restEndAt - restSeconds * 1000;
+    const total = Math.round((restEndAt - restStartAt) / 1000);
+    restTotal = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
   }
   return {
     phase: paused ? "paused" : resting ? "rest" : "ready",
@@ -76,5 +81,6 @@ export function buildActivityContent(input: Input): ActivityContent | null {
     sessionStartAt: startedAt,
     restStartAt,
     restEndAt: resting ? restEndAt : 0,
+    restTotal,
   };
 }
