@@ -4,7 +4,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchWorkouts } from "../api/workouts";
-import { Scene } from "../components/Figures";
+import { Medallion, Scene } from "../components/Figures";
 import { Section } from "../components/ui/Card";
 import PressableScale from "../components/ui/PressableScale";
 import Row from "../components/ui/Row";
@@ -19,6 +19,7 @@ const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   head: { paddingHorizontal: space.xxl, paddingVertical: space.lg, gap: space.xs },
   body: { padding: space.xxl, gap: space.xxl },
+  records: { flexDirection: "row", alignItems: "center", gap: space.md, paddingBottom: space.sm },
   cta: {
     paddingTop: space.lg,
     minHeight: 60,
@@ -79,7 +80,14 @@ export default function ClosingScreen() {
             </View>
           ) : null}
           {records.length > 0 ? (
-            <Section title={records.length === 1 ? "Nuevo récord" : `${records.length} récords`}>
+            <Section>
+              {/* Nike, la victoria: solo sale con un récord. */}
+              <View style={styles.records}>
+                <Medallion figure="nike" size={56} />
+                <Txt variant="title2" accessibilityRole="header">
+                  {records.length === 1 ? "Nuevo récord" : `${records.length} récords`}
+                </Txt>
+              </View>
               {records.map((r) => (
                 <Row key={r.key} title={r.exercise} subtitle={`Récord de ${r.kind}`} value={r.line} />
               ))}

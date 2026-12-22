@@ -4,7 +4,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # Mismas claves que Figure en mobile/src/utils/figure.ts.
-Figure = Literal["heracles", "atenea", "castor", "corredor"]
+Figure = Literal[
+    "heracles", "atenea", "castor", "corredor", "aquiles", "ayax", "hermes", "nike"
+]
 
 
 class RoutineExerciseBase(BaseModel):

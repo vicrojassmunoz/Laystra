@@ -15,6 +15,7 @@ test("la figura sale del nombre de la rutina; sin rutina es Cástor", () => {
 
 test("la figura elegida manda sobre el nombre; una desconocida se ignora", () => {
   expect(figureFor({ ...PULL, figure: "castor" })).toBe("castor");
+  expect(figureFor({ ...PULL, figure: "aquiles" })).toBe("aquiles");
   expect(figureFor({ ...PULL, figure: null })).toBe("heracles");
   expect(figureFor({ ...PULL, figure: "zeus" })).toBe("heracles");
   const week = buildWeek(THURSDAY, [], [{ date: "2026-12-21", routine_id: 3 }], [{ ...PULL, figure: "atenea" }]);

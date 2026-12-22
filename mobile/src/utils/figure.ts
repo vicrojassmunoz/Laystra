@@ -1,7 +1,7 @@
 // Qué figura representa cada entreno (ver DESIGN.md): la elegida en la rutina o, si
 // no hay, la que se deduce de su nombre. Mismas claves que schemas/routine.py.
-export type Figure = "heracles" | "atenea" | "castor" | "corredor";
-const FIGURES: readonly string[] = ["heracles", "atenea", "castor", "corredor"];
+const FIGURES = ["heracles", "atenea", "aquiles", "ayax", "hermes", "nike", "corredor", "castor"] as const;
+export type Figure = (typeof FIGURES)[number];
 
 type RoutineLike = { id: number; name: string; figure?: string | null };
 
@@ -21,7 +21,7 @@ export function figureFromName(name: string): Figure | null {
 // versión no tiene: cuenta como no elegida.
 export function chosenFigure(routine: RoutineLike): Figure | null {
   const { figure } = routine;
-  return figure && FIGURES.includes(figure) ? (figure as Figure) : null;
+  return FIGURES.find((known) => known === figure) ?? null;
 }
 
 // Sin rutina (entreno libre) = Cástor. Un nombre sin pistas recibe siempre la misma.

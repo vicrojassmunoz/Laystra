@@ -9,13 +9,19 @@ import Txt from "./ui/Txt";
 const OPTIONS: { figure: Figure; name: string }[] = [
   { figure: "heracles", name: "Heracles" },
   { figure: "atenea", name: "Atenea" },
+  { figure: "aquiles", name: "Aquiles" },
+  { figure: "ayax", name: "Áyax" },
+  { figure: "hermes", name: "Hermes" },
+  { figure: "nike", name: "Nike" },
   { figure: "corredor", name: "Corredor" },
   { figure: "castor", name: "Cástor" },
 ];
 
 const useStyles = makeStyles(({ colors }) => ({
   wrap: { gap: space.sm },
-  row: { flexDirection: "row", justifyContent: "space-between" },
+  row: { flexDirection: "row", flexWrap: "wrap", rowGap: space.md },
+  // Cuatro por fila.
+  cell: { width: "25%", alignItems: "center" },
   option: { alignItems: "center", gap: space.xs, paddingBottom: space.xs, borderBottomWidth: 3 },
   marked: { borderBottomColor: colors.tint },
   unmarked: { borderBottomColor: "transparent" },
@@ -41,20 +47,21 @@ export default function FigurePicker({
         {OPTIONS.map(({ figure, name }) => {
           const marked = shown === figure;
           return (
-            <PressableScale
-              key={figure}
-              // Tocar la elegida vuelve a la automática.
-              onPress={() => onChange(value === figure ? null : figure)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: marked }}
-              accessibilityLabel={name}
-              boxStyle={[styles.option, marked ? styles.marked : styles.unmarked]}
-            >
-              <Medallion figure={figure} size={64} dimmed={!marked} />
-              <Txt variant="footnote" weight={marked ? "700" : undefined}>
-                {name}
-              </Txt>
-            </PressableScale>
+            <View key={figure} style={styles.cell}>
+              <PressableScale
+                // Tocar la elegida vuelve a la automática.
+                onPress={() => onChange(value === figure ? null : figure)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: marked }}
+                accessibilityLabel={name}
+                boxStyle={[styles.option, marked ? styles.marked : styles.unmarked]}
+              >
+                <Medallion figure={figure} size={64} dimmed={!marked} />
+                <Txt variant="footnote" weight={marked ? "700" : undefined}>
+                  {name}
+                </Txt>
+              </PressableScale>
+            </View>
           );
         })}
       </View>

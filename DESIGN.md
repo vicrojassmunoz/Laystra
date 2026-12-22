@@ -78,7 +78,8 @@ Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobil
 
 - **Escena** (`Scene`): a todo el ancho, **una por pantalla**, con filete dorado de 3 pt arriba y abajo.
 - **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 100 pt para elegir entreno, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy e Historial, 52 pt en Semana y 54 pt en la semana de Home (menos si no caben).
-- **Λ** (`Lambda`): un día sin nada, a 16 pt y opacidad 0,55. También el avatar sin foto, dentro del octógono.
+- **Λ** (`Lambda`): un día sin nada, a 16 pt y opacidad 0,55. No se cambia por la letra del icono: en pequeño parece un visto.
+- **La letra** (`Letter`): la lambda ática del icono, con forma de L. Solo en el icono, la pantalla de arranque y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
 - Preparado pero sin hacer: el mismo medallón con opacidad 0,38.
 
@@ -90,6 +91,8 @@ La figura se elige al crear o editar la rutina. Si no se elige, sale del nombre:
 | Push | Atenea | "push", "empuje", "pecho", "hombro", "tríceps" |
 | Pierna o cardio | Corredores | "leg", "pierna", "cardio", "correr", "carrera" |
 | Libre | Cástor | sin rutina |
+
+Aquiles, Áyax, Hermes y Nike solo salen si se eligen.
 
 Una rutina sin pistas en el nombre recibe siempre la misma figura (`utils/figure.ts`).
 
@@ -120,6 +123,7 @@ Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y ti
 
 - Solo lo que ha pasado. Sin récords, sin mejora o sin tiempo, esa línea no está.
 - Compara con la vez anterior de la misma rutina solo si se han movido más kilos.
+- Nike, la victoria, acompaña en medallón al título de los récords. Sin récord no aparece.
 - Ni felicitaciones ni frases: el orgullo lo ponen la figura y la cifra.
 
 ## Récords

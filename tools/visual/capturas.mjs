@@ -100,6 +100,17 @@ const HOME = {
   "04-home-hecho": [{ ...planned, "/workouts": [trained(today, push, 91), ...planned["/workouts"]] }, []],
   "05-home-filas": [{}, [(p) => p.getByText("Rutinas", { exact: true }).scrollIntoViewIfNeeded()]],
 };
+// La Home con cada figura elegida a mano, y una semana con varias.
+const withFigures = (first, second) => ({
+  ...planned,
+  "/routines": routines.map((r) => ({ ...r, figure: r.id === push.id ? first : r.id === pull.id ? second : r.figure })),
+});
+const FIGURES = {
+  "30-figura-aquiles": [withFigures("aquiles", "ayax"), []],
+  "31-figura-ayax": [withFigures("ayax", "aquiles"), []],
+  "32-figura-hermes": [withFigures("hermes", "nike"), []],
+  "33-figura-nike": [withFigures("nike", "hermes"), []],
+};
 const REST = {
   "06-hoy": [planned, [text("Ver el día")]],
   "07-hoy-hecho": [history, [text("1 entreno"), text("Ver ejercicios")]],
@@ -139,7 +150,7 @@ const REST = {
   "31-perfil-medicion": [{}, [text("Perfil"), text("Nueva medición")]],
 };
 
-const all = { ...HOME, ...REST };
+const all = { ...HOME, ...REST, ...FIGURES };
 const shots =
   what === "todas"
     ? all

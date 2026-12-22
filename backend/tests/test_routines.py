@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -291,3 +292,9 @@ def test_routine_figure_is_optional_and_survives_a_put_without_it(client: TestCl
 
 def test_routine_rejects_unknown_figure(client: TestClient) -> None:
     assert client.post("/routines", json={"name": "A", "figure": "zeus"}).status_code == 422
+
+
+@pytest.mark.parametrize("figure", ["aquiles", "ayax", "hermes", "nike"])
+def test_routine_accepts_every_figure(client: TestClient, figure: str) -> None:
+    response = client.post("/routines", json={"name": "A", "figure": figure})
+    assert response.json()["figure"] == figure

@@ -22,6 +22,22 @@ const MEDALLIONS: Record<Figure, { light: ImageSourcePropType; dark: ImageSource
     light: require("../../assets/figuras/medallon-corredor-claro.png"),
     dark: require("../../assets/figuras/medallon-corredor-oscuro.png"),
   },
+  aquiles: {
+    light: require("../../assets/figuras/medallon-aquiles-claro.png"),
+    dark: require("../../assets/figuras/medallon-aquiles-oscuro.png"),
+  },
+  ayax: {
+    light: require("../../assets/figuras/medallon-ayax-claro.png"),
+    dark: require("../../assets/figuras/medallon-ayax-oscuro.png"),
+  },
+  hermes: {
+    light: require("../../assets/figuras/medallon-hermes-claro.png"),
+    dark: require("../../assets/figuras/medallon-hermes-oscuro.png"),
+  },
+  nike: {
+    light: require("../../assets/figuras/medallon-nike-claro.png"),
+    dark: require("../../assets/figuras/medallon-nike-oscuro.png"),
+  },
 };
 
 const SCENES: Record<Figure, { source: ImageSourcePropType; ratio: number; ground: string }> = {
@@ -44,6 +60,26 @@ const SCENES: Record<Figure, { source: ImageSourcePropType; ratio: number; groun
     source: require("../../assets/figuras/escena-corredores.png"),
     ratio: 1200 / 750,
     ground: pigment.gold,
+  },
+  aquiles: {
+    source: require("../../assets/figuras/escena-aquiles.png"),
+    ratio: 1200 / 860,
+    ground: pigment.gold,
+  },
+  ayax: {
+    source: require("../../assets/figuras/escena-ayax.png"),
+    ratio: 1200 / 860,
+    ground: pigment.gold,
+  },
+  hermes: {
+    source: require("../../assets/figuras/escena-hermes.png"),
+    ratio: 1200 / 860,
+    ground: pigment.ink,
+  },
+  nike: {
+    source: require("../../assets/figuras/escena-nike.png"),
+    ratio: 1200 / 860,
+    ground: pigment.ink,
   },
 };
 
@@ -83,7 +119,19 @@ export function Scene({ figure }: { figure: Figure }) {
   );
 }
 
-// La lambda de Laystra: un día sin nada.
+// La letra del icono: la lambda ática, con forma de L.
+export function Letter({ size }: { size: number }) {
+  const { colors } = useTheme();
+  return (
+    <Image
+      source={require("../../assets/figuras/letra.png")}
+      style={{ width: size, height: size, tintColor: colors.tint }}
+      accessible={false}
+    />
+  );
+}
+
+// Un día sin nada. No usa la letra del icono: en pequeño parece un visto.
 export function Lambda({ size }: { size: number }) {
   const styles = useStyles();
   const { colors } = useTheme();
