@@ -17,6 +17,8 @@ import {
 
 import { TodayExercise, todayIsoDate } from "../api/today";
 import { SetDraft } from "../components/SupersetBlock";
+import { syncSessionActivity } from "../liveActivity";
+import { buildActivityContent } from "../liveActivity/content";
 import { haptic } from "../motion/motion";
 import { getRestSeconds, loadRestSeconds } from "../utils/restTimer";
 import { isStaleDraft } from "../utils/sessionDay";
@@ -490,6 +492,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }, wait);
     return () => clearTimeout(id);
   }, [restEndAt, pausedAt]);
+
+  // Live Activity (pantalla bloqueada): dura lo que dure la sesión. Se compara
+  // como texto para no actualizarla al teclear algo que no cambia lo que enseña.
+  // Hasta restaurar el borrador no se toca la que pudiera seguir en pantalla.
+  const activity = JSON.stringify(
+    buildActivityContent({
+      startedAt,
+      paused: pausedAt !== null,
+      restEndAt,
+      lastSetAt,
+      restSeconds: getRestSeconds(),
+      rows: formRows,
+      saved: submitted || skipped,
+      now: Date.now(),
+    })
+  );
+  useEffect(() => {
+    if (hydrated) {
+      syncSessionActivity(JSON.parse(activity));
+    }
+  }, [hydrated, activity]);
 
   const touch = useCallback(() => {
     if (!activeRef.current || pausedRef.current) {

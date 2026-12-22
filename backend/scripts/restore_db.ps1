@@ -34,6 +34,12 @@ if ($confirm -ne "YES") {
 
 Push-Location $ComposeDir
 try {
+    # `cp` necesita un contenedor: no lo hay en un PC nuevo ni tras un `down`.
+    docker compose create --no-recreate backend
+    if ($LASTEXITCODE -ne 0) {
+        throw "docker compose create backend failed"
+    }
+
     docker compose stop backend
     if ($LASTEXITCODE -ne 0) {
         throw "docker compose stop backend failed"
@@ -62,3 +68,4 @@ finally {
 }
 
 Write-Host "Restore complete. Check https://laystra.vicrojas.com/health"
+Write-Host "If it does not answer, the tunnel may be down: docker compose up -d"
