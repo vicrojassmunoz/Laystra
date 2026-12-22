@@ -71,7 +71,9 @@ def _progress(exercise: models.Exercise, workouts: list[models.Workout]) -> Prog
     exercise_id = exercise.id
     points: list[ProgressPoint] = []
     for workout in workouts:
-        matching_sets = [s for s in workout.sets if s.exercise_id == exercise_id]
+        matching_sets = [
+            s for s in workout.sets if s.exercise_id == exercise_id and not s.is_warmup
+        ]
         if not matching_sets:
             continue
         best = max(

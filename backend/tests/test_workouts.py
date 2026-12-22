@@ -13,6 +13,7 @@ _EXPORT_HEADER = [
     "superset_group",
     "notes",
     "rest_seconds",
+    "warmup",
 ]
 
 
@@ -335,6 +336,7 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         "",
         "",
         "",
+        "",
     ]
     assert rows[2] == [
         "2026-08-09",
@@ -343,6 +345,7 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         "5",
         "1",
         exercises[1]["unit"],
+        "",
         "",
         "",
         "",
@@ -477,7 +480,7 @@ def test_rest_seconds_is_saved_replaced_and_exported(client: TestClient) -> None
 
     workout = client.post("/workouts", json=payload).json()
     assert [s["rest_seconds"] for s in workout["sets"]] == [None, 100]
-    assert [row[-1] for row in _parse_export_csv(client.get("/workouts/export").content)[1:]] == ["", "100"]
+    assert [row[-2] for row in _parse_export_csv(client.get("/workouts/export").content)[1:]] == ["", "100"]
 
     second["rest_seconds"] = 120
     updated = client.put(f"/workouts/{workout['id']}", json=payload).json()
@@ -485,3 +488,33 @@ def test_rest_seconds_is_saved_replaced_and_exported(client: TestClient) -> None
 
     second["rest_seconds"] = -1
     assert client.put(f"/workouts/{workout['id']}", json=payload).status_code == 422
+
+
+def test_warmup_sets_are_saved_but_do_not_count(client: TestClient) -> None:
+    exercise_id = client.get("/exercises").json()[0]["id"]
+    work = {"exercise_id": exercise_id, "weight": 60, "reps": 8, "order": 1}
+    # Más pesada a propósito: si contara, se notaría en récords y volumen.
+    warmup = {**work, "weight": 100, "order": 0, "is_warmup": True}
+    payload = {"date": "2026-08-09", "sets": [warmup, work]}
+
+    workout = client.post("/workouts", json=payload).json()
+    assert [s["is_warmup"] for s in workout["sets"]] == [True, False]
+    assert [row[-1] for row in _parse_export_csv(client.get("/workouts/export").content)[1:]] == ["1", ""]
+
+    [point] = client.get(f"/exercises/{exercise_id}/progress").json()["points"]
+    assert (point["best_weight"], point["total_reps"], point["best_set_volume_kg"]) == (60, 8, 480)
+
+    summary = client.get("/analytics/summary", params={"date": "2026-08-09"}).json()
+    assert summary["week_tonnage"] == 480
+
+    client.post("/workouts", json={"date": "2026-08-10", "sets": [{**work, "weight": 70}]})
+    summary = client.get("/analytics/summary", params={"date": "2026-08-10"}).json()
+    assert [(pr["weight"], pr["is_weight_pr"]) for pr in summary["recent_prs"]] == [(70, True)]
+
+
+def test_exercise_with_only_warmups_has_no_progress_point(client: TestClient) -> None:
+    exercise_id = client.get("/exercises").json()[0]["id"]
+    warmup = {"exercise_id": exercise_id, "weight": 20, "reps": 10, "order": 0, "is_warmup": True}
+    client.post("/workouts", json={"date": "2026-08-09", "sets": [warmup]})
+
+    assert client.get(f"/exercises/{exercise_id}/progress").json()["points"] == []
