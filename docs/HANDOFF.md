@@ -31,7 +31,6 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 
 ## Hallazgos de la revisión sin arreglar
 
-- **Borrador olvidado:** al día siguiente, tras 3 h sin tocarlo, se descarta aunque tenga series hechas (`utils/sessionDay.ts`, con test). Cambiarlo es una decisión de producto.
 - **Reenvío tardío de la cola:** puede pisar una edición posterior o recrear un entreno borrado. Evitarlo pide un cambio de esquema.
 - **Historial sin conexión** no muestra los entrenos pendientes; un entreno de la cola rechazado con 4xx no se puede corregir ni descartar.
 - Tras guardar, cambiar la rutina de hoy vuelve a abrir el formulario como no guardado.

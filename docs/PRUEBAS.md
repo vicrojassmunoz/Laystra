@@ -21,6 +21,7 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 - [ ] "Quitar entreno de hoy" con series escritas pide confirmación
 - [ ] Dejar la app en segundo plano de un día para otro: Sesión y Hábitos muestran el día nuevo
 - [ ] En Historial, cambiar una serie a PC pone tu peso corporal
+- [ ] Dejar series sin guardar, cerrar la app y abrirla al día siguiente: pregunta y guarda con la fecha de ayer
 
 ## Hábitos, eventos y pasos
 - [ ] Un hábito sin marcar recuerda a su hora; marcado antes, no

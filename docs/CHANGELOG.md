@@ -13,6 +13,7 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 - Arreglado: borrar una rutina a mitad de sesión impedía guardar el entreno.
 - Arreglado: restaurar una copia dejaba la base de datos sin permiso de escritura.
 - Arreglado: series PC añadidas en Historial con peso 0; Historial no se recargaba al subir lo pendiente; Análisis usaba la fecha UTC; los errores de validación no decían qué campo fallaba.
+- Un entreno olvidado sin guardar ya no se descarta: al abrir la app pregunta si guardarlo con su fecha.
 - README en español con capturas y licencia (v3.7).
 
 ---

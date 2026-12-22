@@ -1,0 +1,65 @@
+import type { ExerciseDraft, FormTarget } from "../session/SessionContext";
+import { WorkoutCreate, WorkoutSetCreate } from "../types/workout";
+import { parseDecimalInput } from "./number";
+import { validSupersetGroups } from "./superset";
+
+export type UnsavedDraft = {
+  day: string; // YYYY-MM-DD del entreno
+  formTarget: FormTarget | null;
+  formRows: ExerciseDraft[];
+  notes: string;
+  clientId: string | null;
+  segmentStart: number | null;
+  lastSetAt: number | null;
+};
+
+// El entreno que se guardaría de un borrador olvidado: solo las series con reps.
+// Sin series hechas devuelve null. Un peso vacío entra como 0 (se corrige en
+// Historial) antes que perder la serie.
+export function draftToWorkout(
+  draft: UnsavedDraft,
+  bodyKg: number | null,
+  clientId: string
+): (WorkoutCreate & { client_id: string }) | null {
+  const done = draft.formRows.map((row) => ({
+    row,
+    sets: row.sets.filter((s) => /^\d+$/.test(s.reps.trim())),
+  }));
+  const validGroups = validSupersetGroups(
+    done.map(({ row, sets }) => ({
+      exerciseId: row.exercise.exercise_id,
+      group: row.exercise.superset_group,
+      hasSets: sets.length > 0,
+    }))
+  );
+  const sets: WorkoutSetCreate[] = [];
+  for (const { row, sets: rowSets } of done) {
+    const { unit, superset_group: group, exercise_id } = row.exercise;
+    for (const s of rowSets) {
+      const typed = parseDecimalInput(s.weight);
+      sets.push({
+        exercise_id,
+        weight: (unit === "bw" ? (bodyKg ?? typed) : typed) ?? 0,
+        reps: Number(s.reps),
+        order: sets.length,
+        unit,
+        superset_group: group != null && validGroups.has(group) ? group : null,
+      });
+    }
+  }
+  if (sets.length === 0) {
+    return null;
+  }
+  const { segmentStart, lastSetAt } = draft;
+  return {
+    client_id: draft.clientId ?? clientId,
+    date: draft.day,
+    routine_id: draft.formTarget?.routineId ?? null,
+    notes: draft.notes.trim() || null,
+    duration_seconds:
+      segmentStart !== null && lastSetAt !== null && lastSetAt > segmentStart
+        ? Math.round((lastSetAt - segmentStart) / 1000)
+        : null,
+    sets,
+  };
+}
