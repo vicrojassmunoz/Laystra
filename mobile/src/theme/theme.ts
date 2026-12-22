@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { ImageStyle, StyleSheet, TextStyle, ViewStyle, useColorScheme } from "react-native";
 
-// Laystra — "Native Calm" (ver DESIGN.md). Colores semánticos con la misma
+// Laystra — "Native Calm" (ver docs/DESIGN-native-calm.md). Colores semánticos con la misma
 // estructura que los system colors de iOS (grouped background / grouped cell /
 // label / separator / fill) para que Modo Oscuro sea un par de valores, no un
 // rediseño. UN solo tint (teal) para lo interactivo; verde/ámbar/rojo/azul agua/
@@ -78,6 +78,74 @@ const dark: Colors = {
   goldSoft: "rgba(255,214,10,0.16)",
 };
 
+// "La vasija" (ver DESIGN.md): negro, dorado y arena. En claro lo interactivo es
+// tinta negra, porque el dorado sobre arena no llega al contraste mínimo.
+const vasijaLight: Colors = {
+  bg: "#E9DCBF",
+  surface: "#DCCB9F",
+  surfaceInset: "#E9DCBF",
+  label: "#110E09",
+  labelSecondary: "#5A4D34",
+  labelTertiary: "#63553A",
+  separator: "rgba(17,14,9,0.28)",
+  fill: "rgba(17,14,9,0.12)",
+  tint: "#110E09",
+  onTint: "#F6E8CC",
+  tintSoft: "rgba(17,14,9,0.10)",
+  success: "#2F5522",
+  successSoft: "rgba(47,85,34,0.16)",
+  danger: "#9B1C12",
+  dangerSoft: "rgba(155,28,18,0.12)",
+  warning: "#7A381C",
+  warningSoft: "rgba(122,56,28,0.14)",
+  water: "#1F4E6B",
+  waterSoft: "rgba(31,78,107,0.14)",
+  gold: "#6B4A0E",
+  goldSoft: "rgba(201,151,63,0.35)",
+};
+
+const vasijaDark: Colors = {
+  bg: "#110E09",
+  surface: "#241D12",
+  surfaceInset: "#110E09",
+  label: "#F6E8CC",
+  labelSecondary: "#BBAA85",
+  labelTertiary: "#93835F",
+  separator: "rgba(201,151,63,0.35)",
+  fill: "rgba(201,151,63,0.18)",
+  tint: "#C9973F",
+  onTint: "#110E09",
+  tintSoft: "rgba(201,151,63,0.18)",
+  success: "#9DB86A",
+  successSoft: "rgba(157,184,106,0.18)",
+  danger: "#F0806A",
+  dangerSoft: "rgba(240,128,106,0.18)",
+  warning: "#E39A62",
+  warningSoft: "rgba(227,154,98,0.18)",
+  water: "#8DB9CC",
+  waterSoft: "rgba(141,185,204,0.18)",
+  gold: "#C9973F",
+  goldSoft: "rgba(201,151,63,0.18)",
+};
+
+// Los cuatro pigmentos de las escenas. No cambian con el modo claro/oscuro.
+export const pigment = { gold: "#C9973F", ink: "#110E09", ivory: "#F6E8CC", bronze: "#7A381C" } as const;
+
+// Fuentes propias. Cada peso es una familia: en RN, fontWeight sobre una fuente
+// cargada a mano no elige otro archivo.
+export type Fonts = { display: string; body: string; bodyBold: string };
+const vasijaFonts: Fonts = {
+  display: "Piazzolla-Black",
+  body: "SofiaSans-Medium",
+  bodyBold: "SofiaSans-Bold",
+};
+
+// Qué diseño usa cada parte de la app mientras se migra pantalla a pantalla. Un
+// Context lo heredan todos los hijos: dentro de <DesignContext.Provider
+// value="vasija"> los componentes de ui/ se pintan con el estilo nuevo.
+export type Design = "calm" | "vasija";
+export const DesignContext = createContext<Design>("calm");
+
 // Estilos de texto de iOS (tamaño/interlineado/peso de las HIG). Sin fontFamily:
 // RN usa San Francisco en iOS y sigue Dynamic Type automáticamente.
 export type TypeStyle = Pick<TextStyle, "fontSize" | "lineHeight" | "fontWeight" | "letterSpacing">;
@@ -105,15 +173,28 @@ export const TOUCH = 44;
 export type Theme = {
   colors: Colors;
   isDark: boolean;
+  // null = fuente del sistema.
+  fonts: Fonts | null;
 };
 
 export function useTheme(): Theme {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
-  return useMemo(() => ({ colors: isDark ? dark : light, isDark }), [isDark]);
+  const design = useContext(DesignContext);
+  return useMemo(() => {
+    const palette = palettes[design];
+    return {
+      colors: isDark ? palette.dark : palette.light,
+      isDark,
+      fonts: design === "vasija" ? vasijaFonts : null,
+    };
+  }, [isDark, design]);
 }
 
-export const palettes = { light, dark };
+export const palettes = {
+  calm: { light, dark },
+  vasija: { light: vasijaLight, dark: vasijaDark },
+} satisfies Record<Design, { light: Colors; dark: Colors }>;
 
 // Hoja de estilos que depende del tema: `const useStyles = makeStyles((t) => ({...}))`
 // y dentro del componente `const styles = useStyles()`.

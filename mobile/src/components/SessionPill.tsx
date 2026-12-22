@@ -35,7 +35,7 @@ const useStyles = makeStyles(({ colors }) => ({
 }));
 
 // Indicador flotante "tu sesión sigue en marcha", visible en todas las pantallas
-// salvo en la propia sesión. Toque = volver a ella.
+// salvo en la propia sesión y en Home, que ya la muestra. Toque = volver a ella.
 export default function SessionPill({
   currentRoute,
   onPress,
@@ -48,7 +48,7 @@ export default function SessionPill({
   const { active, startedAt, pausedAt } = useSession();
   const insets = useSafeAreaInsets();
 
-  if (!active || currentRoute === "Sesion") {
+  if (!active || currentRoute === "Sesion" || currentRoute === "Home") {
     return null;
   }
 

@@ -1,44 +1,46 @@
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { useCallback, useRef, useState } from "react";
-import { View } from "react-native";
+import { ReactNode, useCallback, useRef, useState } from "react";
+import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchGoals } from "../api/goals";
 import { fetchHabitsToday } from "../api/habits";
+import { fetchRoutines } from "../api/routines";
 import { fetchSchedule } from "../api/schedule";
 import { fetchToday, todayIsoDate } from "../api/today";
 import { fetchWaterDay } from "../api/water";
 import { fetchWorkouts } from "../api/workouts";
+import { Lambda, Medallion, Scene } from "../components/Figures";
+import OfflineBanner from "../components/OfflineBanner";
+import SessionClock from "../components/SessionClock";
+import UpdateBanner from "../components/UpdateBanner";
+import PressableScale from "../components/ui/PressableScale";
+import { ScreenError, ScreenLoading } from "../components/ui/Screen";
+import Txt from "../components/ui/Txt";
+import { haptic } from "../motion/motion";
 import { orNull } from "../offline/net";
 import { useOfflineStatus } from "../offline/status";
-import { Card, Section } from "../components/ui/Card";
-import PressableScale from "../components/ui/PressableScale";
-import ProgressBar from "../components/ui/ProgressBar";
-import Row from "../components/ui/Row";
-import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
-import Txt from "../components/ui/Txt";
 import { useSession } from "../session/SessionContext";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { DesignContext, TOUCH, makeStyles, space } from "../theme/theme";
 import { Goal } from "../types/goal";
 import { HabitProgress } from "../types/habit";
+import { Routine } from "../types/routine";
 import { ScheduleEntry } from "../types/schedule";
 import { WaterDay } from "../types/water";
 import { Workout } from "../types/workout";
 import { countdownLabel, daysUntil, nextEvent } from "../utils/events";
+import { figureFor } from "../utils/figure";
 import { syncHabitReminders } from "../utils/habitReminders";
+import { WeekDay, buildWeek } from "../utils/homeWeek";
 import { formatSteps, stepsGoalFrom } from "../utils/steps";
+import { useOnNewDay } from "../utils/useOnNewDay";
 import { useSteps } from "../utils/useSteps";
 import { formatMl } from "../utils/water";
+import { workoutStats } from "../utils/workoutSummary";
 
 const DAY_LABELS = ["L", "M", "X", "J", "V", "S", "D"];
-
-type DayStatus = "descanso" | "entrenado" | "perdido" | "pendiente";
-
-type DayInfo = {
-  day: number; // 0 = lunes ... 6 = domingo, mismo convenio que ScheduleEntry.day
-  date: string; // YYYY-MM-DD
-  status: DayStatus;
-  isToday: boolean;
-};
+const DAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+const STATUS_NAMES = { done: "entrenado", planned: "preparado", empty: "sin entreno" } as const;
 
 type State =
   | { status: "loading" }
@@ -48,82 +50,147 @@ type State =
       schedule: ScheduleEntry[];
       workouts: Workout[];
       water: WaterDay | null;
-      routineName: string | null;
+      routines: Routine[];
+      todayRoutineId: number | null;
       habits: HabitProgress[] | null;
       goals: Goal[] | null;
     };
 
-// Construye las 7 fechas locales (YYYY-MM-DD, sin drift UTC) de la semana
-// que contiene "hoy", empezando en lunes -- mismo convenio de día que
-// ScheduleEntry.day (0 = lunes ... 6 = domingo).
-function buildWeekDates(): string[] {
-  const now = new Date();
-  const jsDay = now.getDay(); // 0 = domingo ... 6 = sábado
-  const mondayOffset = (jsDay + 6) % 7; // días desde el lunes de esta semana
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset);
-
-  const dates: string[] = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    dates.push(`${year}-${month}-${day}`);
-  }
-  return dates;
-}
-
-function deriveDays(schedule: ScheduleEntry[], workouts: Workout[], todayIso: string): DayInfo[] {
-  const weekDates = buildWeekDates();
-  const workoutDates = new Set(workouts.map((w) => w.date));
-
-  return weekDates.map((date, day) => {
-    const entry = schedule.find((e) => e.day === day);
-    const routineId = entry?.routine_id ?? null;
-    const hasWorkout = workoutDates.has(date);
-
-    // Entrenar cuenta como "entrenado" aunque el día esté marcado como
-    // descanso (p. ej. un entreno libre) -- "descanso" solo describe un día
-    // sin rutina asignada Y sin nada logueado, no una regla que deba respetarse.
-    let dayStatus: DayStatus;
-    if (hasWorkout) {
-      dayStatus = "entrenado";
-    } else if (routineId === null) {
-      dayStatus = "descanso";
-    } else if (date < todayIso) {
-      dayStatus = "perdido";
-    } else {
-      dayStatus = "pendiente";
-    }
-
-    return { day, date, status: dayStatus, isToday: date === todayIso };
-  });
-}
-
 const useStyles = makeStyles(({ colors }) => ({
-  strip: { flexDirection: "row", justifyContent: "space-between", gap: space.sm },
-  dayCell: { flex: 1, alignItems: "center", gap: space.xs },
-  dayDot: {
-    width: "100%",
-    maxWidth: 44,
-    aspectRatio: 1,
-    borderRadius: 999,
+  root: { flex: 1, backgroundColor: colors.bg },
+  top: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: space.xxl,
+    minHeight: TOUCH,
+  },
+  profile: { minHeight: TOUCH, justifyContent: "center" },
+  banners: { paddingHorizontal: space.lg, gap: space.sm },
+  head: { paddingHorizontal: space.xxl, paddingTop: space.sm, paddingBottom: space.lg, gap: space.xs },
+  cta: {
+    minHeight: 60,
+    paddingHorizontal: space.xxl,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "transparent",
+    backgroundColor: colors.label,
   },
-  dayToday: { borderColor: colors.tint },
-  stepsBar: { paddingHorizontal: space.lg, paddingBottom: space.md },
-  stripHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  link: { minHeight: TOUCH, alignItems: "center", justifyContent: "center" },
+  picks: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    paddingHorizontal: space.md,
+    paddingTop: space.xl,
+    rowGap: space.lg,
+  },
+  pick: { width: "33.33%" },
+  pickBox: { alignItems: "center", gap: space.sm, paddingHorizontal: space.xs },
+  center: { textAlign: "center" },
+  week: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    paddingHorizontal: space.lg,
+    paddingVertical: space.xl,
+  },
+  day: { flex: 1, alignItems: "center", gap: space.xs },
+  dayFigure: { flexGrow: 0, flexShrink: 0 },
+  dayMark: { height: 54, justifyContent: "flex-end", paddingBottom: space.xs },
+  today: { borderBottomWidth: 3, borderBottomColor: colors.tint },
+  notToday: { borderBottomWidth: 3, borderBottomColor: "transparent" },
+  line: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md,
+    minHeight: 50,
+    paddingVertical: space.sm,
+    marginHorizontal: space.xxl,
+    borderTopWidth: 1,
+    borderTopColor: colors.separator,
+  },
+  lineText: { flexShrink: 1 },
+  pressed: { opacity: 0.6 },
 }));
 
-export default function HomeScreen() {
-  const navigation = useNavigation();
+function shortDate(d: Date): string {
+  const text = `${DAY_NAMES[(d.getDay() + 6) % 7]} ${d.getDate()}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+// Fila de texto con un dato a la derecha, separada por un filete.
+function Line({ label, value, onPress }: { label: string; value?: string; onPress?: () => void }) {
   const styles = useStyles();
-  const { colors } = useTheme();
-  const { active, paused, running } = useSession();
+  const content = (
+    <>
+      <Txt style={styles.lineText}>{label}</Txt>
+      {value ? (
+        <Txt weight="700" numeric style={styles.lineText}>
+          {value}
+        </Txt>
+      ) : null}
+    </>
+  );
+  if (!onPress) {
+    return <View style={styles.line}>{content}</View>;
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.line, pressed && styles.pressed]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+function WeekStrip({ days, onPress }: { days: WeekDay[]; onPress: () => void }) {
+  const styles = useStyles();
+  const { width } = useWindowDimensions();
+  // 54 pt mientras quepan junto a los días vacíos (24 pt cada uno).
+  const filled = days.filter((d) => d.figure).length;
+  const slot = Math.min(58, Math.floor((width - 2 * space.lg - (7 - filled) * 24) / Math.max(filled, 1)));
+  const summary = days.map((d) => `${DAY_NAMES[d.day]} ${STATUS_NAMES[d.status]}`).join(", ");
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Tu semana: ${summary}. Abrir Semana`}
+      scaleTo={0.98}
+      boxStyle={styles.week}
+    >
+      {days.map((d) => (
+        // Los días con figura ocupan más: dos entrenos no parecen una semana vacía.
+        <View key={d.day} style={[styles.day, d.figure && [styles.dayFigure, { flexBasis: slot }]]}>
+          {d.figure ? (
+            <Medallion figure={d.figure} size={slot - 4} dimmed={d.status === "planned"} />
+          ) : (
+            <View style={styles.dayMark}>
+              <Lambda size={16} />
+            </View>
+          )}
+          <View style={d.isToday ? styles.today : styles.notToday}>
+            <Txt variant="subhead" weight="700">
+              {DAY_LABELS[d.day]}
+            </Txt>
+          </View>
+        </View>
+      ))}
+    </PressableScale>
+  );
+}
+
+function Home() {
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const { active, hydrated, startedAt, pausedAt, prepareSession, formTarget } = useSession();
   const [state, setState] = useState<State>({ status: "loading" });
+  // "Hacer otro entreno": enseña las opciones aunque hoy ya haya algo.
+  const [choosing, setChoosing] = useState(false);
   const hasDataRef = useRef(false);
   const { pending, synced } = useOfflineStatus();
   const steps = useSteps();
@@ -134,24 +201,25 @@ export default function HomeScreen() {
     }
     const todayIso = todayIsoDate();
 
-    // El agua y la rutina de hoy son opcionales en Home: si fallan (p. ej.
-    // backend sin desplegar todavía), el hub sigue usable.
+    // Agua, hábitos y eventos son opcionales: si fallan, Home sigue usable.
     Promise.all([
       fetchSchedule(),
       fetchWorkouts(),
       orNull(fetchWaterDay(todayIso)),
+      fetchRoutines(),
       fetchToday().catch(() => null),
       orNull(fetchHabitsToday(todayIso)),
       orNull(fetchGoals()),
     ])
-      .then(([schedule, workouts, water, today, habits, goals]) => {
+      .then(([schedule, workouts, water, routines, today, habits, goals]) => {
         hasDataRef.current = true;
         setState({
           status: "ready",
           schedule,
           workouts,
           water,
-          routineName: today?.routine_name ?? null,
+          routines,
+          todayRoutineId: today?.routine_id ?? null,
           habits,
           goals,
         });
@@ -169,9 +237,11 @@ export default function HomeScreen() {
   // workouts logueados o cambios de calendario hechos en otras pantallas.
   useFocusEffect(
     useCallback(() => {
+      setChoosing(false);
       load();
     }, [load])
   );
+  useOnNewDay(load);
 
   if (state.status === "loading") {
     return <ScreenLoading />;
@@ -180,151 +250,204 @@ export default function HomeScreen() {
     return <ScreenError message={state.message} onRetry={load} />;
   }
 
-  const { schedule, workouts, water, routineName, habits, goals } = state;
-  // Los entrenos pendientes de subir también marcan el día como entrenado.
-  const days = deriveDays(
-    schedule,
-    [...workouts, ...pending.map((w) => ({ ...w, id: -1, sets: [] }))],
-    todayIsoDate()
-  );
+  const { schedule, water, routines, habits, goals } = state;
+  const now = new Date();
+  const todayIso = todayIsoDate();
+  // Los entrenos pendientes de subir también cuentan.
+  const workouts: Workout[] = [
+    ...state.workouts,
+    ...pending.map((w, i) => ({
+      ...w,
+      id: -i - 1,
+      sets: w.sets.map((s, j) => ({ ...s, id: -j - 1, workout_id: -i - 1 })),
+    })),
+  ];
+  const routineById = (id: number | null | undefined) => routines.find((r) => r.id === id) ?? null;
+  const doneToday = workouts.filter((w) => w.date === todayIso);
+  const lastDone = doneToday.find((w) => w.routine_id !== null) ?? doneToday[0];
+  const planned = routineById(state.todayRoutineId);
   const stepsGoal = stepsGoalFrom(habits);
-  const habitsDone = habits ? habits.filter((h) => h.done).length : 0;
-  const event = goals ? nextEvent(goals, todayIsoDate()) : null;
+  const event = goals ? nextEvent(goals, todayIso) : null;
 
-  const dotColors = (d: DayInfo): { bg: string; fg: string } => {
-    switch (d.status) {
-      case "entrenado":
-        return { bg: colors.tint, fg: colors.onTint };
-      case "perdido":
-        return { bg: colors.dangerSoft, fg: colors.danger };
-      case "descanso":
-        return { bg: "transparent", fg: colors.labelTertiary };
-      case "pendiente":
-        return { bg: colors.fill, fg: colors.label };
+  // Abre Sesión: con params, el entreno elegido; sin ellos, el de hoy.
+  function start(params?: { quick?: boolean; routineId?: number }) {
+    // Antes de hidratar aún no se sabe si hay un borrador guardado que restaurar.
+    if (!hydrated) {
+      return;
     }
-  };
+    if (!active) {
+      haptic.light();
+      prepareSession();
+    }
+    navigation.navigate("Sesion", active ? undefined : params);
+  }
+
+  const cta = (title: string, onPress: () => void) => (
+    <PressableScale
+      onPress={onPress}
+      disabled={!hydrated}
+      accessibilityRole="button"
+      scaleTo={0.99}
+      boxStyle={styles.cta}
+    >
+      <Txt variant="title3" tone="onTint">
+        {title}
+      </Txt>
+    </PressableScale>
+  );
+  const link = (title: string, onPress: () => void) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+    >
+      <Txt weight="700">{title}</Txt>
+    </Pressable>
+  );
+  const head = (title: string, detail?: ReactNode) => (
+    <View style={styles.head}>
+      <Txt variant="largeTitle" accessibilityRole="header">
+        {title}
+      </Txt>
+      {typeof detail === "string" ? <Txt>{detail}</Txt> : detail}
+    </View>
+  );
+
+  let hero: ReactNode;
+  if (active) {
+    const routine = routineById(formTarget?.routineId);
+    hero = (
+      <>
+        {head(
+          routine?.name ?? formTarget?.routineName ?? "Entreno libre",
+          startedAt === null ? (
+            "Sesión preparada"
+          ) : (
+            <View style={{ flexDirection: "row", gap: space.sm }}>
+              <Txt>{pausedAt !== null ? "En pausa" : "En marcha"}</Txt>
+              <SessionClock startedAt={startedAt} pausedAt={pausedAt} variant="body" />
+            </View>
+          )
+        )}
+        <Scene figure={figureFor(routine)} />
+        {cta("Volver a la sesión", () => start())}
+      </>
+    );
+  } else if (lastDone && !choosing) {
+    const routine = routineById(lastDone.routine_id);
+    const stats = workoutStats(lastDone);
+    hero = (
+      <>
+        {head(
+          routine?.name ?? "Entreno libre",
+          `Hecho hoy: ${plural(stats.sets, "serie", "series")}, ${Math.round(stats.volumeKg)} kg`
+        )}
+        <Scene figure={figureFor(routine)} />
+        {link("Hacer otro entreno", () => setChoosing(true))}
+      </>
+    );
+  } else if (planned && !choosing) {
+    const sets = planned.exercises.reduce((sum, e) => sum + e.target_sets, 0);
+    hero = (
+      <>
+        {head(
+          planned.name,
+          `${plural(planned.exercises.length, "ejercicio", "ejercicios")}, ${plural(sets, "serie", "series")}`
+        )}
+        <Scene figure={figureFor(planned)} />
+        {cta("Empezar sesión", () => start({ routineId: planned.id }))}
+        {link("Hacer otro entreno", () => setChoosing(true))}
+      </>
+    );
+  } else {
+    hero = (
+      <>
+        {head("¿Qué entrenas hoy?")}
+        <Scene figure="corredor" />
+        <View style={styles.picks}>
+          {[...routines, null].map((routine) => (
+            <PressableScale
+              key={routine?.id ?? "libre"}
+              onPress={() => start(routine ? { routineId: routine.id } : { quick: true })}
+              disabled={!hydrated}
+              accessibilityRole="button"
+              accessibilityLabel={routine ? `Empezar ${routine.name}` : "Empezar entreno libre"}
+              style={styles.pick}
+              boxStyle={styles.pickBox}
+            >
+              <Medallion figure={figureFor(routine)} size={100} />
+              <Txt variant="headline" numberOfLines={2} style={styles.center}>
+                {routine?.name ?? "Libre"}
+              </Txt>
+            </PressableScale>
+          ))}
+        </View>
+      </>
+    );
+  }
 
   return (
-    <Screen>
-      <PressableScale
-        onPress={() => navigation.navigate("Semana")}
-        accessibilityRole="button"
-        scaleTo={0.98}
-        dimTo={1}
-      >
-        <Card>
-          <View style={styles.stripHeader}>
-            <Txt variant="headline">Esta semana</Txt>
-            <Txt variant="subhead" tone="tint">
-              Ver semana
-            </Txt>
-          </View>
-          <View style={[styles.strip, { marginTop: space.sm }]}>
-            {days.map((d) => {
-              const c = dotColors(d);
-              return (
-                <View key={d.day} style={styles.dayCell}>
-                  <View
-                    style={[styles.dayDot, { backgroundColor: c.bg }, d.isToday && styles.dayToday]}
-                  >
-                    <Txt variant="subhead" weight="600" style={{ color: c.fg }}>
-                      {DAY_LABELS[d.day]}
-                    </Txt>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </Card>
-      </PressableScale>
-
-      <Section>
-        <Row
-          icon="train"
-          title="Hoy"
-          subtitle={
-            active
-              ? !running
-                ? "Sesión preparada"
-                : paused
-                  ? "Sesión en pausa"
-                  : "Sesión en curso"
-              : routineName
-                ? `Toca: ${routineName}`
-                : "Día de descanso"
-          }
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={styles.top}>
+        <Txt variant="title2">Laystra</Txt>
+        <Pressable
+          onPress={() => navigation.navigate("User")}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={({ pressed }) => [styles.profile, pressed && styles.pressed]}
+        >
+          <Txt weight="700">Perfil</Txt>
+        </Pressable>
+      </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xxxl }}>
+        <View style={styles.banners}>
+          <UpdateBanner />
+          <OfflineBanner />
+        </View>
+        {hero}
+        <WeekStrip
+          days={buildWeek(now, schedule, workouts, routines)}
+          onPress={() => navigation.navigate("Semana")}
+        />
+        <Line
+          label={shortDate(now)}
+          value={doneToday.length > 0 ? plural(doneToday.length, "entreno", "entrenos") : "Ver el día"}
           onPress={() => navigation.navigate("Hoy")}
         />
-        <Row
-          icon="water"
-          iconTone="water"
-          title="Agua"
-          value={water ? `${formatMl(water.total_ml)} / ${formatMl(water.goal_ml)}` : undefined}
+        <Line
+          label="Agua"
+          value={water ? `${formatMl(water.total_ml)} de ${formatMl(water.goal_ml)}` : undefined}
           onPress={() => navigation.navigate("Agua")}
         />
-        <Row
-          icon="steps"
-          title="Pasos"
-          subtitle={
-            steps.permission === "unavailable"
-              ? "Este dispositivo no tiene contador de pasos"
-              : steps.permission === "denied" || steps.permission === "undetermined"
-                ? "Sin permiso de movimiento"
-                : "Pasos del iPhone (no incluye pulsera ni reloj)"
-          }
-          value={
-            steps.permission === "granted"
-              ? `${formatSteps(steps.today ?? 0)} / ${formatSteps(stepsGoal)}`
-              : undefined
-          }
-        />
-        {steps.permission === "denied" || steps.permission === "undetermined" ? (
-          <Row title="Activar pasos" titleTone="tint" onPress={steps.activate} chevron={false} />
-        ) : steps.permission === "granted" ? (
-          <View style={styles.stepsBar}>
-            <ProgressBar value={(steps.today ?? 0) / stepsGoal} tone="success" />
-          </View>
+        {steps.permission === "granted" ? (
+          <Line label="Pasos del iPhone" value={`${formatSteps(steps.today ?? 0)} de ${formatSteps(stepsGoal)}`} />
+        ) : steps.permission === "denied" || steps.permission === "undetermined" ? (
+          <Line label="Pasos del iPhone" value="Activar" onPress={steps.activate} />
         ) : null}
-      </Section>
-
-      <Section title="Hábitos y eventos">
-        <Row
-          icon="habits"
-          title="Hábitos de hoy"
-          value={habits ? `${habitsDone} / ${habits.length}` : undefined}
+        <Line
+          label="Hábitos"
+          value={habits ? `${habits.filter((h) => h.done).length} de ${habits.length}` : undefined}
           onPress={() => navigation.navigate("Habitos")}
         />
-        {habits && habits.length > 0 ? (
-          <View style={styles.stepsBar}>
-            <ProgressBar value={habitsDone / habits.length} tone="success" />
-          </View>
-        ) : null}
-        {event && event.target_date ? (
-          <Row
-            icon="goals"
-            title={event.text}
-            subtitle={event.target_date}
-            value={countdownLabel(daysUntil(event.target_date, todayIsoDate()))}
-            onPress={() => navigation.navigate("Eventos")}
-          />
-        ) : null}
-      </Section>
+        <Line
+          label={event ? event.text : "Eventos"}
+          value={event?.target_date ? countdownLabel(daysUntil(event.target_date, todayIso)) : undefined}
+          onPress={() => navigation.navigate("Eventos")}
+        />
+        <Line label="Progreso" onPress={() => navigation.navigate("Progreso")} />
+        <Line label="Historial" onPress={() => navigation.navigate("Historial")} />
+        <Line label="Análisis" onPress={() => navigation.navigate("Analisis")} />
+        <Line label="Rutinas" onPress={() => navigation.navigate("Rutinas")} />
+      </ScrollView>
+    </View>
+  );
+}
 
-      <Section title="Seguimiento">
-        <Row icon="history" title="Historial" onPress={() => navigation.navigate("Historial")} />
-        <Row icon="progress" title="Progreso" onPress={() => navigation.navigate("Progreso")} />
-        <Row icon="goals" title="Eventos" onPress={() => navigation.navigate("Eventos")} />
-        <Row icon="analysis" title="Análisis" onPress={() => navigation.navigate("Analisis")} />
-      </Section>
-
-      <Section title="Planificación">
-        <Row icon="routines" title="Rutinas" onPress={() => navigation.navigate("Rutinas")} />
-        <Row icon="week" title="Semana" onPress={() => navigation.navigate("Semana")} />
-      </Section>
-
-      <Section>
-        <Row icon="profile" title="Perfil" onPress={() => navigation.navigate("User")} />
-      </Section>
-    </Screen>
+// Primera pantalla con "La vasija"; el resto sigue en "calm" hasta migrarse.
+export default function HomeScreen() {
+  return (
+    <DesignContext.Provider value="vasija">
+      <Home />
+    </DesignContext.Provider>
   );
 }

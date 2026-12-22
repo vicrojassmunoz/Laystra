@@ -240,6 +240,7 @@ export default function SesionScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, "Sesion">>();
   const quickParam = route.params?.quick === true;
+  const routineParam = route.params?.routineId;
   const styles = useStyles();
   const { colors } = useTheme();
   // Sesión + borrador viven en el provider (SessionContext): al salir de esta
@@ -649,6 +650,12 @@ export default function SesionScreen() {
     if (quick) {
       navigation.setParams({ quick: undefined });
     }
+    // Rutina elegida en Home. Igual que quick: se consume una vez.
+    const chosen =
+      routineParam === undefined ? undefined : state.routines.find((r) => r.id === routineParam);
+    if (routineParam !== undefined) {
+      navigation.setParams({ routineId: undefined });
+    }
     const hasWork = formRows.some((r) =>
       r.sets.some((s) => s.reps.trim() !== "" || s.weight.trim() !== "")
     );
@@ -695,6 +702,14 @@ export default function SesionScreen() {
       return;
     }
 
+    if (chosen && !keepWork) {
+      if (keyChanged) {
+        setSavedSummaries([]);
+      }
+      chooseRoutineForAnother(chosen);
+      return;
+    }
+
     if (!keyChanged || keepWork) {
       // Mismo día, misma rutina: conserva lo que haya en pantalla, tanto si
       // el usuario sigue rellenando como si ya se guardó (submitted=true).
@@ -713,7 +728,7 @@ export default function SesionScreen() {
     setSavedSummaries([]);
     resetSession();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, hydrated, quickParam]);
+  }, [state, hydrated, quickParam, routineParam]);
 
   function updateSet(exerciseIndex: number, setIndex: number, patch: Partial<SetDraft>) {
     // Asistencia en sesión: cualquier edición cuenta como actividad (reprograma

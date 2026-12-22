@@ -20,9 +20,9 @@ Stack.Navigator (root, initialRouteName: Home)
 └── Análisis
 ```
 
-`Sesion` acepta el param `{ quick?: boolean }` (Sesión rápida; ver más abajo). `SessionPill` (flotante, fuera del navigator pero dentro del `NavigationContainer`) aparece en cualquier pantalla menos `Sesion` mientras hay sesión en curso; toque → `Sesion`. `App.tsx` envuelve todo en `SessionProvider`, llama a `useHabitReminders()` en `Root` y usa `createNavigationContainerRef` + `onStateChange` para saber la ruta visible.
+`Sesion` acepta `{ quick?: boolean }` (Sesión rápida; ver más abajo) o `{ routineId?: number }` (rutina elegida en Home, aunque hoy toque otra). `SessionPill` (flotante, fuera del navigator pero dentro del `NavigationContainer`) aparece en cualquier pantalla menos `Sesion` y Home (que ya muestra la sesión) mientras hay sesión en curso; toque → `Sesion`. `App.tsx` envuelve todo en `SessionProvider`, llama a `useHabitReminders()` en `Root` y usa `createNavigationContainerRef` + `onStateChange` para saber la ruta visible.
 
-Sin bottom tab bar (ROADMAP #10 del Home hub, 2026-09-07). Home es el hub: strip semanal → Semana; tile grande **Hoy**; resto vía tiles. Back nativo del stack para volver.
+Sin bottom tab bar (ROADMAP #10 del Home hub, 2026-09-07). Home es el hub: escena y acción según el estado del día (tabla en `DESIGN.md`), semana → Semana, y filas al resto. `utils/homeWeek.ts` calcula la semana y `utils/figure.ts` la figura de cada entreno. Back nativo del stack para volver.
 
 Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
@@ -30,7 +30,7 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 | Pantalla | Módulos API |
 |----------|-------------|
-| `HomeScreen` | `schedule`, `today`, `workouts`, `water` (tile Agua; opcional), `goals` (próximo evento), `habits` (`/habits/today`), `steps` vía `useSteps` |
+| `HomeScreen` | `schedule`, `today`, `workouts`, `routines`, `water` (opcional), `goals` (próximo evento), `habits` (`/habits/today`), `steps` vía `useSteps` |
 | `HoyScreen` | `today`, `routines`, `workouts` (solo los de hoy), `water` (opcional) |
 | `SesionScreen` | `today`, `exercises`, `routines` (lee y `createRoutine` para "Guardar como rutina"), `workouts` (`createWorkout` con `duration_seconds`), `progress`, `bodyMetrics` (prefill de peso corporal) |
 | `RoutinesScreen` | `exercises`, `routines` |
@@ -88,7 +88,7 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 **Lesiones (Perfil + avisos):** `InjuriesSection` hace CRUD sobre `/injuries` (`PUT` es reemplazo total: reenviar todos los campos, también para activar/desactivar). `utils/injuryMap.ts` define `BODY_AREAS`, `SEVERITIES` y `BODY_AREA_MUSCLES` (zona → grupos musculares del catálogo cerrado; aproximación gruesa que prefiere avisar de más; `otro` no avisa). `relatedInjuries`/`relatedAreas(exercise, injuries)` filtran lesiones **activas** que comparten grupo con el ejercicio (principal + secundarios). `useActiveInjuries()` carga `GET /injuries?active=true` al montar y devuelve `[]` si falla (el aviso nunca rompe la pantalla). `ExercisePickerList` lo usa para marcar ejercicios con aviso; la app nunca declara un ejercicio seguro o inseguro. `BodyProgress` usa `bodyMetrics` ya cargados por `UserScreen`.
 
-**Pasos:** `utils/steps.ts` lee el podómetro (`expo-sensors` `Pedometer`) día a día (00:00-24:00 locales; hoy hasta ahora) para hoy y hasta 7 días atrás (iOS guarda ~7) y hace `putSteps(date, steps)` por cada día con >0 (tope 500 000). El backend conserva el máximo del día, así que subir menos no reduce. Un día sin dato del sensor se salta; el primer fallo de red corta el bucle. `useSteps()` (usado en Home; `runningRef` evita sincronizaciones solapadas) sincroniza al montar y al volver a primer plano (`AppState`), pide permiso una sola vez, expone `{ permission, today, activate }` (`activate` abre Ajustes si ya está denegado, porque iOS no vuelve a preguntar). Valor de `today`: se lee el podómetro local y `GET /steps`; si la lectura local es `>=` lo sincronizado se muestra la local (más reciente), si es menor se muestra el del backend (conserva el máximo del día, nunca baja); si el backend falla, respaldo con el valor local. Home etiqueta la tarjeta "Pasos del iPhone (no incluye pulsera ni reloj)" (solo cuenta el podómetro del teléfono). La meta sale del `target` del hábito `steps` (`stepsGoalFrom`; por defecto `STEPS_GOAL = 8000`). Tras sincronizar llama a `syncHabitReminders()`.
+**Pasos:** `utils/steps.ts` lee el podómetro (`expo-sensors` `Pedometer`) día a día (00:00-24:00 locales; hoy hasta ahora) para hoy y hasta 7 días atrás (iOS guarda ~7) y hace `putSteps(date, steps)` por cada día con >0 (tope 500 000). El backend conserva el máximo del día, así que subir menos no reduce. Un día sin dato del sensor se salta; el primer fallo de red corta el bucle. `useSteps()` (usado en Home; `runningRef` evita sincronizaciones solapadas) sincroniza al montar y al volver a primer plano (`AppState`), pide permiso una sola vez, expone `{ permission, today, activate }` (`activate` abre Ajustes si ya está denegado, porque iOS no vuelve a preguntar). Valor de `today`: se lee el podómetro local y `GET /steps`; si la lectura local es `>=` lo sincronizado se muestra la local (más reciente), si es menor se muestra el del backend (conserva el máximo del día, nunca baja); si el backend falla, respaldo con el valor local. Home etiqueta la fila "Pasos del iPhone" (solo cuenta el podómetro del teléfono). La meta sale del `target` del hábito `steps` (`stepsGoalFrom`; por defecto `STEPS_GOAL = 8000`). Tras sincronizar llama a `syncHabitReminders()`.
 
 **Hábitos (`HabitosScreen`, `api/habits.ts`, `types/habit.ts`):** tipos `water | steps | check | count`; `water` y `steps` derivan su progreso en el backend, `check` (0|1) y `count` (0..1e6) se registran con `logHabit`. `GET /habits` devuelve todos; `/habits/today?date=` solo activos con progreso. Los recordatorios (`reminder_time` "HH:MM") son notificaciones locales (`utils/habitReminders.ts`):
 - Ids estables `habit-<id>-<fecha>`: reprogramar el mismo día reemplaza. **Solo se cancelan los ids con prefijo `habit-`** (`cancelOwn`): la notificación de inactividad de sesión usa otro id y no se toca.
@@ -131,11 +131,13 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 ## Sistema de diseño
 
-Visual world "Native Calm" documentado en [`DESIGN.md`](../../DESIGN.md) (raíz). Código en `src/theme/theme.ts` (tokens claro/oscuro, `makeStyles`, `useTheme`) y `src/components/ui/` (`Txt`, `Screen`, `Card`/`Section`, `Row`, `Button`, `Chip`, `TextField`, `ProgressBar`, `Icon`). Todas las pantallas están rediseñadas con el sistema nuevo. Los selectores de ejercicio (Sesión, Rutinas e Historial) comparten `ui/Sheet` (hoja inferior + `SheetActions`: Cancelar / Listo) y `ui/PickerOption` (fila con pista y marca de selección). `components/ui/compat` queda para textos antiguos de Historial y Rutinas. Títulos en línea en la cabecera nativa. Modo Oscuro: `app.json` en `automatic`; Perfil → Apariencia guarda la preferencia (`src/theme/appearance.ts`, AsyncStorage + `Appearance.setColorScheme`). Iconos: SF Symbols en iOS (`expo-symbols`), Ionicons como sustituto en web.
+Dos diseños conviven mientras se migra: "La vasija" ([`DESIGN.md`](../../DESIGN.md), solo Home) y "Native Calm" ([`docs/DESIGN-native-calm.md`](../../docs/DESIGN-native-calm.md), el resto). `DesignContext` (`theme.ts`) elige: lo que esté dentro de `<DesignContext.Provider value="vasija">` recibe de `useTheme()` esa paleta y sus fuentes, que `App.tsx` carga con `useFonts`. Figuras: `components/Figures.tsx`.
+
+"Native Calm": Código en `src/theme/theme.ts` (tokens claro/oscuro, `makeStyles`, `useTheme`) y `src/components/ui/` (`Txt`, `Screen`, `Card`/`Section`, `Row`, `Button`, `Chip`, `TextField`, `ProgressBar`, `Icon`). Todas las pantallas están rediseñadas con el sistema nuevo. Los selectores de ejercicio (Sesión, Rutinas e Historial) comparten `ui/Sheet` (hoja inferior + `SheetActions`: Cancelar / Listo) y `ui/PickerOption` (fila con pista y marca de selección). `components/ui/compat` queda para textos antiguos de Historial y Rutinas. Títulos en línea en la cabecera nativa. Modo Oscuro: `app.json` en `automatic`; Perfil → Apariencia guarda la preferencia (`src/theme/appearance.ts`, AsyncStorage + `Appearance.setColorScheme`). Iconos: SF Symbols en iOS (`expo-symbols`), Ionicons como sustituto en web.
 
 ## Movimiento
 
-Reglas y valores en [`DESIGN.md`](../../DESIGN.md) → *Motion*. Código: `src/motion/motion.ts` (curvas, duraciones, `transition()` para las propiedades CSS de Reanimated, `haptic.*`), `components/ui/PressableScale` y `FadeInView`. Los hápticos no hacen nada en web.
+Reglas y valores en [`DESIGN-native-calm.md`](../../docs/DESIGN-native-calm.md) → *Motion*. Código: `src/motion/motion.ts` (curvas, duraciones, `transition()` para las propiedades CSS de Reanimated, `haptic.*`), `components/ui/PressableScale` y `FadeInView`. Los hápticos no hacen nada en web.
 
 ## Vista previa en navegador (web)
 

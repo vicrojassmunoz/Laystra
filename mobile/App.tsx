@@ -6,6 +6,7 @@ import {
   createNavigationContainerRef,
 } from "@react-navigation/native";
 import { NativeStackNavigationOptions, createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -86,7 +87,7 @@ function Root() {
     >
       <StatusBar style="auto" />
       <Stack.Navigator initialRouteName="Home" screenOptions={screenOptions}>
-        <Stack.Screen name="Home" component={HomeScreen} options={{ title: "Laystra" }} />
+        <Stack.Screen name="Home" component={HomeScreen} options={{ title: "Laystra", headerShown: false }} />
         <Stack.Screen name="Hoy" component={HoyScreen} options={{ title: "Hoy" }} />
         <Stack.Screen name="Sesion" component={SesionScreen} options={{ title: "Sesión" }} />
         <Stack.Screen name="Rutinas" component={RoutinesScreen} options={{ title: "Rutinas" }} />
@@ -112,6 +113,17 @@ export default function App() {
   useEffect(() => {
     void restoreAppearance();
   }, []);
+
+  // Van empaquetadas con la app: tardan milisegundos. Si fallan, se sigue con la
+  // del sistema en vez de dejar la app en blanco.
+  const [fontsLoaded, fontsError] = useFonts({
+    "Piazzolla-Black": require("./assets/fonts/Piazzolla-Black.ttf"),
+    "SofiaSans-Medium": require("./assets/fonts/SofiaSans-Medium.ttf"),
+    "SofiaSans-Bold": require("./assets/fonts/SofiaSans-Bold.ttf"),
+  });
+  if (!fontsLoaded && !fontsError) {
+    return null;
+  }
 
   return (
     <SafeAreaProvider>
