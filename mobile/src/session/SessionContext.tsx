@@ -233,6 +233,9 @@ type SessionValue = {
   adjustRest: (deltaSeconds: number) => void;
   // Descarta el descanso y cancela su notificación.
   skipRest: () => void;
+  // Fija cuánto dura el descanso contando desde la última serie, también si ya
+  // terminó o se saltó.
+  setRestDuration: (seconds: number) => void;
   // true si el usuario no concedió permiso de notificaciones al empezar.
   notificationsDenied: boolean;
   // Abre la sesión SIN cronómetro (estado "preparada"): se pueden elegir ejercicios
@@ -472,6 +475,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       void scheduleRestNotification(next);
     },
     [scheduleRestNotification, skipRest, updateRestEnd]
+  );
+
+  const setRestDuration = useCallback(
+    (seconds: number) => {
+      if (!activeRef.current || lastSetAt === null) {
+        return;
+      }
+      // Si ese tiempo ya pasó queda terminado (la notificación solo se cancela).
+      const next = lastSetAt + seconds * 1000;
+      updateRestEnd(next);
+      persistNow();
+      scheduleRestNotification(next);
+    },
+    [lastSetAt, persistNow, scheduleRestNotification, updateRestEnd]
   );
 
   // Fin de la cuenta atrás con la app abierta: háptico. Los timers de JS se
@@ -815,6 +832,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       startRest,
       adjustRest,
       skipRest,
+      setRestDuration,
       notificationsDenied,
       prepareSession,
       startSession,
@@ -858,6 +876,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       startRest,
       adjustRest,
       skipRest,
+      setRestDuration,
       notificationsDenied,
       prepareSession,
       startSession,
