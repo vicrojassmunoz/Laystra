@@ -25,8 +25,6 @@ type State =
   | { status: "ready"; schedule: ScheduleEntry[]; routines: Routine[] };
 
 const useStyles = makeStyles(({ colors }) => ({
-  value: { flexDirection: "row", alignItems: "center", gap: space.sm, flexShrink: 1 },
-  name: { flexShrink: 1, textAlign: "right" },
   figure: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
   backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
   sheet: {
@@ -138,19 +136,10 @@ export default function ScheduleScreen() {
               title={DAY_LABELS[entry.day]}
               subtitle={
                 routine
-                  ? `${routine.exercises.length} ejercicio${routine.exercises.length === 1 ? "" : "s"}`
-                  : undefined
+                  ? `${routine.name}, ${routine.exercises.length} ejercicio${routine.exercises.length === 1 ? "" : "s"}`
+                  : "Descanso"
               }
-              value={
-                <View style={styles.value}>
-                  {isToday ? (
-                    <Tag>Hoy</Tag>
-                  ) : null}
-                  <Txt weight="700" tone={routine ? "label" : "secondary"} style={styles.name}>
-                    {routine?.name ?? "Descanso"}
-                  </Txt>
-                </View>
-              }
+              value={isToday ? <Tag>Hoy</Tag> : undefined}
               onPress={() => openDayModal(entry.day)}
             />
           );

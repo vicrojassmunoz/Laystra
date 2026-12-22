@@ -13,7 +13,7 @@ const useStyles = makeStyles(() => ({
     gap: space.md,
   },
   pressed: { opacity: 0.6 },
-  text: { flex: 1, gap: 1 },
+  text: { flex: 1, minWidth: 96, gap: 1 },
   value: { flexShrink: 1, textAlign: "right" },
 }));
 

@@ -52,7 +52,14 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: space.sm,
   },
   barPaused: { backgroundColor: colors.warningSoft },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
+  topRow: {
+    flexDirection: "row",
+    // En pantallas estrechas o con letra grande, los botones bajan de línea.
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md,
+  },
   clocks: { flexDirection: "row", gap: space.xl },
   buttons: { flexDirection: "row", alignItems: "center", gap: space.sm },
   restRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
