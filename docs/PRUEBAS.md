@@ -23,6 +23,13 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 - [ ] En Historial, cambiar una serie a PC pone tu peso corporal
 - [ ] Dejar series sin guardar, cerrar la app y abrirla al día siguiente: pregunta y guarda con la fecha de ayer
 
+## Descanso (2026-12-22, versión 1.1.0)
+- [x] La cuenta atrás sale en la pantalla bloqueada
+- [x] El diseño nuevo llega por actualización, sin build
+- [ ] Los botones 1:00–3:00 cuentan desde la última serie, también con el descanso terminado
+- [ ] Al apuntar una serie sale "Descanso m:ss" encima y se puede corregir
+- [ ] El descanso anotado sigue en Historial al editar y guardar
+
 ## Hábitos, eventos y pasos
 - [ ] Un hábito sin marcar recuerda a su hora; marcado antes, no
 - [ ] Los pasos de hoy salen en Home y no se duplican al reabrir

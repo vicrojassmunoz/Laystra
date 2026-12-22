@@ -11,9 +11,9 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` 8b69571 (2026-12-22: Live Activity de la sesión y arreglo de `restore_db.ps1`), publicado con EAS Update. El backend no cambió desde a547349 |
+| Último estado | `main` 245bfb0 (2026-12-22: Live Activity, duración y registro del descanso), backend desplegado y publicado con EAS Update |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
-| App instalada | Build EAS `preview` `3dcb2311` (1.1.0, 2026-12-22) + EAS Update (último: 2026-12-22, grupo `32fd9337`). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
+| App instalada | Build EAS `preview` `3dcb2311` (1.1.0, 2026-12-22) + EAS Update (último: 2026-12-22, descanso anotado). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
 | Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-22; el script rota a los 14 días) |
 
@@ -33,7 +33,7 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 
 1. Live Activity durante toda la sesión, con diseño: publicada y comprobada en el iPhone (el diseño llega por EAS Update, sin build). Añadida después la duración total del descanso en la cabecera.
 2. Ajustar el descanso en curso: botones 1:00/1:30/2:00/3:00 contando desde la última serie, aunque ya haya terminado. Duración por defecto global (Perfil). **Publicado, sin probar en el iPhone.**
-3. Guardar el descanso real de cada serie, editable en Sesión e Historial: columna nueva opcional `workout_sets.rest_seconds` (cambio de esquema: copia antes). Se mide de apuntar una serie a apuntar la siguiente, sin pausas. **Hecho en `dev`, sin desplegar:** orden obligatorio copia → backend → EAS Update (con el backend viejo el dato se descarta). Migración ensayada sobre una copia de producción.
+3. Guardar el descanso real de cada serie, editable en Sesión e Historial: columna nueva opcional `workout_sets.rest_seconds` (cambio de esquema: copia antes). Se mide de apuntar una serie a apuntar la siguiente, sin pausas. **Desplegado y publicado el 2026-12-22, sin probar en el iPhone.** Copia previa: `laystra-2026-12-22-previa.db`.
 
 ## Hallazgos de la revisión sin arreglar
 
