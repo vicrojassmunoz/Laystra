@@ -17,6 +17,7 @@ import {
 
 import { TodayExercise, todayIsoDate } from "../api/today";
 import { SetDraft } from "../components/SupersetBlock";
+import { hideRestActivity, showRestActivity } from "../liveActivity";
 import { haptic } from "../motion/motion";
 import { getRestSeconds, loadRestSeconds } from "../utils/restTimer";
 import { isStaleDraft } from "../utils/sessionDay";
@@ -490,6 +491,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }, wait);
     return () => clearTimeout(id);
   }, [restEndAt, pausedAt]);
+
+  // Cuenta atrás en la pantalla bloqueada: sigue a restEndAt. En pausa se quita.
+  // Hasta restaurar el borrador no se toca la que pudiera seguir en pantalla.
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+    if (restEndAt === null || pausedAt !== null) {
+      hideRestActivity();
+    } else {
+      showRestActivity(restEndAt);
+    }
+  }, [hydrated, restEndAt, pausedAt]);
 
   const touch = useCallback(() => {
     if (!activeRef.current || pausedRef.current) {
