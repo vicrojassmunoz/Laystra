@@ -68,7 +68,11 @@ export default function SetRow({
   const styles = useStyles();
   const { colors } = useTheme();
   const text = warmup ? `calentamiento, ${label}` : label;
-  const octagon = <OctagonMark label={warmup ? "cal." : mark} filled={reps.trim() !== ""} />;
+  const done = reps.trim() !== "";
+  // En una super-serie el calentamiento conserva la letra de su ejercicio.
+  const octagon = (
+    <OctagonMark label={warmup ? [mark, "cal."].filter(Boolean).join("\n") : mark} filled={done} />
+  );
 
   return (
     <View style={styles.wrap}>
@@ -88,7 +92,9 @@ export default function SetRow({
             {octagon}
           </Pressable>
         ) : (
-          octagon
+          <View accessible accessibilityLabel={done ? `${text}, hecha` : text}>
+            {octagon}
+          </View>
         )}
         {unit === "bw" ? (
           <LockedBodyweightLabel bodyWeightKg={bodyWeightKg} />

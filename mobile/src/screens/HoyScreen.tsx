@@ -21,7 +21,7 @@ import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
 import { INACTIVITY_LABEL, useSession } from "../session/SessionContext";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space, useTheme, TOUCH } from "../theme/theme";
 import { Exercise } from "../types/exercise";
 import { Routine } from "../types/routine";
 import { WaterDay } from "../types/water";
@@ -62,7 +62,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderTopColor: colors.separator,
     gap: 2,
   },
-  toggle: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 36 },
+  toggle: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: TOUCH },
   waterTop: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
 }));
 
@@ -151,8 +151,8 @@ export default function HoyScreen() {
       return;
     }
     haptic.light();
-    prepareSession();
-    navigation.navigate("Sesion", { quick: true });
+    prepareSession({ routineId: null });
+    navigation.navigate("Sesion");
   }
 
   if (state.status === "loading") {

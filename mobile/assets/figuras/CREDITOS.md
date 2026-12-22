@@ -8,3 +8,5 @@ Recortadas y limpiadas a partir de fotografías de cerámica ática. Se han sepa
   - <https://commons.wikimedia.org/wiki/File:Kastor_Niobid_krater_Louvre_G341.jpg>
 
 La Λ es propia. Las fuentes llevan su licencia en `assets/fonts/`.
+
+Los PNG `octogono*.png` son propios.

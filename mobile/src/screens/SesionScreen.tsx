@@ -1,4 +1,4 @@
-import { RouteProp, useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -35,18 +35,17 @@ import { findNextSet } from "../liveActivity/content";
 import { haptic } from "../motion/motion";
 import { SCRIM, makeStyles, sheetSurface, space, useTheme } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
-import { RootStackParamList } from "../types/navigation";
 import { Routine, RoutineExerciseCreate } from "../types/routine";
 import { WorkoutSetCreate } from "../types/workout";
 import { applySetPatch } from "../utils/autofill";
 import { keepsStartDay, sessionEnd } from "../utils/sessionDay";
 import { secondaryHint } from "../utils/exercisePicker";
 import { parseDecimalInput } from "../utils/number";
-import { BestMark, NO_PR, PrFlags, computePrFlags } from "../utils/pr";
+import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags } from "../utils/pr";
 import { restBefore } from "../utils/rest";
 import { tipFor } from "../utils/sessionTips";
 import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../utils/superset";
-import { convertWeight, toKg } from "../utils/weightUnit";
+import { convertWeight } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
 import { useOnNewDay } from "../utils/useOnNewDay";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
@@ -237,9 +236,6 @@ export default function SesionScreen() {
   const hasDataRef = useRef(false);
 
   const navigation = useNavigation();
-  const route = useRoute<RouteProp<RootStackParamList, "Sesion">>();
-  const quickParam = route.params?.quick === true;
-  const routineParam = route.params?.routineId;
   const styles = useStyles();
   const { colors } = useTheme();
   // Sesión + borrador viven en el provider (SessionContext): al salir de esta
@@ -247,6 +243,8 @@ export default function SesionScreen() {
   // siguen ahí hasta "Terminar sesión".
   const {
     hydrated,
+    choice,
+    clearChoice,
     startedAt: sessionStartedAt,
     startSession,
     lastSetAt,
@@ -358,9 +356,6 @@ export default function SesionScreen() {
   // objetivo). Mientras esta clave no cambie, el formulario no se reconstruye en
   // cada focus -- si no, volver de "Historial" a "Hoy" borraría lo ya escrito (o,
   // peor, invitaría a re-guardar un entreno ya guardado como si fuera nuevo).
-  // Invalida /progress en vuelo: un PUT de unidad no debe dejar que un load()
-  // anterior pise bestWeights ya convertidos.
-  const progressEpochRef = useRef(0);
   // Contador compartido para los ids de fila de serie (ver comentario en
   // buildDraft). Empieza en 1 y nunca se resetea entre reconstrucciones del
   // draft -- no hace falta, solo importa que cada id sea único dentro de la
@@ -543,57 +538,6 @@ export default function SesionScreen() {
           latestBodyWeight: bodyMetrics[0]?.weight ?? null,
           bestWeights: new Map(),
         });
-
-        // Precarga el mejor peso histórico de cada ejercicio del día (para el
-        // badge de PR al loguear una serie) llamando a /progress una vez por
-        // ejercicio, en paralelo y SIN bloquear el setState de arriba. Si
-        // alguna llamada falla, no tira abajo la pantalla -- ese ejercicio
-        // simplemente se queda sin badge de PR.
-        const progressEpoch = ++progressEpochRef.current;
-        const ids = data.exercises.map((exercise) => exercise.exercise_id);
-        (ids.length > 0 ? fetchProgressMany(ids).catch(() => []) : Promise.resolve([])).then((progresses) => {
-          if (progressEpoch !== progressEpochRef.current) {
-            return;
-          }
-          const bestWeights = new Map<number, BestMark>();
-          for (const progress of progresses) {
-            if (progress.points.length === 0) {
-              continue;
-            }
-            const best = progress.points.reduce((winner, point) =>
-              toKg(point.best_weight, point.unit ?? "kg") >
-              toKg(winner.best_weight, winner.unit ?? "kg")
-                ? point
-                : winner
-            );
-            // Mejor serie por volumen (peso×reps, kg). null si el backend no
-            // manda el campo (versión vieja) -- entonces no hay PR de volumen.
-            const volumes = progress.points
-              .map((point) => point.best_set_volume_kg)
-              .filter((v): v is number => typeof v === "number");
-            bestWeights.set(progress.exercise_id, {
-              weight: best.best_weight,
-              unit: best.unit ?? "kg",
-              volumeKg: volumes.length > 0 ? Math.max(...volumes) : null,
-            });
-          }
-
-          // Segundo setState, solo para bestWeights, aplicado sobre el estado
-          // "ready" ya construido (updater function, no un objeto nuevo desde
-          // cero) -- si para cuando /progress termina el estado ya avanzó a
-          // otro día/rutina (p.ej. un refocus disparó otro load() de por
-          // medio), no pisa esos datos más nuevos con un bestWeights que ya
-          // no les corresponde. No toca `data`/`routines`/`exercises`, así
-          // que la firma que usa el useEffect de más abajo para decidir si
-          // reconstruir el formulario no cambia y el draft no se resetea.
-          setState((prev) =>
-            prev.status === "ready" &&
-            prev.data.date === data.date &&
-            prev.data.routine_id === data.routine_id
-              ? { ...prev, bestWeights }
-              : prev
-          );
-        });
       })
       .catch((error: Error) => {
         // Si ya había datos visibles, los dejamos y simplemente no se refrescan
@@ -643,17 +587,12 @@ export default function SesionScreen() {
       ),
     ].join("|");
 
-    // Un único camino decide qué formulario toca: sesión rápida (Hoy navega con
-    // { quick: true }) o rutina de hoy. El param se limpia para que no se repita.
-    const quick = quickParam;
-    if (quick) {
-      navigation.setParams({ quick: undefined });
-    }
-    // Rutina elegida en Home. Igual que quick: se consume una vez.
-    const chosen =
-      routineParam === undefined ? undefined : state.routines.find((r) => r.id === routineParam);
-    if (routineParam !== undefined) {
-      navigation.setParams({ routineId: undefined });
+    // Un único camino decide qué formulario toca: el elegido al abrir la sesión
+    // (libre o una rutina) o el de hoy. La elección se consume una vez.
+    const quick = choice !== null && choice.routineId === null;
+    const chosen = state.routines.find((r) => r.id === choice?.routineId);
+    if (choice !== null) {
+      clearChoice();
     }
     const hasWork = formRows.some((r) =>
       r.sets.some((s) => s.reps.trim() !== "" || s.weight.trim() !== "")
@@ -727,7 +666,32 @@ export default function SesionScreen() {
     setSavedSummaries([]);
     resetSession();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, hydrated, quickParam, routineParam]);
+  }, [state, hydrated, choice]);
+
+  // Mejores marcas de los ejercicios del formulario (no solo los de hoy), para
+  // señalar récords. No bloquea la pantalla: si falla, no hay etiqueta de récord.
+  const today = state.status === "ready" ? state.data : null;
+  const markIds = [...new Set(formRows.map((row) => row.exercise.exercise_id))]
+    .sort((a, b) => a - b)
+    .join(",");
+  useEffect(() => {
+    if (today === null || markIds === "") {
+      return;
+    }
+    // Descarta la respuesta si entretanto cambian los datos o los ejercicios.
+    let stale = false;
+    fetchProgressMany(markIds.split(",").map(Number))
+      .then((progresses) => {
+        if (!stale) {
+          const bestWeights = bestMarks(progresses);
+          setState((prev) => (prev.status === "ready" ? { ...prev, bestWeights } : prev));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [today, markIds]);
 
   function updateSet(exerciseIndex: number, setIndex: number, patch: Partial<SetDraft>) {
     // Asistencia en sesión: cualquier edición cuenta como actividad (reprograma
@@ -1332,7 +1296,7 @@ export default function SesionScreen() {
       )?.muscle_group_primary;
       nextExerciseTip = tipFor(muscle, pending.row.exercise.exercise_id);
     } else if (formRows.some((r) => r.sets.length > 0)) {
-      nextExerciseLabel = "Todo rellenado ✅ — guarda el entreno";
+      nextExerciseLabel = "Todo rellenado. Guarda el entreno.";
     }
   }
 

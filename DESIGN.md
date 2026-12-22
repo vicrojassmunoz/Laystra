@@ -36,7 +36,7 @@ Pigmentos de las escenas, iguales en claro y oscuro (`pigment`):
 ## Tipografía
 Dos familias gratuitas (OFL) en `mobile/assets/fonts/`. Siempre a través de `Txt`.
 
-- **Piazzolla Black**: `largeTitle` 34/41, `title1` 28/34, `title2` 22/28, `title3` 20/25. Títulos, cifras grandes y botones grandes.
+- **Piazzolla Black**: `largeTitle` 34/44, `title1` 28/37, `title2` 22/29, `title3` 20/26. Títulos, cifras grandes y botones grandes.
 - **Sofia Sans**: el resto. Medium (500) normal; Bold (700) para datos, enlaces y nombres.
 - Mayúscula solo inicial. Sin versalitas ni interletrado.
 - Cada peso es una familia distinta: en React Native `fontWeight` no cambia de archivo en una fuente propia. `Txt` ya lo resuelve.

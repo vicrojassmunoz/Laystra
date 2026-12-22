@@ -61,15 +61,15 @@ export const fonts = {
   bodyBold: "SofiaSans-Bold",
 } as const;
 
-// Estilos de texto de iOS (tamaño/interlineado/peso de las HIG). Sin fontFamily:
-// RN usa San Francisco en iOS y sigue Dynamic Type automáticamente.
+// Tamaños de texto de iOS. La fuente la pone Txt según el tamaño y el peso. Los
+// títulos llevan más interlineado: Piazzolla es alta y iOS recorta lo que sobresale.
 export type TypeStyle = Pick<TextStyle, "fontSize" | "lineHeight" | "fontWeight" | "letterSpacing">;
 
 export const type = {
-  largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: "700", letterSpacing: 0.3 },
-  title1: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: 0.3 },
-  title2: { fontSize: 22, lineHeight: 28, fontWeight: "700", letterSpacing: 0.3 },
-  title3: { fontSize: 20, lineHeight: 25, fontWeight: "600", letterSpacing: 0.3 },
+  largeTitle: { fontSize: 34, lineHeight: 44, fontWeight: "700", letterSpacing: 0.3 },
+  title1: { fontSize: 28, lineHeight: 37, fontWeight: "700", letterSpacing: 0.3 },
+  title2: { fontSize: 22, lineHeight: 29, fontWeight: "700", letterSpacing: 0.3 },
+  title3: { fontSize: 20, lineHeight: 26, fontWeight: "600", letterSpacing: 0.3 },
   headline: { fontSize: 17, lineHeight: 22, fontWeight: "600", letterSpacing: -0.4 },
   body: { fontSize: 17, lineHeight: 22, fontWeight: "400", letterSpacing: -0.4 },
   callout: { fontSize: 16, lineHeight: 21, fontWeight: "400", letterSpacing: -0.3 },

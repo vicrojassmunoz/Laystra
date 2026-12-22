@@ -37,7 +37,9 @@ export default function OctagonMark({
           variant={label.length > 2 ? "caption" : "callout"}
           weight="700"
           numeric
-          style={{ color: filled ? colors.onTint : colors.label }}
+          // La casilla no crece con la letra del sistema.
+          maxFontSizeMultiplier={1.15}
+          style={{ textAlign: "center", color: filled ? colors.onTint : colors.label }}
         >
           {label}
         </Txt>

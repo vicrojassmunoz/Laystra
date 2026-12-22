@@ -58,9 +58,10 @@ const useStyles = makeStyles(({ colors }) => ({
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: space.md,
+    columnGap: space.xs,
+    rowGap: space.md,
   },
-  clocks: { flexDirection: "row", gap: space.xl },
+  clocks: { flexDirection: "row", gap: space.md },
   buttons: { flexDirection: "row", alignItems: "center", gap: space.sm },
   restRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   restAdjust: { flexDirection: "row", gap: space.sm },
@@ -115,7 +116,7 @@ export default function SessionBar({
             <Txt variant="caption" tone="secondary" weight="600">
               Sesión
             </Txt>
-            <Txt variant="title2" numeric tone={paused ? "warning" : "label"}>
+            <Txt variant="title3" numeric tone={paused ? "warning" : "label"}>
               {startedAt === null ? "--:--" : formatClock((clockNow - startedAt) / 1000)}
             </Txt>
           </View>
@@ -124,7 +125,7 @@ export default function SessionBar({
               Descanso
             </Txt>
             <Txt
-              variant="title2"
+              variant="title3"
               numeric
               tone={paused ? "warning" : restDone ? "success" : "label"}
               accessibilityLabel={

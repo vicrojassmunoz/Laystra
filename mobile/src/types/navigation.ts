@@ -3,9 +3,8 @@
 export type RootStackParamList = {
   Home: undefined;
   Hoy: undefined;
-  // quick: abrir directamente el selector de ejercicios (Sesión rápida, sin rutina).
-  // routineId: abrir con esa rutina, aunque hoy toque otra (o ninguna).
-  Sesion: { quick?: boolean; routineId?: number } | undefined;
+  // Qué entreno abrir va en SessionContext (prepareSession), no en params.
+  Sesion: undefined;
   Rutinas: undefined;
   Semana: undefined;
   Historial: undefined;

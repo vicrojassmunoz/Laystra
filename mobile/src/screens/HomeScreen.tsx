@@ -20,7 +20,7 @@ import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
 import { orNull } from "../offline/net";
 import { useOfflineStatus } from "../offline/status";
-import { useSession } from "../session/SessionContext";
+import { SessionChoice, useSession } from "../session/SessionContext";
 import { TOUCH, makeStyles, space } from "../theme/theme";
 import { Goal } from "../types/goal";
 import { HabitProgress } from "../types/habit";
@@ -173,7 +173,7 @@ function WeekStrip({ days, onPress }: { days: WeekDay[]; onPress: () => void }) 
             </View>
           )}
           <View style={d.isToday ? styles.today : styles.notToday}>
-            <Txt variant="subhead" weight="700">
+            <Txt variant="subhead" weight="700" maxFontSizeMultiplier={1.3}>
               {DAY_LABELS[d.day]}
             </Txt>
           </View>
@@ -187,7 +187,7 @@ export default function HomeScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const styles = useStyles();
-  const { active, hydrated, startedAt, pausedAt, prepareSession, formTarget } = useSession();
+  const { active, hydrated, startedAt, pausedAt, prepareSession, choice, formTarget } = useSession();
   const [state, setState] = useState<State>({ status: "loading" });
   // "Hacer otro entreno": enseña las opciones aunque hoy ya haya algo.
   const [choosing, setChoosing] = useState(false);
@@ -243,11 +243,48 @@ export default function HomeScreen() {
   );
   useOnNewDay(load);
 
-  if (state.status === "loading") {
-    return <ScreenLoading />;
+  // Abre Sesión con el entreno elegido, o vuelve a la que ya está abierta.
+  function start(next?: SessionChoice) {
+    // Antes de hidratar aún no se sabe si hay un borrador guardado que restaurar.
+    if (!hydrated) {
+      return;
+    }
+    if (!active) {
+      haptic.light();
+      prepareSession(next);
+    }
+    navigation.navigate("Sesion");
   }
-  if (state.status === "error") {
-    return <ScreenError message={state.message} onRetry={load} />;
+
+  const cta = (title: string, onPress: () => void) => (
+    <PressableScale
+      onPress={onPress}
+      disabled={!hydrated}
+      accessibilityRole="button"
+      scaleTo={0.99}
+      boxStyle={styles.cta}
+    >
+      <Txt variant="title3" tone="onTint">
+        {title}
+      </Txt>
+    </PressableScale>
+  );
+  if (state.status !== "ready") {
+    return (
+      <View style={styles.root}>
+        {state.status === "loading" ? (
+          <ScreenLoading />
+        ) : (
+          <ScreenError message={state.message} onRetry={load} />
+        )}
+        {/* Sin datos también se puede volver a un entreno a medias. */}
+        {active ? (
+          <View style={{ paddingBottom: insets.bottom }}>
+            {cta("Volver a la sesión", () => start())}
+          </View>
+        ) : null}
+      </View>
+    );
   }
 
   const { schedule, water, routines, habits, goals } = state;
@@ -269,32 +306,6 @@ export default function HomeScreen() {
   const stepsGoal = stepsGoalFrom(habits);
   const event = goals ? nextEvent(goals, todayIso) : null;
 
-  // Abre Sesión: con params, el entreno elegido; sin ellos, el de hoy.
-  function start(params?: { quick?: boolean; routineId?: number }) {
-    // Antes de hidratar aún no se sabe si hay un borrador guardado que restaurar.
-    if (!hydrated) {
-      return;
-    }
-    if (!active) {
-      haptic.light();
-      prepareSession();
-    }
-    navigation.navigate("Sesion", active ? undefined : params);
-  }
-
-  const cta = (title: string, onPress: () => void) => (
-    <PressableScale
-      onPress={onPress}
-      disabled={!hydrated}
-      accessibilityRole="button"
-      scaleTo={0.99}
-      boxStyle={styles.cta}
-    >
-      <Txt variant="title3" tone="onTint">
-        {title}
-      </Txt>
-    </PressableScale>
-  );
   const link = (title: string, onPress: () => void) => (
     <Pressable
       onPress={onPress}
@@ -315,11 +326,12 @@ export default function HomeScreen() {
 
   let hero: ReactNode;
   if (active) {
-    const routine = routineById(formTarget?.routineId);
+    // Recién elegida, puede que Sesión aún no la haya cargado.
+    const routine = routineById(choice ? choice.routineId : formTarget?.routineId);
     hero = (
       <>
         {head(
-          routine?.name ?? formTarget?.routineName ?? "Entreno libre",
+          routine?.name ?? (choice ? null : formTarget?.routineName) ?? "Entreno libre",
           startedAt === null ? (
             "Sesión preparada"
           ) : (
@@ -368,7 +380,7 @@ export default function HomeScreen() {
           {[...routines, null].map((routine) => (
             <PressableScale
               key={routine?.id ?? "libre"}
-              onPress={() => start(routine ? { routineId: routine.id } : { quick: true })}
+              onPress={() => start({ routineId: routine?.id ?? null })}
               disabled={!hydrated}
               accessibilityRole="button"
               accessibilityLabel={routine ? `Empezar ${routine.name}` : "Empezar entreno libre"}
