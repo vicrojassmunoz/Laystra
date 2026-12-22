@@ -33,6 +33,7 @@ function SessionLayout(props: ActivityContent, environment: LiveActivityEnvironm
   const over = props.restOver || (props.phase === "rest" && stale);
   const label = props.phase === "paused" ? "En pausa" : resting ? "Descanso" : over ? "Descanso terminado" : "A por ello";
   const color = over ? success : accent;
+  const heading = resting ? `${label} · de ${props.restTotal}` : label;
 
   const rest = { lower: new Date(props.restStartAt), upper: new Date(props.restEndAt) };
   const session = { lower: new Date(props.sessionStartAt), upper: new Date(props.sessionStartAt + 12 * 3600 * 1000) };
@@ -66,7 +67,7 @@ function SessionLayout(props: ActivityContent, environment: LiveActivityEnvironm
     banner: (
       <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 16 })]}>
         <HStack>
-          <Text modifiers={[font({ size: 13, weight: "bold" }), foregroundStyle(color)]}>{label.toUpperCase()}</Text>
+          <Text modifiers={[font({ size: 13, weight: "bold" }), foregroundStyle(color)]}>{heading.toUpperCase()}</Text>
           <Spacer />
           {props.phase === "paused" ? null : sessionTimer(13, 70)}
         </HStack>
@@ -93,7 +94,7 @@ function SessionLayout(props: ActivityContent, environment: LiveActivityEnvironm
     minimal: resting ? restTimer(12, 36) : <Text modifiers={[foregroundStyle(islandAccent)]}>{over ? "¡Ya!" : "●"}</Text>,
     expandedLeading: (
       <Text modifiers={[font({ size: 13, weight: "bold" }), foregroundStyle(islandAccent), padding({ leading: 8 })]}>
-        {label}
+        {heading}
       </Text>
     ),
     expandedTrailing: sessionTimer(13, 70),
