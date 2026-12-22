@@ -31,6 +31,9 @@ mobile/android/
 *.jks
 *.keystore
 
+# Archivo local de capturas (enseñan datos personales; el repo es público)
+/capturas/
+
 # --- Editor / OS ---
 .vscode/
 .idea/

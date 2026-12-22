@@ -17,6 +17,7 @@ El navegador se lanza con el ejecutable de **Helium** (`C:\Users\victo\AppData\L
 
 | Script | Uso |
 |---|---|
+| `capturas.mjs` | `node capturas.mjs <home\|todas> [nombre]` — archivo con fecha en `capturas/AAAA-MM-DD-<nombre>/{claro,oscuro}/` (1170×2532, fuera de git). Úsalo al terminar de rediseñar cada pantalla |
 | `shoot-all.mjs` | `node shoot-all.mjs <carpeta> <light\|dark>` — recorre Home, Hoy, Sesión, Agua, Historial, Rutinas, Progreso, Perfil, Objetivos, Análisis y Semana y guarda PNG (390×844 @2x) |
 | `shoot-screen.mjs` | `node shoot-screen.mjs <carpeta> <light\|dark> <historial\|rutinas\|progreso\|analisis\|semana\|objetivos\|picker>` — flujos concretos (tarjeta abierta, edición, hoja…) |
 | `check-motion.mjs` | Comprueba en el DOM la escala al pulsar (0.97), la transición de las barras y que no haya errores de consola |
