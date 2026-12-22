@@ -11,9 +11,9 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` 57fc83f (2026-12-22: Live Activity de la sesión y arreglo de `restore_db.ps1`), publicado con EAS Update. El backend no cambió desde a547349 |
+| Último estado | `main` 8b69571 (2026-12-22: Live Activity de la sesión y arreglo de `restore_db.ps1`), publicado con EAS Update. El backend no cambió desde a547349 |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
-| App instalada | Build EAS `preview` `3dcb2311` (1.1.0, 2026-12-22) + EAS Update (último: 2026-12-22, grupo `1a9058db`). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
+| App instalada | Build EAS `preview` `3dcb2311` (1.1.0, 2026-12-22) + EAS Update (último: 2026-12-22, grupo `32fd9337`). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
 | Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-22; el script rota a los 14 días) |
 
