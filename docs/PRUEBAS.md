@@ -18,10 +18,17 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 
 ## Cambios del 2026-12-22 (publicados; cerrar y abrir la app para recibirlos)
 - [ ] Los selectores de ejercicio (Sesión, Rutinas, Historial) abren, buscan y se cierran bien con el teclado
-- [ ] "Quitar entreno de hoy" con series escritas pide confirmación
+- [ ] "Descartar entreno" con series escritas pide confirmación
 - [ ] Dejar la app en segundo plano de un día para otro: Sesión y Hábitos muestran el día nuevo
 - [ ] En Historial, cambiar una serie a PC pone tu peso corporal
 - [ ] Dejar series sin guardar, cerrar la app y abrirla al día siguiente: pregunta y guarda con la fecha de ayer
+
+## Sesión y cierre (2026-12-22, en `dev`)
+- [ ] Quitar un ejercicio con reps desde los tres puntos: el aviso sale sobre la hoja; cancelar vuelve a ella
+- [ ] "Completar" con un peso sin poner enseña el error bajo la barra
+- [ ] "Guardar y hacer otro" guarda y abre el selector; al completar después sale el cierre
+- [ ] Mientras guarda no se puede volver atrás (ni gesto ni flecha)
+- [ ] Guardar una rutina con Aquiles, Áyax, Hermes o Nike (el backend va antes que la app)
 
 ## Descanso (2026-12-22, versión 1.1.0)
 - [x] La cuenta atrás sale en la pantalla bloqueada

@@ -34,6 +34,8 @@ test("mismo peso en dos series: un solo récord, con la mejor", () => {
   expect(closingRecords([row(1, "kg", [[1, "60", "8"], [2, "60", "10"]])], best, null)).toEqual([
     { key: 2, exercise: "E1", kind: "peso y volumen", line: "60 kg × 10" },
   ]);
+  // Con el peso corporal manda ese, no lo que quedara escrito.
+  expect(closingRecords([row(2, "bw", [[1, "60", "7"], [2, "55", "8"]])], best, 71)).toHaveLength(1);
   // Con pesos distintos son dos marcas distintas.
   expect(closingRecords([row(1, "kg", [[1, "60", "2"], [2, "50", "10"]])], best, null).map((r) => r.kind)).toEqual(["peso", "volumen"]);
 });
@@ -68,6 +70,8 @@ test("compara con la vez anterior de la misma rutina, solo si es más", () => {
 test("textos: sin tiempo ni kilos inventados", () => {
   expect(closingDetail(closing)).toBe("25 series en 52 min");
   expect(closingDetail({ sets: 1, durationSeconds: 20 })).toBe("1 serie");
+  expect(closingDetail({ sets: 0, durationSeconds: 720 })).toBe("12 min");
+  expect(closingDetail({ sets: 0, durationSeconds: null })).toBe("Solo calentamiento");
   expect(headline({ ...closing, volumeKg: 13740 })).toBe("13.740 kg");
   expect(headline({ ...closing, volumeKg: 0 })).toBeNull();
 });

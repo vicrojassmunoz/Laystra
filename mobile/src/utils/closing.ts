@@ -44,7 +44,7 @@ export function closingRecords(
       row,
       set,
       flag: flags.get(set.id) ?? NO_PR,
-      weightKey: `${row.exercise.exercise_id}|${row.exercise.unit}|${parseDecimalInput(set.weight)}`,
+      weightKey: `${row.exercise.exercise_id}|${row.exercise.unit}|${row.exercise.unit === "bw" ? bodyWeightKg : parseDecimalInput(set.weight)}`,
     }))
   );
   const volumeAt = new Set(sets.filter((s) => s.flag.volume).map((s) => s.weightKey));
@@ -67,10 +67,13 @@ export function closingRecords(
   });
 }
 
-// "25 series en 52 min"
+// "25 series en 52 min". Con solo calentamientos no hay series que contar.
 export function closingDetail({ sets, durationSeconds }: Pick<Closing, "sets" | "durationSeconds">): string {
   const series = `${sets} ${sets === 1 ? "serie" : "series"}`;
   const time = durationSeconds !== null && durationSeconds >= 60 ? formatDuration(durationSeconds) : null;
+  if (sets === 0) {
+    return time ?? "Solo calentamiento";
+  }
   return time ? `${series} en ${time}` : series;
 }
 

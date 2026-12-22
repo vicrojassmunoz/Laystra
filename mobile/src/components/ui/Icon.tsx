@@ -28,7 +28,6 @@ const ICONS = {
   check: { sf: "checkmark.circle.fill", ion: "checkmark-circle" },
   plus: { sf: "plus", ion: "add" },
   minus: { sf: "minus", ion: "remove" },
-  info: { sf: "info.circle", ion: "information-circle-outline" },
   rest: { sf: "timer", ion: "timer-outline" },
   expand: { sf: "chevron.down", ion: "chevron-down" },
   collapse: { sf: "chevron.up", ion: "chevron-up" },

@@ -77,8 +77,7 @@ type State =
 // TextInput enfocado para otra serie distinta.
 function buildDraft(
   exercises: TodayExercise[],
-  nextId: () => number,
-  bwKg: number | null = null
+  nextId: () => number
 ): ExerciseDraft[] {
   const drafts = exercises.map((exercise) => ({
     exercise,
@@ -290,6 +289,13 @@ export default function SesionScreen() {
   const [saving, setSaving] = useState(false);
   // Además del estado: un segundo toque puede llegar antes de que React repinte.
   const savingRef = useRef(false);
+  // Cierre del último entreno guardado sin terminar la sesión.
+  const lastClosingRef = useRef<Closing | null>(null);
+
+  // Mientras se guarda no se puede salir: la respuesta abre el cierre o la hoja de rutina.
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !saving, headerBackVisible: !saving });
+  }, [navigation, saving]);
   // "Guardar como rutina" (tras un entreno libre guardado). `routinePrompt` es la
   // hoja con el nombre; `onClose` (solo al terminar la sesión) continúa el cierre
   // tanto si se guarda como si se declina.
@@ -379,6 +385,7 @@ export default function SesionScreen() {
   // rebotaba entre Hoy y una Sesión ya vacía. Así el stack queda Home → Hoy.
   function finishSession() {
     haptic.medium();
+    lastClosingRef.current = null;
     stopSession();
     navigation.reset({ index: 1, routes: [{ name: "Home" }, { name: "Hoy" }] });
   }
@@ -386,14 +393,20 @@ export default function SesionScreen() {
   // "Completar": guarda lo que llevas y termina la sesión. Si el entreno está a
   // medias (p. ej. solo hiciste la mitad del pecho) avisa y guarda SOLO las series
   // con reps; si no hay nada hecho, ofrece terminar sin guardar.
-  function handleComplete() {
+  // another: en vez de terminar, abre el selector para encadenar otro entreno.
+  function handleComplete(another = false) {
     if (state.status !== "ready" || savingRef.current) {
       return;
     }
 
     // Ya guardado (o descartado): solo queda cerrar la sesión.
     if (submitted || skipped || !formTarget) {
-      finishSession();
+      const closing = lastClosingRef.current;
+      if (submitted && closing) {
+        showClosing(closing);
+      } else {
+        finishSession();
+      }
       return;
     }
 
@@ -418,19 +431,25 @@ export default function SesionScreen() {
     if (filled < total) {
       showAlert(
         "Entreno incompleto",
-        `Has hecho ${filled} de ${total} series (${exercisesTouched} de ${exercisesTotal} ejercicios). Se guardará solo lo que llevas y la sesión terminará.`,
+        `Has hecho ${filled} de ${total} series (${exercisesTouched} de ${exercisesTotal} ejercicios). Se guardará solo lo que llevas${another ? "" : " y la sesión terminará"}.`,
         [
           { text: "Seguir entrenando", style: "cancel" },
           {
-            text: "Guardar y terminar",
-            onPress: () => handleSave({ partial: true, finishAfter: true }),
+            text: another ? "Guardar" : "Guardar y terminar",
+            onPress: () => handleSave({ partial: true, finishAfter: !another }),
           },
         ]
       );
       return;
     }
 
-    handleSave({ finishAfter: true });
+    handleSave({ finishAfter: !another });
+  }
+
+  function showClosing(closing: Closing) {
+    lastClosingRef.current = null;
+    stopSession();
+    navigation.reset({ index: 1, routes: [{ name: "Home" }, { name: "Cierre", params: closing }] });
   }
 
   function handleStopSession() {
@@ -661,7 +680,7 @@ export default function SesionScreen() {
       routineName: state.data.routine_name,
       exercises: state.data.exercises,
     });
-    setFormRows(buildDraft(state.data.exercises, nextSetId, state.latestBodyWeight));
+    setFormRows(buildDraft(state.data.exercises, nextSetId));
     setFormError(null);
     setSubmitted(false);
     setSkipped(false);
@@ -677,8 +696,12 @@ export default function SesionScreen() {
     .sort((a, b) => a - b)
     .join(",");
   useEffect(() => {
-    if (today === null || markIds === "") {
+    if (today === null || markIds === "" || submitted) {
       return;
+    }
+    // Con un entreno ya guardado en esta sesión, las marcas de antes no valen.
+    if (savedSummaries.length > 0) {
+      setState((prev) => (prev.status === "ready" ? { ...prev, bestWeights: new Map() } : prev));
     }
     // Descarta la respuesta si entretanto cambian los datos o los ejercicios.
     let stale = false;
@@ -693,7 +716,8 @@ export default function SesionScreen() {
     return () => {
       stale = true;
     };
-  }, [today, markIds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today, markIds, submitted]);
 
   function updateSet(exerciseIndex: number, setIndex: number, patch: Partial<SetDraft>) {
     // Asistencia en sesión: cualquier edición cuenta como actividad (reprograma
@@ -702,6 +726,7 @@ export default function SesionScreen() {
     if (!submitted) {
       touch();
     }
+    setFormError(null);
     const prevReps = formRows[exerciseIndex]?.sets[setIndex]?.reps ?? "";
     if (patch.reps !== undefined && prevReps.trim() === "" && patch.reps.trim() !== "") {
       // Primera serie completada de una sesión "preparada": aquí arranca el
@@ -830,7 +855,7 @@ export default function SesionScreen() {
     const exercises = routineToExercises(routine, exerciseById);
 
     setFormTarget({ routineId: routine.id, routineName: routine.name, exercises });
-    setFormRows(buildDraft(exercises, nextSetId, state.latestBodyWeight));
+    setFormRows(buildDraft(exercises, nextSetId));
     setFormError(null);
     setSubmitted(false);
     setSkipped(false);
@@ -859,7 +884,7 @@ export default function SesionScreen() {
     };
     touch();
     // formRows es la fuente de verdad del formulario: formTarget.exercises no se toca.
-    setFormRows((prev) => [...prev, ...buildDraft([item], nextSetId, state.latestBodyWeight)]);
+    setFormRows((prev) => [...prev, ...buildDraft([item], nextSetId)]);
     setPickerStep(null);
   }
 
@@ -998,7 +1023,7 @@ export default function SesionScreen() {
     const exercises = freeExercisesToDraftExercises(selected, groupByExerciseId);
 
     setFormTarget({ routineId: null, routineName: null, exercises });
-    setFormRows(buildDraft(exercises, nextSetId, state.latestBodyWeight));
+    setFormRows(buildDraft(exercises, nextSetId));
     setFormError(null);
     setSubmitted(false);
     setSkipped(false);
@@ -1236,25 +1261,23 @@ export default function SesionScreen() {
         setExpandedAfterSave(new Set());
         lastSubmittedSnapshotRef.current = { formTarget, formRows, notes: trimmedNotes };
 
+        const { sets: setCount, volumeKg } = workoutStats(workout);
+        const closing: Closing = {
+          workoutId: workout.id,
+          routineId: formTarget.routineId,
+          title: formTarget.routineName ?? "Entreno libre",
+          figure: workoutFigure(formTarget.routineId, state.routines),
+          date: workout.date,
+          sets: setCount,
+          volumeKg,
+          durationSeconds,
+          pending: workout.pending ?? false,
+          records: closingRecords(rows, state.bestWeights, state.latestBodyWeight),
+        };
+
         if (opts.finishAfter) {
-          const { sets: setCount, volumeKg } = workoutStats(workout);
-          const closing: Closing = {
-            workoutId: workout.id,
-            routineId: formTarget.routineId,
-            title: formTarget.routineName ?? "Entreno libre",
-            figure: workoutFigure(formTarget.routineId, state.routines),
-            date: workout.date,
-            sets: setCount,
-            volumeKg,
-            durationSeconds,
-            pending: workout.pending ?? false,
-            records: closingRecords(rows, state.bestWeights, state.latestBodyWeight),
-          };
           // El háptico de éxito ya sonó; cierra la sesión sin el "medio" de Terminar.
-          const close = () => {
-            stopSession();
-            navigation.reset({ index: 1, routes: [{ name: "Home" }, { name: "Cierre", params: closing }] });
-          };
+          const close = () => showClosing(closing);
           // Sin conexión no se puede crear la rutina: se cierra sin preguntar.
           if (wasFree && !workout.pending && routineExercises.length > 0) {
             // Entreno libre: antes de cerrar, ofrece guardarlo como rutina
@@ -1266,6 +1289,8 @@ export default function SesionScreen() {
         } else {
           // Guardar sin terminar: que no suene el aviso de descanso de la última serie.
           skipRest();
+          lastClosingRef.current = closing;
+          handleLogAnother();
         }
       })
       .catch((error: Error) => {
@@ -1338,10 +1363,18 @@ export default function SesionScreen() {
                 resumeSession();
               }
             }}
-            onComplete={handleComplete}
+            onComplete={() => handleComplete()}
             onStop={handleStopSession}
             nextLabel={!skipped && !submitted ? nextExerciseLabel : null}
           />
+          {/* Bajo la barra fija: "Completar" se pulsa desde cualquier punto de la lista. */}
+          {formError && (
+            <View style={styles.formError} accessibilityRole="alert">
+              <Txt variant="subhead" tone="danger">
+                {formError}
+              </Txt>
+            </View>
+          )}
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <OfflineBanner />
             <Txt variant="title1">{headerRoutineName(formTarget, state.data)}</Txt>
@@ -1555,11 +1588,6 @@ export default function SesionScreen() {
               </Card>
             )}
 
-            {formError && (
-              <Txt variant="subhead" tone="danger" style={{ textAlign: "center" }}>
-                {formError}
-              </Txt>
-            )}
 
             {!skipped && formRows.length > 0 && (
               <View style={styles.actions}>
@@ -1601,14 +1629,14 @@ export default function SesionScreen() {
                       variant="filled"
                       size="large"
                       fullWidth
-                      onPress={handleComplete}
+                      onPress={() => handleComplete()}
                       disabled={saving}
                     />
                     <Button
                       title="Guardar y hacer otro"
                       variant="tinted"
                       fullWidth
-                      onPress={() => handleSave()}
+                      onPress={() => handleComplete(true)}
                       disabled={saving}
                     />
                     {/* "Cancelar" (volver a lo último guardado) solo tiene
@@ -1822,6 +1850,12 @@ const useStyles = makeStyles(({ colors }) => ({
   container: {
     flex: 1,
     backgroundColor: colors.bg,
+  },
+  formError: {
+    paddingHorizontal: space.xxl,
+    paddingVertical: space.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.danger,
   },
   content: {
     paddingHorizontal: space.xxl,
