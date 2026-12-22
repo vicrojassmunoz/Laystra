@@ -32,6 +32,7 @@ import SessionBar from "../components/SessionBar";
 import SupersetBlock, { SetDraft } from "../components/SupersetBlock";
 import { WeightUnitChips } from "../components/WeightUnitChips";
 import { ExerciseDraft, FormTarget, useSession } from "../session/SessionContext";
+import { findNextSet } from "../liveActivity/content";
 import { haptic } from "../motion/motion";
 import { makeStyles, space, useTheme } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
@@ -1294,14 +1295,7 @@ export default function SesionScreen() {
   let nextExerciseLabel: string | null = null;
   let nextExerciseTip: string | null = null;
   if (state.status === "ready" && formRows.length > 0) {
-    let pending: { row: ExerciseDraft; setNumber: number } | null = null;
-    for (const row of formRows) {
-      const emptyIndex = row.sets.findIndex((s) => s.reps.trim() === "");
-      if (emptyIndex !== -1) {
-        pending = { row, setNumber: emptyIndex + 1 };
-        break;
-      }
-    }
+    const pending = findNextSet(formRows);
 
     if (pending) {
       const inSuperset = pending.row.exercise.superset_group != null;
