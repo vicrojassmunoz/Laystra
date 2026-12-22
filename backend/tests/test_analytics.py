@@ -362,3 +362,17 @@ def test_recent_prs_compare_against_older_history_but_only_list_last_30_days(
     _log(client, today - timedelta(days=1), exercise_id, (85, 5))  # no supera los 90
 
     assert client.get("/analytics/summary").json()["recent_prs"] == []
+
+
+def test_analytics_summary_uses_the_client_date(client: TestClient) -> None:
+    exercise_id = client.get("/exercises").json()[0]["id"]
+    client.post(
+        "/workouts",
+        json={"date": "2030-01-02", "sets": [{"exercise_id": exercise_id, "weight": 10, "reps": 5, "order": 0}]},
+    )
+
+    ahead = client.get("/analytics/summary", params={"date": "2030-01-02"}).json()
+    behind = client.get("/analytics/summary", params={"date": "2030-01-01"}).json()
+
+    assert ahead["week_tonnage"] == 50
+    assert behind["week_tonnage"] == 0

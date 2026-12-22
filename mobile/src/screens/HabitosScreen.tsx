@@ -24,6 +24,7 @@ import { haptic } from "../motion/motion";
 import { makeStyles, space, useTheme } from "../theme/theme";
 import { Habit, HabitKind, HabitProgress } from "../types/habit";
 import { showAlert } from "../utils/alert";
+import { useOnNewDay } from "../utils/useOnNewDay";
 import { ensureReminderPermission, syncHabitReminders } from "../utils/habitReminders";
 import { parseDecimalInput } from "../utils/number";
 import { STEPS_GOAL, formatSteps } from "../utils/steps";
@@ -113,6 +114,7 @@ export default function HabitosScreen() {
       load();
     }, [load])
   );
+  useOnNewDay(load);
 
   function resetForm() {
     setCreating(false);

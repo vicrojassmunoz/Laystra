@@ -6,6 +6,11 @@ export async function buildErrorMessage(response: Response): Promise<string> {
     const body = await response.json();
     if (body && typeof body.detail === "string") {
       detail = body.detail;
+    } else if (body && Array.isArray(body.detail)) {
+      // Los 422 de validación traen una lista: {loc: [..., campo], msg}.
+      detail = body.detail
+        .map((e: { loc?: unknown[]; msg?: string }) => `${e.loc?.at(-1) ?? ""}: ${e.msg ?? ""}`)
+        .join("; ");
     }
   } catch {
     // El cuerpo no era JSON o estaba vacío: seguimos con el mensaje genérico.

@@ -1,24 +1,24 @@
 import { useFocusEffect } from "@react-navigation/native";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { fetchBodyMetrics } from "../api/bodyMetrics";
 import { fetchExercises } from "../api/exercises";
 import { fetchRoutines } from "../api/routines";
 import { todayIsoDate } from "../api/today";
 import { formatDuration } from "../utils/duration";
 import { deleteWorkout, exportWorkoutsCsv, fetchWorkouts, updateWorkout } from "../api/workouts";
 import ExercisePickerList from "../components/ExercisePickerList";
-import SheetHeader from "../components/SheetHeader";
-import SupersetBlock, { SetDraft } from "../components/SupersetBlock";
+import PickerOption from "../components/ui/PickerOption";
+import Sheet, { SheetActions } from "../components/ui/Sheet";
+import SupersetBlock from "../components/SupersetBlock";
 import SetRow from "../components/SetRow";
 import Button from "../components/ui/Button";
 import FadeInView from "../components/ui/FadeInView";
@@ -28,13 +28,21 @@ import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import { WeightUnitChips } from "../components/WeightUnitChips";
+import { BodyMetric } from "../types/bodyMetric";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { Routine } from "../types/routine";
-import { Workout, WorkoutSet, WorkoutSetCreate } from "../types/workout";
+import { Workout, WorkoutSetCreate } from "../types/workout";
 import { parseDecimalInput } from "../utils/number";
 import { secondaryHint } from "../utils/exercisePicker";
 import { groupBySuperset, validSupersetGroups } from "../utils/superset";
-import { convertWeight } from "../utils/weightUnit";
+import {
+  EditExerciseGroup,
+  EditSetDraft,
+  bodyWeightOn,
+  buildEditGroups,
+  withUnit,
+} from "../utils/editGroups";
+import { useOfflineStatus } from "../offline/status";
 import { showAlert } from "../utils/alert";
 import { shareCsv } from "../utils/shareCsv";
 import {
@@ -44,67 +52,18 @@ import {
   summarizeByExercise,
   workoutStats,
 } from "../utils/workoutSummary";
-import { Text } from "../components/ui/compat";
 import { makeStyles, space, useTheme } from "../theme/theme";
 
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; workouts: Workout[]; exercises: Exercise[]; routines: Routine[] };
-
-// SetDraft (id + weight/reps como string) viene de SupersetBlock -- mismo
-// tipo que usa TodayScreen, así se reusa uno solo en vez de declararlo dos
-// veces con nombres distintos.
-type EditSetDraft = SetDraft;
-
-// supersetGroup: null = tramo suelto; si no, todas las series de este grupo
-// pertenecían al mismo bloque de super-serie en el workout original.
-type EditExerciseGroup = {
-  exerciseId: number;
-  supersetGroup: number | null;
-  unit: WeightUnit;
-  sets: EditSetDraft[];
-};
-
-// Variante de groupSetsByExercise para el modo edición: en vez de texto ya
-// formateado, devuelve filas editables (weight/reps como string, igual que
-// SetDraft en TodayScreen) agrupadas por ejercicio. Se puede añadir un
-// ejercicio que el workout no tenía (picker + create, ver addExerciseToEdit).
-// Sigue agrupando por tramos contiguos de mismo exercise_id (un workout con
-// una super-serie A-B-A genera dos grupos de A, no uno) -- lo nuevo es que
-// cada grupo también recuerda su superset_group, para poder re-agruparlos
-// visualmente en bloques de rondas intercaladas (ver groupBySuperset en el
-// render).
-function buildEditGroups(
-  sets: WorkoutSet[],
-  nextId: () => number,
-  exerciseById: Map<number, Exercise>
-): EditExerciseGroup[] {
-  const groups: EditExerciseGroup[] = [];
-
-  for (const set of sets) {
-    const draft: EditSetDraft = {
-      id: nextId(),
-      weight: String(set.weight),
-      reps: String(set.reps),
+  | {
+      status: "ready";
+      workouts: Workout[];
+      exercises: Exercise[];
+      routines: Routine[];
+      bodyMetrics: BodyMetric[];
     };
-    const unit = (set.unit ?? exerciseById.get(set.exercise_id)?.unit ?? "kg") as WeightUnit;
-
-    const last = groups[groups.length - 1];
-    if (last && last.exerciseId === set.exercise_id && last.supersetGroup === set.superset_group) {
-      last.sets.push(draft);
-    } else {
-      groups.push({
-        exerciseId: set.exercise_id,
-        supersetGroup: set.superset_group,
-        unit,
-        sets: [draft],
-      });
-    }
-  }
-
-  return groups;
-}
 
 export default function HistorialScreen() {
   const styles = useStyles();
@@ -155,10 +114,16 @@ export default function HistorialScreen() {
       setState({ status: "loading" });
     }
 
-    Promise.all([fetchWorkouts(), fetchExercises(), fetchRoutines()])
-      .then(([workouts, exercises, routines]) => {
+    Promise.all([
+      fetchWorkouts(),
+      fetchExercises(),
+      fetchRoutines(),
+      // Solo para rellenar el peso de las series PC: sin él, Historial carga igual.
+      fetchBodyMetrics().catch(() => []),
+    ])
+      .then(([workouts, exercises, routines, bodyMetrics]) => {
         hasDataRef.current = true;
-        setState({ status: "ready", workouts, exercises, routines });
+        setState({ status: "ready", workouts, exercises, routines, bodyMetrics });
         // Una recarga exitosa deja la pantalla al día con el backend -- si había
         // un actionError de un borrado fallido anterior, ya no aplica.
         setActionError(null);
@@ -177,6 +142,14 @@ export default function HistorialScreen() {
       load();
     }, [load])
   );
+
+  // Recarga cuando la cola sin conexión sube algo con la pantalla abierta.
+  const { synced } = useOfflineStatus();
+  useEffect(() => {
+    if (synced > 0) {
+      load();
+    }
+  }, [synced, load]);
 
   function startEdit(workout: Workout) {
     const exerciseById =
@@ -235,13 +208,20 @@ export default function HistorialScreen() {
 
   function addExerciseToEdit(exercise: Exercise) {
     appendCreatedExercise(exercise);
+    const editing =
+      state.status === "ready" ? state.workouts.find((w) => w.id === editingWorkoutId) : undefined;
+    const bodyKg =
+      exercise.unit === "bw" && editing && state.status === "ready"
+        ? bodyWeightOn(state.bodyMetrics, editing.date)
+        : null;
+    const bodyWeight = bodyKg != null ? String(bodyKg) : "";
     setEditRows((prev) => [
       ...prev,
       {
         exerciseId: exercise.id,
         supersetGroup: null,
         unit: exercise.unit,
-        sets: [{ id: nextEditId(), weight: "", reps: "" }],
+        sets: [{ id: nextEditId(), weight: bodyWeight, reps: "" }],
       },
     ]);
     setAddExercisePickerVisible(false);
@@ -329,34 +309,9 @@ export default function HistorialScreen() {
     );
   }
 
-  function changeEditUnit(groupIndex: number, nextUnit: WeightUnit) {
+  function changeEditUnit(groupIndex: number, nextUnit: WeightUnit, bodyKg: number | null) {
     setEditRows((prev) =>
-      prev.map((group, i) => {
-        if (i !== groupIndex) {
-          return group;
-        }
-        const fromUnit = group.unit;
-        if (fromUnit === nextUnit) {
-          return group;
-        }
-        return {
-          ...group,
-          unit: nextUnit,
-          sets:
-            nextUnit === "bw" || fromUnit === "bw"
-              ? group.sets
-              : group.sets.map((set) => {
-                  const parsed = parseDecimalInput(set.weight);
-                  if (parsed === null) {
-                    return set;
-                  }
-                  return {
-                    ...set,
-                    weight: String(convertWeight(parsed, fromUnit, nextUnit)),
-                  };
-                }),
-        };
-      })
+      prev.map((group, i) => (i === groupIndex ? withUnit(group, nextUnit, bodyKg) : group))
     );
   }
 
@@ -603,7 +558,7 @@ export default function HistorialScreen() {
                               <Txt variant="headline">{name}</Txt>
                               <WeightUnitChips
                                 value={group.unit}
-                                onChange={(unit) => changeEditUnit(groupIndex, unit)}
+                                onChange={(unit) => changeEditUnit(groupIndex, unit, bodyWeightOn(state.bodyMetrics, workout.date))}
                                 disabled={editSaving}
                               />
 
@@ -656,7 +611,7 @@ export default function HistorialScreen() {
                             members={members}
                             disabled={editSaving}
                             onChangeUnit={(memberIndex, unit) =>
-                              changeEditUnit(indices[memberIndex], unit)
+                              changeEditUnit(indices[memberIndex], unit, bodyWeightOn(state.bodyMetrics, workout.date))
                             }
                             onChangeSet={(memberIndex, roundIndex, patch) =>
                               updateEditSet(indices[memberIndex], roundIndex, patch)
@@ -817,51 +772,29 @@ export default function HistorialScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <Modal
+      <Sheet
         visible={addExercisePickerVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setAddExercisePickerVisible(false)}
+        title="Añadir ejercicio"
+        onClose={() => setAddExercisePickerVisible(false)}
       >
-        <Pressable accessible={false} style={styles.modalBackdrop} onPress={() => setAddExercisePickerVisible(false)}>
-          <KeyboardAvoidingView
-            style={styles.avoider}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            keyboardVerticalOffset={0}
-          >
-            <Pressable accessible={false} style={styles.modalCard} onPress={() => {}}>
-              <SheetHeader title="Añadir ejercicio" onClose={() => setAddExercisePickerVisible(false)} />
-              {state.status === "ready" && (
-                <ExercisePickerList
-                  exercises={state.exercises}
-                  query={addExerciseQuery}
-                  onQueryChange={setAddExerciseQuery}
-                  onCreated={appendCreatedExercise}
-                  onUpdated={replaceUpdatedExercise}
-                  renderItem={(exercise) => {
-                    const hint = secondaryHint(exercise);
-                    return (
-                      <TouchableOpacity
-                        style={styles.option}
-                        onPress={() => addExerciseToEdit(exercise)}
-                      >
-                        <Text style={styles.optionText}>{exercise.name}</Text>
-                        {hint && <Text style={styles.optionHint}>{hint}</Text>}
-                      </TouchableOpacity>
-                    );
-                  }}
-                />
-              )}
-              <TouchableOpacity
-                style={styles.cancelButton}
-                onPress={() => setAddExercisePickerVisible(false)}
-              >
-                <Text style={styles.cancelText}>Cancelar</Text>
-              </TouchableOpacity>
-            </Pressable>
-          </KeyboardAvoidingView>
-        </Pressable>
-      </Modal>
+        {state.status === "ready" && (
+          <ExercisePickerList
+            exercises={state.exercises}
+            query={addExerciseQuery}
+            onQueryChange={setAddExerciseQuery}
+            onCreated={appendCreatedExercise}
+            onUpdated={replaceUpdatedExercise}
+            renderItem={(exercise) => (
+              <PickerOption
+                title={exercise.name}
+                hint={secondaryHint(exercise)}
+                onPress={() => addExerciseToEdit(exercise)}
+              />
+            )}
+          />
+        )}
+        <SheetActions onCancel={() => setAddExercisePickerVisible(false)} />
+      </Sheet>
     </SafeAreaView>
   );
 }
@@ -881,30 +814,6 @@ const useStyles = makeStyles(({ colors }) => ({
   editBlock: { gap: space.md },
   editHeader: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
   editActions: { flexDirection: "row", gap: space.md },
-  notesBox: {
-    marginTop: 8,
-  },
-  notesLabel: {
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 4,
-  },
-  notesInput: {
-    minHeight: 64,
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: 6,
-    padding: 8,
-    fontSize: 16,
-    backgroundColor: colors.surface,
-    textAlignVertical: "top",
-  },
-  notesText: {
-    fontSize: 14,
-    color: colors.labelSecondary,
-    fontStyle: "italic",
-    marginTop: 6,
-  },
   container: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -913,145 +822,5 @@ const useStyles = makeStyles(({ colors }) => ({
     padding: space.lg,
     paddingBottom: space.xxxl * 2,
     gap: space.lg,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "600",
-    marginBottom: 16,
-  },
-  exportButton: {
-    marginBottom: 16,
-  },
-  addExerciseButton: {
-    marginTop: 8,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: colors.labelSecondary,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-  },
-  cardEditing: {
-    backgroundColor: colors.tintSoft,
-    borderWidth: 1,
-    borderColor: colors.tint,
-  },
-  date: {
-    fontSize: 14,
-    color: colors.labelSecondary,
-  },
-  routineName: {
-    fontSize: 18,
-    fontWeight: "600",
-    marginBottom: 6,
-  },
-  setLine: {
-    fontSize: 15,
-    color: colors.label,
-    marginVertical: 2,
-  },
-  cardActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 12,
-    marginTop: 8,
-  },
-  editGroup: {
-    marginTop: 8,
-  },
-  exerciseName: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 4,
-  },
-  addSetButton: {
-    marginTop: 4,
-  },
-  setRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-    gap: 8,
-  },
-  setLabel: {
-    fontSize: 14,
-    color: colors.labelSecondary,
-    width: 64,
-  },
-  weightInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: 6,
-    padding: 8,
-    fontSize: 16,
-    backgroundColor: colors.surface,
-  },
-  repsInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: 6,
-    padding: 8,
-    fontSize: 16,
-    backgroundColor: colors.surface,
-  },
-  errorDetail: {
-    fontSize: 14,
-    color: colors.danger,
-    marginTop: 8,
-    textAlign: "center",
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "flex-end",
-  },
-  // 92% y no 70%: con el teclado abierto KeyboardAvoidingView resta su altura de
-  // este tope; con 70% no quedaba sitio para los resultados del buscador.
-  avoider: {
-    maxHeight: "92%",
-  },
-  modalCard: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: 20,
-    flexShrink: 1,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "600",
-    marginBottom: 16,
-    textAlign: "center",
-  },
-  option: {
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.separator,
-  },
-  optionText: {
-    fontSize: 16,
-    textAlign: "left",
-  },
-  optionHint: {
-    fontSize: 12,
-    color: colors.labelTertiary,
-    textAlign: "left",
-    marginTop: 2,
-  },
-  cancelButton: {
-    paddingVertical: 14,
-    marginTop: 8,
-  },
-  cancelText: {
-    fontSize: 16,
-    textAlign: "center",
-    color: colors.danger,
-    fontWeight: "600",
   },
 }));

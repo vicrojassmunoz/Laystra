@@ -40,8 +40,11 @@ def list_workouts(db: Session = Depends(get_db)) -> list[models.Workout]:
 
 @router.post("", response_model=Workout, status_code=201)
 def create_workout(payload: WorkoutCreate, db: Session = Depends(get_db)) -> models.Workout:
-    if payload.routine_id is not None and db.get(models.Routine, payload.routine_id) is None:
-        raise HTTPException(status_code=404, detail="Routine not found")
+    # Rutina borrada a mitad de sesión o antes de subir la cola: el entreno se
+    # guarda suelto (como quedan los históricos al borrarla) en vez de perderse.
+    routine_id = payload.routine_id
+    if routine_id is not None and db.get(models.Routine, routine_id) is None:
+        routine_id = None
     validate_superset_groups(payload.sets)
 
     # Reintento de un guardado cuya respuesta se perdió: se actualiza el mismo
@@ -54,7 +57,7 @@ def create_workout(payload: WorkoutCreate, db: Session = Depends(get_db)) -> mod
         db.add(workout)
 
     workout.date = payload.date
-    workout.routine_id = payload.routine_id
+    workout.routine_id = routine_id
     workout.notes = payload.notes
     workout.duration_seconds = payload.duration_seconds
     workout.sets = _sets_from_payload(payload.sets, db)

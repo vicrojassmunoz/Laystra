@@ -20,6 +20,7 @@ import { SetDraft } from "../components/SupersetBlock";
 import { haptic } from "../motion/motion";
 import { getRestSeconds, loadRestSeconds } from "../utils/restTimer";
 import { isStaleDraft } from "../utils/sessionDay";
+import { askAboutUnsaved, keepUnsaved } from "./unsaved";
 
 // Tipos del formulario de la sesión (antes vivían dentro de TodayScreen).
 export type ExerciseDraft = {
@@ -50,7 +51,7 @@ type Snapshot = { formTarget: FormTarget; formRows: ExerciseDraft[]; notes: stri
 // TodayExercise, SetDraft) obliga a subir esta clave a ".v2": un borrador viejo
 // con otra forma se restauraría sin validar y podría romper la pantalla Sesión.
 const DRAFT_KEY = "laystra.sessionDraft.v1";
-// Un borrador más viejo que esto se descarta al restaurar (sesión olvidada).
+// Un borrador más viejo que esto no se restaura (sesión olvidada).
 const DRAFT_MAX_AGE_MS = 18 * 60 * 60 * 1000;
 const PERSIST_DEBOUNCE_MS = 400;
 
@@ -97,7 +98,10 @@ function isNumOrNull(v: unknown): v is number | null {
 
 // Validación mínima del JSON leído: si algo no cuadra se ignora el borrador en
 // vez de arriesgar un crash al restaurar.
-export function parseDraft(raw: string | null): PersistedDraft | null {
+export function parseDraft(
+  raw: string | null,
+  maxAgeMs: number = DRAFT_MAX_AGE_MS
+): PersistedDraft | null {
   if (raw === null) {
     return null;
   }
@@ -116,7 +120,7 @@ export function parseDraft(raw: string | null): PersistedDraft | null {
     ) {
       return null;
     }
-    if (Date.now() - d.savedAt > DRAFT_MAX_AGE_MS) {
+    if (Date.now() - d.savedAt > maxAgeMs) {
       return null;
     }
     return {
@@ -627,19 +631,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void (async () => {
       let draft: PersistedDraft | null = null;
       try {
-        draft = parseDraft(await AsyncStorage.getItem(DRAFT_KEY));
+        draft = parseDraft(await AsyncStorage.getItem(DRAFT_KEY), Infinity);
       } catch {
         // Sin almacenamiento: se arranca sin borrador.
       }
       if (cancelled) {
         return;
       }
-      // Un borrador de otro día que lleva horas sin tocarse (sesión olvidada) se
-      // descarta. Si es reciente, es un entreno que ha cruzado la medianoche.
-      if (draft !== null && isStaleDraft(draftDay(draft), draft.savedAt, todayIsoDate(), Date.now())) {
+      // Un borrador de otro día que lleva horas sin tocarse (sesión olvidada) no
+      // se restaura. Si es reciente, es un entreno que ha cruzado la medianoche.
+      if (
+        draft !== null &&
+        (Date.now() - draft.savedAt > DRAFT_MAX_AGE_MS ||
+          isStaleDraft(draftDay(draft), draft.savedAt, todayIsoDate(), Date.now()))
+      ) {
+        const hasReps = draft.formRows.some((r) => r.sets.some((x) => x.reps.trim() !== ""));
+        try {
+          // Con series sin guardar se aparta para preguntar, antes de borrarlo.
+          if (hasReps && !draft.submitted && !draft.skipped) {
+            await keepUnsaved({ ...draft, day: draftDay(draft) });
+          }
+          await AsyncStorage.removeItem(DRAFT_KEY);
+        } catch {
+          // Sin poder apartarlo, el borrador se queda donde está.
+        }
         draft = null;
-        void AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
       }
+      void askAboutUnsaved().catch(() => {});
       if (draft !== null && !activeRef.current) {
         // startedAt null = sesión preparada: se restaura sin cronómetro, sin pausa y
         // sin aviso de inactividad (activeRef sigue en false hasta la primera serie).

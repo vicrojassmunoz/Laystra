@@ -45,6 +45,13 @@ try {
         throw "docker compose cp into the volume failed; backend start was attempted"
     }
 
+    # `cp` deja el fichero como root y el backend corre como uid 10001: sin esto
+    # arranca, pero no puede escribir.
+    docker compose run --rm --no-deps --user root --entrypoint chown backend 10001 $ContainerDb
+    if ($LASTEXITCODE -ne 0) {
+        throw "chown of the restored database failed; backend left stopped"
+    }
+
     docker compose start backend
     if ($LASTEXITCODE -ne 0) {
         throw "docker compose start backend failed"

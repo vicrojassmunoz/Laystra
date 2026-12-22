@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,7 +19,8 @@ import { createWorkout, newClientId } from "../api/workouts";
 import OfflineBanner from "../components/OfflineBanner";
 import { fetchToday, TodayExercise, TodayResponse } from "../api/today";
 import ExercisePickerList from "../components/ExercisePickerList";
-import SheetHeader from "../components/SheetHeader";
+import PickerOption from "../components/ui/PickerOption";
+import Sheet, { SheetActions } from "../components/ui/Sheet";
 import SetRow from "../components/SetRow";
 import Button from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -47,6 +47,7 @@ import { tipFor } from "../utils/sessionTips";
 import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../utils/superset";
 import { convertWeight, toKg } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
+import { useOnNewDay } from "../utils/useOnNewDay";
 
 type State =
   | { status: "loading" }
@@ -219,6 +220,13 @@ function headerRoutineName(formTarget: FormTarget | null, data: TodayResponse): 
   }
   return data.routine_name ?? "Día de descanso";
 }
+
+const PICKER_TITLES = {
+  target: "¿Qué quieres loguear?",
+  exercises: "Elige ejercicios",
+  add: "Añadir ejercicio",
+  "free-superset": "Elige ejercicios para la super-serie",
+} as const;
 
 export default function SesionScreen() {
   const [state, setState] = useState<State>({ status: "loading" });
@@ -601,6 +609,7 @@ export default function SesionScreen() {
       load();
     }, [load])
   );
+  useOnNewDay(load);
 
   // /today se vuelve a pedir en cada focus (ver useFocusEffect de arriba), pero eso
   // NO debe implicar reconstruir el formulario en cada focus: si lo hiciera, entrar
@@ -1015,8 +1024,22 @@ export default function SesionScreen() {
   // pantalla. Deja la puerta abierta a elegir algo después con el mismo picker
   // que usa "Loguear otro entreno" (reutiliza handleLogAnother).
   function handleSkipToday() {
-    setSkipped(true);
-    setFormError(null);
+    confirmDiscard(() => {
+      setSkipped(true);
+      setFormError(null);
+    });
+  }
+
+  // Descartar el formulario con series hechas no tiene vuelta atrás: se confirma.
+  function confirmDiscard(discard: () => void) {
+    if (!formRows.some((r) => r.sets.some((s) => s.reps.trim() !== ""))) {
+      discard();
+      return;
+    }
+    showAlert("¿Descartar las series?", "Las series con reps sin guardar se pierden.", [
+      { text: "Seguir", style: "cancel" },
+      { text: "Descartar", style: "destructive", onPress: discard },
+    ]);
   }
 
   // Abandona el formulario en blanco abierto tras "Loguear otro entreno" y
@@ -1029,12 +1052,14 @@ export default function SesionScreen() {
       return;
     }
 
-    setFormTarget(snapshot.formTarget);
-    setFormRows(snapshot.formRows);
-    setNotes(snapshot.notes);
-    setFormError(null);
-    setSubmitted(true);
-    setExpandedAfterSave(new Set());
+    confirmDiscard(() => {
+      setFormTarget(snapshot.formTarget);
+      setFormRows(snapshot.formRows);
+      setNotes(snapshot.notes);
+      setFormError(null);
+      setSubmitted(true);
+      setExpandedAfterSave(new Set());
+    });
   }
 
   function openRoutinePrompt(exercises: RoutineExerciseCreate[], onClose?: () => void) {
@@ -1620,236 +1645,119 @@ export default function SesionScreen() {
             )}
           </ScrollView>
 
-          {/* Un único Modal para los dos pasos de "Loguear otro entreno" -- ver
-              comentario en la declaración de pickerStep sobre por qué no son
-              dos <Modal> hermanos alternando visibilidad. El fondo es un
-              Pressable que cierra el picker al tocar fuera de la tarjeta --
-              salida rápida sin depender de llegar hasta el botón "Cancelar"
-              (que puede quedar más abajo si la lista de rutinas/ejercicios es
-              larga). La tarjeta en sí es otro Pressable con onPress vacío: en
-              RN, el toque lo capta el Pressable más interno bajo el dedo, así
-              que tocar dentro de la tarjeta nunca llega a "burbujear" hasta el
-              del fondo. */}
-          <Modal
+          {/* Un único Modal para todos los pasos de "Loguear otro entreno" -- ver
+              comentario en la declaración de pickerStep. */}
+          <Sheet
             visible={pickerStep !== null}
-            transparent
-            animationType="slide"
-            onRequestClose={() => setPickerStep(null)}
+            title={pickerStep ? PICKER_TITLES[pickerStep] : ""}
+            onClose={() => setPickerStep(pickerStep === "free-superset" ? "exercises" : null)}
           >
-            <Pressable accessible={false} style={styles.modalBackdrop} onPress={() => setPickerStep(null)}>
-              {/* Este Modal se renderiza fuera del navigator de tabs (por eso
-                  el KeyboardAvoidingView de más abajo, el que envuelve toda
-                  la pantalla, no llega hasta aquí dentro) -- así que no usa
-                  useBottomTabBarHeight() como offset, eso solo aplica al de
-                  la pantalla normal. Aquí no hay nada por encima de la
-                  tarjeta que compensar, offset 0 le basta. */}
-              <KeyboardAvoidingView
-                style={styles.avoider}
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
-                keyboardVerticalOffset={0}
-              >
-                <Pressable accessible={false} style={styles.modalCard} onPress={() => {}}>
-                  {pickerStep === "target" && (
-                    <>
-                      <SheetHeader title="¿Qué quieres loguear?" onClose={() => setPickerStep(null)} />
+            {pickerStep === "target" && (
+              <>
+                <ScrollView style={styles.list}>
+                  <PickerOption
+                    title="Entreno libre (ejercicios sueltos)"
+                    emphasis
+                    onPress={chooseFreeForAnother}
+                  />
+                  {state.routines.map((routine) => (
+                    <PickerOption
+                      key={routine.id}
+                      title={routine.name}
+                      onPress={() => chooseRoutineForAnother(routine)}
+                    />
+                  ))}
+                </ScrollView>
+                <SheetActions onCancel={() => setPickerStep(null)} />
+              </>
+            )}
 
-                      <ScrollView style={styles.list}>
-                        <TouchableOpacity style={styles.freeOption} onPress={chooseFreeForAnother}>
-                          <Text style={styles.freeOptionText}>Entreno libre (ejercicios sueltos)</Text>
-                        </TouchableOpacity>
-
-                        {state.routines.map((routine) => (
-                          <TouchableOpacity
-                            key={routine.id}
-                            style={styles.option}
-                            onPress={() => chooseRoutineForAnother(routine)}
-                          >
-                            <Text style={styles.optionText}>{routine.name}</Text>
-                          </TouchableOpacity>
-                        ))}
-                      </ScrollView>
-
-                      <TouchableOpacity
-                        style={styles.cancelButton}
-                        onPress={() => setPickerStep(null)}
-                      >
-                        <Text style={styles.cancelText}>Cancelar</Text>
-                      </TouchableOpacity>
-                    </>
-                  )}
-
-                  {pickerStep === "exercises" && (
-                    <>
-                      <SheetHeader title="Elige ejercicios" onClose={() => setPickerStep(null)} />
-
-                      <ExercisePickerList
-                        exercises={state.exercises}
-                        query={freeExerciseQuery}
-                        onQueryChange={setFreeExerciseQuery}
-                        onCreated={appendCreatedExercise}
-                        onUpdated={replaceUpdatedExercise}
-                        renderItem={(exercise) => {
-                          const selected = freeSelection.includes(exercise.id);
-                          // Solo indicativo (no afecta la selección): si este
-                          // ejercicio ya forma parte de un bloque de
-                          // super-serie armado con "+ Super-serie" más abajo.
-                          const inBlock = freeSupersetBlocks.some((b) =>
-                            b.exerciseIds.includes(exercise.id)
-                          );
-                          const hint = secondaryHint(exercise);
-                          return (
-                            <TouchableOpacity
-                              style={styles.option}
-                              onPress={() => toggleFreeExercise(exercise.id)}
-                            >
-                              <Text style={selected ? styles.optionTextSelected : styles.optionText}>
-                                {selected ? "✓ " : ""}
-                                {exercise.name}
-                                {inBlock ? " · Super-serie" : ""}
-                              </Text>
-                              {hint && <Text style={styles.optionHint}>{hint}</Text>}
-                            </TouchableOpacity>
-                          );
-                        }}
+            {pickerStep === "exercises" && (
+              <>
+                <ExercisePickerList
+                  exercises={state.exercises}
+                  query={freeExerciseQuery}
+                  onQueryChange={setFreeExerciseQuery}
+                  onCreated={appendCreatedExercise}
+                  onUpdated={replaceUpdatedExercise}
+                  renderItem={(exercise) => {
+                    // Solo indicativo: ya forma parte de un bloque de super-serie.
+                    const inBlock = freeSupersetBlocks.some((b) =>
+                      b.exerciseIds.includes(exercise.id)
+                    );
+                    return (
+                      <PickerOption
+                        title={inBlock ? `${exercise.name} · Super-serie` : exercise.name}
+                        hint={secondaryHint(exercise)}
+                        selected={freeSelection.includes(exercise.id)}
+                        onPress={() => toggleFreeExercise(exercise.id)}
                       />
+                    );
+                  }}
+                />
+                <Button title="Super-serie" icon="plus" variant="plain" onPress={openFreeSupersetPicker} />
+                <SheetActions
+                  onCancel={() => setPickerStep(null)}
+                  done={{ count: freeSelection.length, min: 1, onPress: confirmFreeSelection }}
+                />
+              </>
+            )}
 
-                      <TouchableOpacity style={styles.supersetOption} onPress={openFreeSupersetPicker}>
-                        <Text style={styles.supersetOptionText}>+ Super-serie</Text>
-                      </TouchableOpacity>
-
-                      <View style={styles.modalActions}>
-                        <TouchableOpacity
-                          style={styles.cancelButton}
-                          onPress={() => setPickerStep(null)}
-                        >
-                          <Text style={styles.cancelText}>Cancelar</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.doneButton}
-                          onPress={confirmFreeSelection}
-                          disabled={freeSelection.length === 0}
-                        >
-                          <Text
-                            style={
-                              freeSelection.length === 0 ? styles.doneTextDisabled : styles.doneText
-                            }
-                          >
-                            Listo ({freeSelection.length})
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-                    </>
+            {pickerStep === "add" && (
+              <>
+                <ExercisePickerList
+                  exercises={state.exercises}
+                  query={addExerciseQuery}
+                  onQueryChange={setAddExerciseQuery}
+                  onCreated={handleCreatedInAdd}
+                  onUpdated={replaceUpdatedExercise}
+                  renderItem={(exercise) => (
+                    <PickerOption
+                      title={exercise.name}
+                      hint={secondaryHint(exercise)}
+                      onPress={() => addExerciseToForm(exercise)}
+                    />
                   )}
+                />
+                <SheetActions onCancel={() => setPickerStep(null)} />
+              </>
+            )}
 
-                  {pickerStep === "add" && (
-                    <>
-                      <SheetHeader title="Añadir ejercicio" onClose={() => setPickerStep(null)} />
-
-                      <ExercisePickerList
-                        exercises={state.exercises}
-                        query={addExerciseQuery}
-                        onQueryChange={setAddExerciseQuery}
-                        onCreated={handleCreatedInAdd}
-                        onUpdated={replaceUpdatedExercise}
-                        renderItem={(exercise) => {
-                          const hint = secondaryHint(exercise);
-                          return (
-                            <TouchableOpacity
-                              style={styles.option}
-                              onPress={() => addExerciseToForm(exercise)}
-                            >
-                              <Text style={styles.optionText}>{exercise.name}</Text>
-                              {hint && <Text style={styles.optionHint}>{hint}</Text>}
-                            </TouchableOpacity>
-                          );
-                        }}
+            {/* Paso anidado dentro de "exercises": elige, de todos los
+                ejercicios, los de un bloque de super-serie. Al confirmar o
+                cerrar vuelve a "exercises". */}
+            {pickerStep === "free-superset" && (
+              <>
+                <ExercisePickerList
+                  exercises={state.exercises}
+                  query={freeSupersetQuery}
+                  onQueryChange={setFreeSupersetQuery}
+                  onCreated={appendCreatedExercise}
+                  onUpdated={replaceUpdatedExercise}
+                  renderItem={(exercise) => {
+                    const selected = freeSupersetSelection.includes(exercise.id);
+                    // Uno de un bloque anterior no puede entrar en otro -- ver
+                    // alreadyGroupedFreeExerciseIds.
+                    const alreadyGrouped =
+                      !selected && alreadyGroupedFreeExerciseIds().has(exercise.id);
+                    return (
+                      <PickerOption
+                        title={alreadyGrouped ? `${exercise.name} · ya en otro bloque` : exercise.name}
+                        hint={secondaryHint(exercise)}
+                        selected={selected}
+                        disabled={alreadyGrouped}
+                        onPress={() => toggleFreeSupersetExercise(exercise.id)}
                       />
-
-                      <TouchableOpacity
-                        style={styles.cancelButton}
-                        onPress={() => setPickerStep(null)}
-                      >
-                        <Text style={styles.cancelText}>Cancelar</Text>
-                      </TouchableOpacity>
-                    </>
-                  )}
-
-                  {/* Paso anidado dentro de "exercises": elige qué ejercicios
-                      (de todos los existentes, no solo los ya marcados) forman
-                      un bloque de super-serie para este entreno libre. Al
-                      confirmar vuelve a "exercises", no cierra el picker. */}
-                  {pickerStep === "free-superset" && (
-                    <>
-                      <SheetHeader title="Elige ejercicios para la super-serie" onClose={() => setPickerStep("exercises")} />
-
-                      <ExercisePickerList
-                        exercises={state.exercises}
-                        query={freeSupersetQuery}
-                        onQueryChange={setFreeSupersetQuery}
-                        onCreated={appendCreatedExercise}
-                        onUpdated={replaceUpdatedExercise}
-                        renderItem={(exercise) => {
-                          const selected = freeSupersetSelection.includes(exercise.id);
-                          // Un ejercicio que ya pertenece a un bloque anterior
-                          // no puede elegirse para uno nuevo -- ver comentario
-                          // en alreadyGroupedFreeExerciseIds.
-                          const alreadyGrouped =
-                            !selected && alreadyGroupedFreeExerciseIds().has(exercise.id);
-                          const hint = secondaryHint(exercise);
-                          return (
-                            <TouchableOpacity
-                              style={styles.option}
-                              onPress={() => toggleFreeSupersetExercise(exercise.id)}
-                              disabled={alreadyGrouped}
-                            >
-                              <Text
-                                style={
-                                  alreadyGrouped
-                                    ? styles.optionTextDisabled
-                                    : selected
-                                    ? styles.optionTextSelected
-                                    : styles.optionText
-                                }
-                              >
-                                {selected ? "✓ " : ""}
-                                {exercise.name}
-                                {alreadyGrouped ? " · ya en otro bloque" : ""}
-                              </Text>
-                              {hint && <Text style={styles.optionHint}>{hint}</Text>}
-                            </TouchableOpacity>
-                          );
-                        }}
-                      />
-
-                      <View style={styles.modalActions}>
-                        <TouchableOpacity
-                          style={styles.cancelButton}
-                          onPress={() => setPickerStep("exercises")}
-                        >
-                          <Text style={styles.cancelText}>Cancelar</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.doneButton}
-                          onPress={confirmFreeSuperset}
-                          disabled={freeSupersetSelection.length < 2}
-                        >
-                          <Text
-                            style={
-                              freeSupersetSelection.length < 2
-                                ? styles.doneTextDisabled
-                                : styles.doneText
-                            }
-                          >
-                            Listo ({freeSupersetSelection.length})
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-                    </>
-                  )}
-                </Pressable>
-              </KeyboardAvoidingView>
-            </Pressable>
-          </Modal>
+                    );
+                  }}
+                />
+                <SheetActions
+                  onCancel={() => setPickerStep("exercises")}
+                  done={{ count: freeSupersetSelection.length, min: 2, onPress: confirmFreeSuperset }}
+                />
+              </>
+            )}
+          </Sheet>
 
           {/* Hoja "Guardar como rutina": nombre editable (por defecto "Rutina
               libre"). Tocar fuera o "Ahora no" declina sin crear nada. Es un
@@ -1963,102 +1871,5 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   list: {
     flexShrink: 1,
-  },
-  modalTitle: {
-    color: colors.label,
-    fontSize: 20,
-    fontWeight: "600",
-    marginBottom: 16,
-    textAlign: "center",
-  },
-  option: {
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.separator,
-  },
-  optionText: {
-    color: colors.label,
-    fontSize: 16,
-    textAlign: "left",
-  },
-  optionTextSelected: {
-    fontSize: 16,
-    textAlign: "left",
-    fontWeight: "600",
-    color: colors.success,
-  },
-  // Ejercicio ya perteneciente a otro bloque de super-serie -- no
-  // seleccionable para uno nuevo, ver alreadyGroupedFreeExerciseIds.
-  optionTextDisabled: {
-    fontSize: 16,
-    textAlign: "left",
-    color: colors.labelTertiary,
-  },
-  optionHint: {
-    fontSize: 12,
-    color: colors.labelTertiary,
-    textAlign: "left",
-    marginTop: 2,
-  },
-  // "Entreno libre" es una opción especial (no una rutina), separada del resto
-  // con más peso visual y un borde algo más marcado para que no se confunda
-  // con una rutina más de la lista.
-  freeOption: {
-    paddingVertical: 14,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.separator,
-    marginBottom: 4,
-  },
-  freeOptionText: {
-    color: colors.label,
-    fontSize: 16,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  // Abre el paso anidado "free-superset" -- separado visualmente del listado
-  // de ejercicios con un borde superior, ya que no es un ejercicio más de la
-  // lista sino una acción distinta.
-  supersetOption: {
-    paddingVertical: 12,
-    borderTopWidth: 2,
-    borderTopColor: colors.separator,
-    marginTop: 4,
-  },
-  supersetOptionText: {
-    fontSize: 15,
-    fontWeight: "600",
-    textAlign: "center",
-    color: colors.tint,
-  },
-  modalActions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 8,
-  },
-  cancelButton: {
-    flex: 1,
-    paddingVertical: 14,
-  },
-  cancelText: {
-    fontSize: 16,
-    textAlign: "center",
-    color: colors.danger,
-    fontWeight: "600",
-  },
-  doneButton: {
-    flex: 1,
-    paddingVertical: 14,
-  },
-  doneText: {
-    fontSize: 16,
-    textAlign: "center",
-    color: colors.success,
-    fontWeight: "600",
-  },
-  doneTextDisabled: {
-    fontSize: 16,
-    textAlign: "center",
-    color: colors.labelTertiary,
-    fontWeight: "600",
   },
 }));
