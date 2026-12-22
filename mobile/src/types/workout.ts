@@ -10,6 +10,8 @@ export type WorkoutSetCreate = {
   // Segundos de descanso antes de la serie; null/omitido = sin dato. PUT es
   // reemplazo total: si no se reenvía, se borra.
   rest_seconds?: number | null;
+  // Calentamiento. Como el descanso: un PUT que no lo reenvíe lo borra.
+  is_warmup?: boolean;
   superset_group: number | null;
 };
 

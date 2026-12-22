@@ -35,6 +35,10 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 2. Ajustar el descanso en curso: botones 1:00/1:30/2:00/3:00 contando desde la última serie, aunque ya haya terminado. Duración por defecto global (Perfil). **Publicado, sin probar en el iPhone.**
 3. Guardar el descanso real de cada serie, editable en Sesión e Historial: columna nueva opcional `workout_sets.rest_seconds` (cambio de esquema: copia antes). Se mide de apuntar una serie a apuntar la siguiente, sin pausas. **Desplegado y publicado el 2026-12-22, sin probar en el iPhone.** Copia previa: `laystra-2026-12-22-previa.db`.
 
+## Series de calentamiento (2026-12-22)
+
+En `dev`, **sin desplegar**. Columna nueva `workout_sets.is_warmup` (cambio de esquema: copia antes). Orden: primero el backend, después EAS Update. No cuentan para volumen, récords, progreso ni número de series.
+
 ## Hallazgos de la revisión sin arreglar
 
 - **Reenvío tardío de la cola:** puede pisar una edición posterior o recrear un entreno borrado. Evitarlo pide un cambio de esquema.

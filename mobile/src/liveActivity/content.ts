@@ -15,7 +15,8 @@ export type ActivityContent = {
   restTotal: string;
 };
 
-export type NextSet = { row: ExerciseDraft; setNumber: number };
+// setNumber y setTotal cuentan solo series del mismo tipo (calentamiento o no).
+export type NextSet = { row: ExerciseDraft; warmup: boolean; setNumber: number; setTotal: number };
 
 const firstEmpty = (row: ExerciseDraft) => row.sets.findIndex((s) => s.reps.trim() === "");
 
@@ -32,7 +33,15 @@ export function findNextSet(rows: ExerciseDraft[]): NextSet | null {
       if (index !== -1 && index < firstEmpty(row)) row = rows[i];
     }
   }
-  return { row, setNumber: firstEmpty(row) + 1 };
+  const index = firstEmpty(row);
+  const warmup = row.sets[index].warmup === true;
+  const sameKind = (s: ExerciseDraft["sets"][number]) => (s.warmup === true) === warmup;
+  return {
+    row,
+    warmup,
+    setNumber: row.sets.slice(0, index + 1).filter(sameKind).length,
+    setTotal: row.sets.filter(sameKind).length,
+  };
 }
 
 type Input = {
@@ -56,7 +65,7 @@ export function buildActivityContent(input: Input): ActivityContent | null {
   const next = saved ? null : findNextSet(rows);
   if (next) {
     title = next.row.exercise.exercise_name;
-    detail = `Serie ${next.setNumber} de ${next.row.sets.length}`;
+    detail = next.warmup ? "Calentamiento" : `Serie ${next.setNumber} de ${next.setTotal}`;
   } else if (saved) {
     title = "Entreno guardado";
   } else if (rows.some((r) => r.sets.length > 0)) {

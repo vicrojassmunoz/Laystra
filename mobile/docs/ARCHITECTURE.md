@@ -109,6 +109,8 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 **Descanso anotado:** al apuntar las reps de una serie por primera vez, `SesionScreen.updateSet` guarda `restSeconds` (desde la serie anterior, sin pausas; `null` en la primera o si pasó más de 1 h). Viaja como `rest_seconds` desde Sesión, entreno olvidado e Historial (`PUT` lo borraría si no). `components/RestLine` lo enseña sobre la serie y permite corregirlo.
 
+**Calentamiento:** tocar la etiqueta de la serie (`SetRow`) alterna `SetDraft.warmup`, que viaja como `is_warmup` por los mismos tres caminos que el descanso. No cuenta para PR, volumen, número de series, progreso ni "Guardar como rutina"; `utils/autofill` no le copia peso ni reparte el suyo, y `utils/warmup` numera las efectivas desde 1.
+
 **Entreno olvidado (`session/unsaved.ts`, `utils/unsavedWorkout.ts`):** un borrador caducado con series sin guardar no se descarta: se aparta en `laystra.unsaved.v1` y al abrir la app se pregunta si guardarlo con su fecha. Solo se borra al descartarlo o al guardarlo.
 
 **Añadir/Quitar ejercicio en sesión (`SesionScreen`):** `openAddExercise()` abre el paso `"add"` del picker (hoja "Añadir ejercicio"); `addExerciseToForm` añade un ejercicio con 1 serie vacía y `target_sets: 1` a `formRows` (también en sesión preparada). `removeExercise(index)` lo quita con confirmación si tiene series con reps (no aplica a bloques de superserie: ahí se quitan rondas). Ambos llaman a `touch()`.
