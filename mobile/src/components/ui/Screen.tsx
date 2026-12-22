@@ -18,7 +18,12 @@ import UpdateBanner from "../UpdateBanner";
 
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.lg, paddingBottom: space.xxxl * 2, gap: space.lg },
+  content: {
+    paddingHorizontal: space.xxl,
+    paddingTop: space.lg,
+    paddingBottom: space.xxxl * 2,
+    gap: space.xxl,
+  },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl, gap: space.sm },
 }));
 
@@ -55,10 +60,11 @@ export default function Screen({ children, contentStyle }: Props) {
 // Estados de pantalla completa (cargando / error de conexión).
 export function ScreenLoading() {
   const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <SafeAreaView style={styles.root} edges={["bottom"]}>
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.tint} />
       </View>
     </SafeAreaView>
   );

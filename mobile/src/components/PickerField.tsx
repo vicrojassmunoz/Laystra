@@ -1,7 +1,7 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Platform, View } from "react-native";
 
-import { makeStyles, space } from "../theme/theme";
+import { makeStyles, space, useTheme } from "../theme/theme";
 import { isoOf } from "../utils/date";
 import Button from "./ui/Button";
 import TextField from "./ui/TextField";
@@ -45,6 +45,7 @@ function fromDate(mode: "date" | "time", d: Date): string {
 // rueda de hora) con "Quitar". Web (vista previa): campo de texto AAAA-MM-DD / HH:MM.
 export default function PickerField({ mode, label, value, onChange }: Props) {
   const styles = useStyles();
+  const { colors } = useTheme();
 
   if (Platform.OS === "web") {
     return (
@@ -79,6 +80,7 @@ export default function PickerField({ mode, label, value, onChange }: Props) {
             // "compact" es solo iOS (la app es solo iOS); en Android se ignora.
             display="compact"
             locale="es-ES"
+            accentColor={colors.tint}
             // API nueva (onChange está deprecado): onValueChange solo se dispara
             // al elegir un valor, así que ya no hace falta mirar event.type.
             onValueChange={(_e, d) => onChange(fromDate(mode, d))}

@@ -131,13 +131,11 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 ## Sistema de diseño
 
-Dos diseños conviven mientras se migra: "La vasija" ([`DESIGN.md`](../../DESIGN.md), solo Home) y "Native Calm" ([`docs/DESIGN-native-calm.md`](../../docs/DESIGN-native-calm.md), el resto). `DesignContext` (`theme.ts`) elige: lo que esté dentro de `<DesignContext.Provider value="vasija">` recibe de `useTheme()` esa paleta y sus fuentes, que `App.tsx` carga con `useFonts`. Figuras: `components/Figures.tsx`.
-
-"Native Calm": Código en `src/theme/theme.ts` (tokens claro/oscuro, `makeStyles`, `useTheme`) y `src/components/ui/` (`Txt`, `Screen`, `Card`/`Section`, `Row`, `Button`, `Chip`, `TextField`, `ProgressBar`, `Icon`). Todas las pantallas están rediseñadas con el sistema nuevo. Los selectores de ejercicio (Sesión, Rutinas e Historial) comparten `ui/Sheet` (hoja inferior + `SheetActions`: Cancelar / Listo) y `ui/PickerOption` (fila con pista y marca de selección). `components/ui/compat` queda para textos antiguos de Historial y Rutinas. Títulos en línea en la cabecera nativa. Modo Oscuro: `app.json` en `automatic`; Perfil → Apariencia guarda la preferencia (`src/theme/appearance.ts`, AsyncStorage + `Appearance.setColorScheme`). Iconos: SF Symbols en iOS (`expo-symbols`), Ionicons como sustituto en web.
+"La vasija", documentado en [`DESIGN.md`](../../DESIGN.md). Código: `src/theme/theme.ts` (tokens claro/oscuro, `fonts`, `pigment`, `makeStyles`, `useTheme`), `src/components/ui/` (`Txt`, `Screen`, `Card`/`Section`, `Row`, `Button`, `Chip`, `TextField`, `ProgressBar`, `OctagonMark`, `Tag`, `Sheet`, `PickerOption`, `Icon`) y `src/components/Figures.tsx` (`Scene`, `Medallion`, `Lambda`). `App.tsx` carga las fuentes con `useFonts`. RN no recorta en polígono: los octógonos son PNG, los de un solo color teñidos con `tintColor`. Títulos en línea en la cabecera nativa. Modo Oscuro: `app.json` en `automatic`; Perfil → Apariencia guarda la preferencia (`src/theme/appearance.ts`). Iconos: SF Symbols en iOS (`expo-symbols`), Ionicons como sustituto en web.
 
 ## Movimiento
 
-Reglas y valores en [`DESIGN-native-calm.md`](../../docs/DESIGN-native-calm.md) → *Motion*. Código: `src/motion/motion.ts` (curvas, duraciones, `transition()` para las propiedades CSS de Reanimated, `haptic.*`), `components/ui/PressableScale` y `FadeInView`. Los hápticos no hacen nada en web.
+Reglas y valores en [`DESIGN.md`](../../DESIGN.md) → *Movimiento*. Código: `src/motion/motion.ts` (curvas, duraciones, `transition()` para las propiedades CSS de Reanimated, `haptic.*`), `components/ui/PressableScale` y `FadeInView`. Los hápticos no hacen nada en web.
 
 ## Vista previa en navegador (web)
 

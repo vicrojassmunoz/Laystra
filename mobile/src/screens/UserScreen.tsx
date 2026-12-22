@@ -253,7 +253,7 @@ export default function UserScreen() {
 
       {showForm ? (
       <Card>
-        <Txt variant="headline">Nueva medición</Txt>
+        <Txt variant="title3">Nueva medición</Txt>
         <TextField
           value={date}
           onChangeText={setDate}
@@ -379,14 +379,11 @@ export default function UserScreen() {
 
       <Section title="Ajustes">
         <Row
-          icon="water"
-          iconTone="water"
           title="Objetivo de agua"
           subtitle="Se cambia desde la pantalla Agua"
           onPress={() => navigation.navigate("Agua")}
         />
         <Row
-          icon="rest"
           title="Aviso de inactividad"
           subtitle="Notificación si no registras nada durante una sesión"
           value={INACTIVITY_LABEL}
@@ -395,13 +392,11 @@ export default function UserScreen() {
 
       <Section title="Tus datos" footer={`Servidor: ${host}\n${appVersionLabel()}\n${cachedAt ? `Copia sin conexión: ${formatDateTime(new Date(cachedAt))}` : "Sin copia para usar sin conexión"}`}>
         <Row
-          icon="note"
           title="Exportar entrenos (CSV)"
           onPress={exporting ? undefined : () => void handleExport("workouts")}
           value={exporting === "workouts" ? "Exportando…" : undefined}
         />
         <Row
-          icon="note"
           title="Exportar agua (CSV)"
           onPress={exporting ? undefined : () => void handleExport("water")}
           value={exporting === "water" ? "Exportando…" : undefined}

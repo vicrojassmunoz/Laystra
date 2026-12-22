@@ -21,7 +21,7 @@ import { haptic } from "../motion/motion";
 import { orNull } from "../offline/net";
 import { useOfflineStatus } from "../offline/status";
 import { useSession } from "../session/SessionContext";
-import { DesignContext, TOUCH, makeStyles, space } from "../theme/theme";
+import { TOUCH, makeStyles, space } from "../theme/theme";
 import { Goal } from "../types/goal";
 import { HabitProgress } from "../types/habit";
 import { Routine } from "../types/routine";
@@ -183,7 +183,7 @@ function WeekStrip({ days, onPress }: { days: WeekDay[]; onPress: () => void }) 
   );
 }
 
-function Home() {
+export default function HomeScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const styles = useStyles();
@@ -440,14 +440,5 @@ function Home() {
         <Line label="Rutinas" onPress={() => navigation.navigate("Rutinas")} />
       </ScrollView>
     </View>
-  );
-}
-
-// Primera pantalla con "La vasija"; el resto sigue en "calm" hasta migrarse.
-export default function HomeScreen() {
-  return (
-    <DesignContext.Provider value="vasija">
-      <Home />
-    </DesignContext.Provider>
   );
 }

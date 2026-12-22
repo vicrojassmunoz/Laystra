@@ -6,12 +6,12 @@ import { fetchAnalyticsSummary } from "../api/analytics";
 import BarChart from "../components/BarChart";
 import { formatSetLine } from "../components/WeightUnitChips";
 import { Card, Section, SectionHeader } from "../components/ui/Card";
-import Icon from "../components/ui/Icon";
+import { Scene } from "../components/Figures";
 import ProgressBar from "../components/ui/ProgressBar";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space } from "../theme/theme";
 import { AnalyticsSummary } from "../types/analytics";
 import { MUSCLE_GROUP_ORDER } from "../utils/exercisePicker";
 import { dayLabel, formatVolume } from "../utils/workoutSummary";
@@ -27,18 +27,15 @@ const STALE_DAYS_THRESHOLD = 7;
 const MAX_RECORDS = 5;
 
 const useStyles = makeStyles(() => ({
+  scene: { marginHorizontal: -space.xxl },
   volumeRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 28 },
   volumeLabel: { width: 96 },
   volumeBar: { flex: 1 },
   volumeValue: { width: 62, textAlign: "right" },
-  insight: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  neglectedRow: { flexDirection: "row", justifyContent: "space-between" },
-  value: { flexDirection: "row", alignItems: "center", gap: space.xs },
 }));
 
 export default function AnalisisScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
 
@@ -106,12 +103,11 @@ export default function AnalisisScreen() {
     const bv = b.days === null ? Number.POSITIVE_INFINITY : b.days;
     return bv - av;
   });
-  const neglected = gapRows.filter((g) => g.days === null || g.days >= STALE_DAYS_THRESHOLD);
 
   return (
     <Screen>
-      <Card>
-        <Txt variant="footnote" tone="secondary" weight="600">
+      <Card rule={false}>
+        <Txt variant="title3" accessibilityRole="header">
           Volumen esta semana
         </Txt>
         <Txt variant="largeTitle" numeric>
@@ -139,9 +135,15 @@ export default function AnalisisScreen() {
         ) : null}
       </Card>
 
+      {/* La única figura de la pantalla, y solo cuando hay algo que celebrar. */}
+      {records && records.length > 0 ? (
+        <View style={styles.scene}>
+          <Scene figure="heracles" />
+        </View>
+      ) : null}
       {records ? (
         <Section
-          title="Récords · últimos 30 días"
+          title="Récords de los últimos 30 días"
           footer={
             records.length > MAX_RECORDS
               ? `Y ${records.length - MAX_RECORDS} más en este periodo.`
@@ -168,35 +170,8 @@ export default function AnalisisScreen() {
         </Section>
       ) : null}
 
-      {neglected.length > 0 ? (
-        <Card>
-          <View style={styles.insight}>
-            <Icon name="info" size={20} color={colors.warning} />
-            <Txt variant="headline" style={{ flex: 1 }}>
-              Llevan tiempo sin entrenarse
-            </Txt>
-          </View>
-          <Txt variant="subhead" tone="secondary">
-            Músculos que llevan {STALE_DAYS_THRESHOLD} días o más sin trabajarse:
-          </Txt>
-          {neglected.slice(0, 4).map((g) => (
-            <View key={g.label} style={styles.neglectedRow}>
-              <Txt variant="body">{g.label}</Txt>
-              <Txt variant="body" tone="warning" numeric>
-                {g.days === null ? "nunca" : `${g.days} días`}
-              </Txt>
-            </View>
-          ))}
-          {neglected.length > 4 ? (
-            <Txt variant="footnote" tone="secondary">
-              y {neglected.length - 4} más, abajo en "Días sin entrenar".
-            </Txt>
-          ) : null}
-        </Card>
-      ) : null}
-
       <View>
-        <SectionHeader>Volumen por músculo · últimos 7 días</SectionHeader>
+        <SectionHeader>Volumen por músculo, 7 días</SectionHeader>
         <Card>
           {volumeRows.map(({ label, tonnage }) => (
             <View key={label} style={styles.volumeRow}>
@@ -204,7 +179,7 @@ export default function AnalisisScreen() {
                 {label}
               </Txt>
               <View style={styles.volumeBar}>
-                <ProgressBar value={maxTonnage > 0 ? tonnage / maxTonnage : 0} height={8} />
+                <ProgressBar value={maxTonnage > 0 ? tonnage / maxTonnage : 0} />
               </View>
               <Txt variant="subhead" tone="secondary" numeric style={styles.volumeValue}>
                 {tonnage > 0 ? formatVolume(tonnage) : "—"}
@@ -222,12 +197,9 @@ export default function AnalisisScreen() {
               key={label}
               title={label}
               value={
-                <View style={styles.value}>
-                  {stale ? <Icon name="info" size={15} color={colors.warning} /> : null}
-                  <Txt variant="body" tone={stale ? "warning" : "secondary"} numeric>
+                <Txt weight="700" tone={stale ? "warning" : "label"} numeric>
                     {days === null ? "Nunca" : `${days} ${days === 1 ? "día" : "días"}`}
                   </Txt>
-                </View>
               }
             />
           );

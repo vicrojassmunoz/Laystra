@@ -7,12 +7,12 @@ import { todayIsoDate } from "../api/today";
 import PickerField from "../components/PickerField";
 import Button from "../components/ui/Button";
 import { Card, SectionHeader } from "../components/ui/Card";
-import Icon from "../components/ui/Icon";
+import OctagonMark from "../components/ui/OctagonMark";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space } from "../theme/theme";
 import { Goal } from "../types/goal";
 import { showAlert } from "../utils/alert";
 import { countdownLabel, daysUntil } from "../utils/events";
@@ -29,7 +29,6 @@ type State =
 // updateGoal que editar texto/objetivo -- ver toggleDone.
 export default function EventosScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
 
@@ -214,11 +213,7 @@ export default function EventosScreen() {
             accessibilityLabel={goal.done ? "Marcar como pendiente" : "Marcar como completado"}
             style={styles.toggle}
           >
-            <Icon
-              name={goal.done ? "check" : "circle"}
-              size={26}
-              color={goal.done ? colors.success : colors.labelTertiary}
-            />
+            <OctagonMark filled={goal.done} size={32} />
           </Pressable>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt
@@ -263,7 +258,7 @@ export default function EventosScreen() {
       ) : null}
 
       {formOpen ? (
-        <Card>
+        <Card rule={false}>
           <Txt variant="title3">{editingId !== null ? "Editar evento" : "Nuevo evento"}</Txt>
           <TextField
             placeholder="Título del evento"
@@ -324,7 +319,7 @@ export default function EventosScreen() {
 
       {goals.length === 0 && !formOpen ? (
         <Card>
-          <Txt variant="headline">Todavía no hay eventos</Txt>
+          <Txt variant="title3">Todavía no hay eventos</Txt>
           <Txt variant="subhead" tone="secondary">
             Apunta lo que viene (una competición, un peso para una fecha) y márcalo al cumplirlo.
           </Txt>

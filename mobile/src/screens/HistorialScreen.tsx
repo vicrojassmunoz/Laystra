@@ -19,6 +19,7 @@ import ExercisePickerList from "../components/ExercisePickerList";
 import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
 import SupersetBlock from "../components/SupersetBlock";
+import { Medallion } from "../components/Figures";
 import SetRow from "../components/SetRow";
 import Button from "../components/ui/Button";
 import FadeInView from "../components/ui/FadeInView";
@@ -33,6 +34,7 @@ import { Exercise, WeightUnit } from "../types/exercise";
 import { Routine } from "../types/routine";
 import { Workout, WorkoutSetCreate } from "../types/workout";
 import { parseDecimalInput } from "../utils/number";
+import { workoutFigure } from "../utils/figure";
 import { secondaryHint } from "../utils/exercisePicker";
 import { groupBySuperset, validSupersetGroups } from "../utils/superset";
 import {
@@ -52,7 +54,7 @@ import {
   summarizeByExercise,
   workoutStats,
 } from "../utils/workoutSummary";
-import { lastWorkingWeight, setLabels } from "../utils/warmup";
+import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 import { makeStyles, space, useTheme } from "../theme/theme";
 
 type State =
@@ -477,20 +479,20 @@ export default function HistorialScreen() {
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {workouts.length === 0 ? (
-            <Card>
-              <Txt variant="headline">Aún no hay entrenos</Txt>
+            <Card rule={false}>
+              <Txt variant="title3">Aún no hay entrenos</Txt>
               <Txt variant="subhead" tone="secondary">
                 Cuando guardes tu primera sesión aparecerá aquí, agrupada por mes.
               </Txt>
             </Card>
           ) : (
-            <Card>
-              <Txt variant="footnote" tone="secondary" weight="600">
+            <Card rule={false}>
+              <Txt variant="title3" accessibilityRole="header">
                 Últimos 30 días
               </Txt>
               <View style={styles.statsRow}>
                 <View>
-                  <Txt variant="title2" numeric>
+                  <Txt variant="title1" numeric>
                     {recent.length}
                   </Txt>
                   <Txt variant="footnote" tone="secondary">
@@ -498,7 +500,7 @@ export default function HistorialScreen() {
                   </Txt>
                 </View>
                 <View>
-                  <Txt variant="title2" numeric>
+                  <Txt variant="title1" numeric>
                     {formatVolume(recentVolumeKg)}
                   </Txt>
                   <Txt variant="footnote" tone="secondary">
@@ -524,6 +526,7 @@ export default function HistorialScreen() {
                   workout.routine_id != null
                     ? routineById.get(workout.routine_id)?.name ?? `Rutina #${workout.routine_id}`
                     : "Entreno libre";
+                const figure = workoutFigure(workout.routine_id, routines);
                 const isEditing = editingWorkoutId === workout.id;
                 const isOpen = expandedIds.has(workout.id);
                 const stats = workoutStats(workout);
@@ -534,7 +537,7 @@ export default function HistorialScreen() {
                   return (
                     <View key={workout.id} style={styles.editBlock}>
                       <View style={styles.editHeader}>
-                        <Txt variant="headline" style={{ flex: 1 }}>
+                        <Txt variant="title2" style={{ flex: 1 }}>
                           {routineName}
                         </Txt>
                         <Txt variant="subhead" tone="secondary" numeric>
@@ -558,7 +561,7 @@ export default function HistorialScreen() {
                             // combinarlo con el índice del tramo para que la key
                             // sea única.
                             <Card key={`${group.exerciseId}-${groupIndex}`}>
-                              <Txt variant="headline">{name}</Txt>
+                              <Txt variant="title3">{name}</Txt>
                               <WeightUnitChips
                                 value={group.unit}
                                 onChange={(unit) => changeEditUnit(groupIndex, unit, bodyWeightOn(state.bodyMetrics, workout.date))}
@@ -569,6 +572,7 @@ export default function HistorialScreen() {
                                 <SetRow
                                   key={setDraft.id}
                                   label={setLabels(group.sets)[setIndex]}
+                                  mark={setMarks(group.sets)[setIndex]}
                                   warmup={setDraft.warmup}
                                   onToggleWarmup={() =>
                                     updateEditSet(groupIndex, setIndex, { warmup: !setDraft.warmup })
@@ -638,7 +642,7 @@ export default function HistorialScreen() {
                       })}
 
                       <Card>
-                        <Txt variant="headline">Sensaciones</Txt>
+                        <Txt variant="title3">Sensaciones</Txt>
                         <TextField
                           multiline
                           placeholder="¿Cómo te sentiste? (opcional)"
@@ -701,6 +705,7 @@ export default function HistorialScreen() {
                       accessibilityState={{ expanded: isOpen }}
                       style={styles.cardHeader}
                     >
+                      <Medallion figure={figure} size={56} />
                       <View style={{ flex: 1, gap: 2 }}>
                         <Txt variant="headline">{routineName}</Txt>
                         <Txt variant="subhead" tone="secondary" numeric>
@@ -723,17 +728,13 @@ export default function HistorialScreen() {
                     </Pressable>
 
                     {workout.notes ? (
-                      <View style={styles.notesRow}>
-                        <Icon name="note" size={15} color={colors.labelSecondary} />
                         <Txt
                           variant="subhead"
                           tone="secondary"
                           numberOfLines={isOpen ? undefined : 1}
-                          style={{ flex: 1 }}
                         >
                           {workout.notes}
                         </Txt>
-                      </View>
                     ) : null}
 
                     {isOpen ? (
@@ -777,7 +778,6 @@ export default function HistorialScreen() {
             <Button
               title={exporting ? "Exportando..." : "Exportar CSV"}
               variant="plain"
-              icon="note"
               disabled={exporting}
               onPress={handleExportCsv}
             />
@@ -815,15 +815,14 @@ export default function HistorialScreen() {
 const useStyles = makeStyles(({ colors }) => ({
   statsRow: { flexDirection: "row", gap: space.xxxl },
   monthBlock: { gap: space.md },
-  cardHeader: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  notesRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
   exerciseBlock: {
     paddingTop: space.md,
     borderTopWidth: 1,
     borderTopColor: colors.separator,
     gap: 2,
   },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.sm },
+  actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.lg },
   editBlock: { gap: space.md },
   editHeader: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
   editActions: { flexDirection: "row", gap: space.md },
@@ -832,8 +831,9 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.bg,
   },
   content: {
-    padding: space.lg,
+    paddingHorizontal: space.xxl,
+    paddingTop: space.lg,
     paddingBottom: space.xxxl * 2,
-    gap: space.lg,
+    gap: space.xxl,
   },
 }));

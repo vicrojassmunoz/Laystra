@@ -1,5 +1,6 @@
-// Archivo de capturas con fecha: node capturas.mjs <home|todas> [nombre]
+// Archivo de capturas con fecha: node capturas.mjs <home|todas|texto del nombre> [nombre]
 // Guarda en capturas/AAAA-MM-DD-<nombre>/{claro,oscuro}/ a 1170x2532 (tamaño iPhone).
+// ANCHO=320 prueba otro ancho de pantalla.
 // No escribe en la base de datos: aborta todo lo que no sea lectura.
 import fs from "node:fs";
 import path from "node:path";
@@ -45,6 +46,35 @@ const planned = {
 const text = (t) => (p) => p.getByText(t, { exact: true }).filter({ visible: true }).first().click();
 const label = (t) => (p) => p.getByLabel(t).first().click();
 
+const fill = (which, values) => async (p) => {
+  for (const [i, v] of values.entries()) await p.getByPlaceholder(which).nth(i).fill(v);
+};
+const down = (y) => async (p) => {
+  await p.mouse.move(195, 600);
+  await p.mouse.wheel(0, y);
+};
+const history = {
+  "/workouts": [trained(today, push, 91), ...week, ...workouts],
+};
+const summary = await get(`/analytics/summary?date=${today}`);
+const analytics = {
+  "/analytics/summary": {
+    ...summary,
+    week_tonnage: 13740,
+    weekly_tonnage: [9200, 10100, 0, 11800, 12100, 10900, 12600, 13740].map((tonnage, i) => ({
+      start: today,
+      end: today,
+      tonnage,
+      workouts: i === 2 ? 0 : 2,
+    })),
+    volume_by_muscle: summary.volume_by_muscle.map((m, i) => ({ ...m, tonnage: [3100, 5200, 1900, 1400, 1100, 0, 0, 0][i] ?? 0 })),
+    recent_prs: [
+      { exercise_id: 1, exercise_name: "Dominadas", date: today, weight: 70, unit: "bw", reps: 9, is_weight_pr: false, is_volume_pr: true },
+      { exercise_id: 2, exercise_name: "Curl martillo", date: dayOfWeek(0), weight: 14, unit: "kg", reps: 8, is_weight_pr: true, is_volume_pr: true },
+    ],
+  },
+};
+
 const HOME = {
   "01-home-sin-plan": [{}, []],
   "02-home-preparado": [planned, []],
@@ -56,27 +86,47 @@ const HOME = {
   "05-home-filas": [{}, [(p) => p.getByText("Rutinas", { exact: true }).scrollIntoViewIfNeeded()]],
 };
 const REST = {
-  "06-hoy": [{}, [text(/Ver el día|^\d+ entrenos?$/)]],
-  "07-sesion": [{}, [label(`Empezar ${pull.name}`)]],
-  "08-agua": [{}, [text("Agua")]],
-  "09-historial": [{}, [text("Historial")]],
-  "10-rutinas": [{}, [text("Rutinas")]],
-  "11-progreso": [{}, [text("Progreso")]],
-  "12-analisis": [{}, [text("Análisis")]],
-  "13-semana": [{}, [label("Tu semana")]],
-  "14-eventos": [{}, [text("Eventos")]],
-  "15-habitos": [{}, [text("Hábitos")]],
-  "16-perfil": [{}, [text("Perfil")]],
+  "06-hoy": [planned, [text("Ver el día")]],
+  "07-hoy-hecho": [history, [text("1 entreno"), text("Ver ejercicios")]],
+  "08-sesion": [{}, [label(`Empezar ${pull.name}`)]],
+  "09-sesion-en-marcha": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9", "8"])]],
+  "10-sesion-super-serie": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9"]), down(520)]],
+  "11-sesion-elegir": [{}, [label("Empezar entreno libre")]],
+  "12-agua": [{}, [text("Agua")]],
+  "13-agua-ajustar": [{}, [text("Agua"), text("Ajustar")]],
+  "14-historial": [history, [text("Historial")]],
+  "15-historial-abierto": [history, [text("Historial"), text(push.name)]],
+  "16-historial-editar": [history, [text("Historial"), text(push.name), text("Editar")]],
+  "17-rutinas": [{}, [text("Rutinas")]],
+  "18-rutinas-abierta": [{}, [text("Rutinas"), text(pull.name)]],
+  "19-rutinas-editar": [{}, [text("Rutinas"), text(pull.name), text("Editar"), down(3000)]],
+  "20-progreso": [{}, [text("Progreso")]],
+  "21-progreso-ejercicio": [{}, [text("Progreso"), text("Dominadas")]],
+  "22-analisis": [analytics, [text("Análisis")]],
+  "23-analisis-abajo": [analytics, [text("Análisis"), down(700)]],
+  "24-semana": [planned, [label("Tu semana")]],
+  "25-semana-elegir": [planned, [label("Tu semana"), text("Jueves")]],
+  "26-eventos": [{}, [text("Eventos")]],
+  "27-eventos-nuevo": [{}, [text("Eventos"), text("Nuevo evento")]],
+  "28-habitos": [{}, [text("Hábitos")]],
+  "29-perfil": [{}, [text("Perfil")]],
+  "30-perfil-abajo": [{}, [text("Perfil"), down(700)]],
 };
 
-const shots = what === "todas" ? { ...HOME, ...REST } : HOME;
+const all = { ...HOME, ...REST };
+const shots =
+  what === "todas"
+    ? all
+    : what === "home"
+      ? HOME
+      : Object.fromEntries(Object.entries(all).filter(([n]) => n.includes(what)));
 const jobs = Object.entries(shots).flatMap(([n, s]) => ["claro", "oscuro"].map((mode) => [n, s, mode]));
 const browser = await chromium.launch({ headless: true, executablePath: HELIUM });
 let failed = 0;
 
 async function shoot([n, [mock, steps], mode]) {
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: Number(process.env.ANCHO ?? 390), height: 844 },
     deviceScaleFactor: 3,
     colorScheme: mode === "claro" ? "light" : "dark",
   });
@@ -93,6 +143,7 @@ async function shoot([n, [mock, steps], mode]) {
       return (response ? route.fulfill({ response }) : route.abort()).catch(() => {});
     });
     const page = await context.newPage();
+    page.on("pageerror", (e) => console.log("ERROR DE PÁGINA", mode, n, e.message.split("\n")[0]));
     page.setDefaultTimeout(15000);
     await page.goto(WEB, { waitUntil: "networkidle", timeout: 60000 });
     await page.getByText("Rutinas", { exact: true }).waitFor();
@@ -102,6 +153,10 @@ async function shoot([n, [mock, steps], mode]) {
     }
     await page.waitForTimeout(500);
     fs.mkdirSync(path.join(out, mode), { recursive: true });
+    const overflow = await page.evaluate(
+      () => [...document.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && e.getBoundingClientRect().width).length
+    );
+    if (overflow) console.log("DESBORDA", mode, n, overflow);
     await page.screenshot({ path: path.join(out, mode, `${n}.png`) });
   } catch (error) {
     failed += 1;
@@ -111,7 +166,7 @@ async function shoot([n, [mock, steps], mode]) {
 }
 
 await Promise.all(
-  [0, 1, 2].map(async () => {
+  [0, 1, 2, 3].map(async () => {
     while (jobs.length) await shoot(jobs.shift());
   })
 );

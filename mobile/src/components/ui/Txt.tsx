@@ -1,6 +1,6 @@
 import { StyleProp, Text, TextProps, TextStyle } from "react-native";
 
-import { TypeVariant, type, useTheme } from "../../theme/theme";
+import { TypeVariant, type, useTheme, fonts } from "../../theme/theme";
 
 export type Tone =
   | "label"
@@ -10,9 +10,7 @@ export type Tone =
   | "onTint"
   | "danger"
   | "success"
-  | "warning"
-  | "water"
-  | "gold";
+  | "warning";
 
 type Props = TextProps & {
   variant?: TypeVariant;
@@ -36,7 +34,7 @@ export default function Txt({
   style,
   ...rest
 }: Props) {
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
   const color =
     tone === "label"
       ? colors.label
@@ -48,13 +46,11 @@ export default function Txt({
 
   // Con fuentes propias el peso va en la familia, no en fontWeight.
   const heavy = Number(weight ?? type[variant].fontWeight) >= 600;
-  const family: TextStyle | null = fonts
-    ? {
-        fontFamily: DISPLAY.has(variant) ? fonts.display : heavy ? fonts.bodyBold : fonts.body,
-        fontWeight: "normal",
-        letterSpacing: 0,
-      }
-    : null;
+  const family: TextStyle = {
+    fontFamily: DISPLAY.has(variant) ? fonts.display : heavy ? fonts.bodyBold : fonts.body,
+    fontWeight: "normal",
+    letterSpacing: 0,
+  };
 
   return (
     <Text

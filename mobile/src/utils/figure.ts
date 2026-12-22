@@ -17,3 +17,11 @@ export function figureFor(routine: { id: number; name: string } | null): Figure 
   const name = routine.name.toLowerCase();
   return RULES.find(([, rule]) => rule.test(name))?.[0] ?? FALLBACK[routine.id % FALLBACK.length];
 }
+
+// La de un entreno guardado. Si su rutina ya no existe, cuenta como libre.
+export function workoutFigure(
+  routineId: number | null,
+  routines: { id: number; name: string }[]
+): Figure {
+  return figureFor(routines.find((r) => r.id === routineId) ?? null);
+}

@@ -15,13 +15,13 @@ import PickerField from "../components/PickerField";
 import Button from "../components/ui/Button";
 import { Card, SectionHeader } from "../components/ui/Card";
 import Chip from "../components/ui/Chip";
-import Icon from "../components/ui/Icon";
+import OctagonMark from "../components/ui/OctagonMark";
 import ProgressBar from "../components/ui/ProgressBar";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space } from "../theme/theme";
 import { Habit, HabitKind, HabitProgress } from "../types/habit";
 import { showAlert } from "../utils/alert";
 import { useOnNewDay } from "../utils/useOnNewDay";
@@ -76,7 +76,6 @@ function payloadOf(h: Habit, patch: Partial<Habit> = {}) {
 // check y count se registran aquí.
 export default function HabitosScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -287,11 +286,7 @@ export default function HabitosScreen() {
               accessibilityLabel={`Marcar ${habit.name}`}
               style={styles.toggle}
             >
-              <Icon
-                name={item.done ? "check" : "circle"}
-                size={26}
-                color={item.done ? colors.success : colors.labelTertiary}
-              />
+              <OctagonMark filled={item.done} size={32} />
             </Pressable>
           ) : null}
           <View style={{ flex: 1, gap: 2 }}>
@@ -328,7 +323,6 @@ export default function HabitosScreen() {
         {habit.kind !== "check" ? (
           <ProgressBar
             value={ratio}
-            tone={habit.kind === "water" ? "water" : item.done ? "success" : "tint"}
           />
         ) : null}
       </Card>
@@ -347,7 +341,7 @@ export default function HabitosScreen() {
           onPress={() => setCreating(true)}
         />
       ) : (
-        <Card>
+        <Card rule={false}>
           <Txt variant="title3">{editing ? "Editar hábito" : "Nuevo hábito"}</Txt>
           <TextField
             placeholder="Nombre (p. ej. Creatina)"
@@ -431,7 +425,7 @@ export default function HabitosScreen() {
 
       {today.length === 0 && !formOpen ? (
         <Card>
-          <Txt variant="headline">No hay hábitos activos</Txt>
+          <Txt variant="title3">No hay hábitos activos</Txt>
           <Txt variant="subhead" tone="secondary">
             Crea uno (creatina, estiramientos...) y ponle un recordatorio si quieres.
           </Txt>

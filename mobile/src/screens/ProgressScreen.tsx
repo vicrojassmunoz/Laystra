@@ -8,11 +8,11 @@ import { fetchWorkouts } from "../api/workouts";
 import BarChart from "../components/BarChart";
 import Button from "../components/ui/Button";
 import { Card, Section, SectionHeader } from "../components/ui/Card";
-import Icon from "../components/ui/Icon";
+import Tag from "../components/ui/Tag";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space } from "../theme/theme";
 import { Exercise } from "../types/exercise";
 import { ProgressResponse } from "../types/progress";
 import { Workout } from "../types/workout";
@@ -92,14 +92,13 @@ function buildOverviews(exercises: Exercise[], workouts: Workout[]): Overview[] 
 const useStyles = makeStyles(() => ({
   statsRow: { flexDirection: "row", justifyContent: "space-between", gap: space.lg },
   stat: { flex: 1, gap: 2 },
-  trophyValue: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  bestValue: { flexDirection: "row", alignItems: "center", gap: space.sm },
 }));
 
 // Progreso: primero tus ejercicios con datos (los más recientes arriba); al
 // tocar uno, su evolución en gráfico y sesión a sesión.
 export default function ProgressScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
 
@@ -174,10 +173,10 @@ export default function ProgressScreen() {
     const unit = selected.unit;
     return (
       <Screen>
-        <View style={{ alignSelf: "flex-start", marginLeft: -space.sm }}>
+        <View style={{ alignSelf: "flex-start" }}>
           <Button title="Todos los ejercicios" variant="plain" size="compact" onPress={() => select(null)} />
         </View>
-        <Txt variant="title2">{selected.name}</Txt>
+        <Txt variant="title1">{selected.name}</Txt>
 
         {detail.status === "loading" ? <ScreenLoadingInline /> : null}
         {detail.status === "error" ? (
@@ -210,18 +209,15 @@ export default function ProgressScreen() {
                         <Txt variant="footnote" tone="secondary">
                           Mejor peso
                         </Txt>
-                        <View style={styles.trophyValue}>
-                          <Icon name="trophy" size={16} color={colors.gold} />
-                          <Txt variant="headline" numeric>
+                                                  <Txt variant="title2" numeric>
                             {weightText(best.best_weight, bestUnit)}
                           </Txt>
-                        </View>
                       </View>
                       <View style={styles.stat}>
                         <Txt variant="footnote" tone="secondary">
                           Último
                         </Txt>
-                        <Txt variant="headline" numeric>
+                        <Txt variant="title2" numeric>
                           {weightText(last.best_weight, last.unit ?? unit)}
                         </Txt>
                       </View>
@@ -229,7 +225,7 @@ export default function ProgressScreen() {
                         <Txt variant="footnote" tone="secondary">
                           Sesiones
                         </Txt>
-                        <Txt variant="headline" numeric>
+                        <Txt variant="title2" numeric>
                           {points.length}
                         </Txt>
                       </View>
@@ -265,11 +261,9 @@ export default function ProgressScreen() {
                           title={dayLabel(point.date)}
                           subtitle={`${point.total_reps} reps en total`}
                           value={
-                            <View style={styles.trophyValue}>
-                              {point === best ? (
-                                <Icon name="trophy" size={15} color={colors.gold} />
-                              ) : null}
-                              <Txt variant="body" tone="secondary" numeric>
+                            <View style={styles.bestValue}>
+                              {point === best ? <Tag record>Récord</Tag> : null}
+                              <Txt weight="700" numeric>
                                 {weightText(point.best_weight, point.unit ?? unit)}
                               </Txt>
                             </View>
@@ -291,8 +285,8 @@ export default function ProgressScreen() {
   return (
     <Screen>
       {overviews.length === 0 ? (
-        <Card>
-          <Txt variant="headline">Aún no hay datos</Txt>
+        <Card rule={false}>
+          <Txt variant="title3">Aún no hay datos</Txt>
           <Txt variant="subhead" tone="secondary">
             Cuando guardes entrenos verás aquí cada ejercicio con su mejor peso y su evolución.
           </Txt>

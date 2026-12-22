@@ -1,18 +1,16 @@
 import { View } from "react-native";
 
-import { makeStyles, space, useTheme } from "../../theme/theme";
+import { makeStyles, space } from "../../theme/theme";
 import { BodyMetric } from "../../types/bodyMetric";
 import { dayLabel } from "../../utils/workoutSummary";
 import BarChart from "../BarChart";
 import { Card } from "../ui/Card";
-import Icon from "../ui/Icon";
 import Txt from "../ui/Txt";
 
 const useStyles = makeStyles(() => ({
   stats: { flexDirection: "row", gap: space.lg },
   stat: { flex: 1, gap: 2 },
   value: { flexDirection: "row", alignItems: "baseline", gap: space.xs },
-  trend: { flexDirection: "row", alignItems: "center", gap: space.xs },
 }));
 
 function parseIso(iso: string): Date {
@@ -54,12 +52,11 @@ function trendText(chron: BodyMetric[]): string | null {
 // llega ordenado de más nueva a más vieja.
 export default function BodyProgress({ metrics }: { metrics: BodyMetric[] }) {
   const styles = useStyles();
-  const { colors } = useTheme();
 
   if (metrics.length === 0) {
     return (
-      <Card>
-        <Txt variant="headline">Tu progreso</Txt>
+      <Card rule={false}>
+        <Txt variant="title3">Tu progreso</Txt>
         <Txt variant="subhead" tone="secondary">
           Aún no hay mediciones. Añade tu peso abajo y aquí verás cómo evoluciona; los ejercicios
           de peso corporal (PC) usan la última medición.
@@ -87,8 +84,8 @@ export default function BodyProgress({ metrics }: { metrics: BodyMetric[] }) {
   const floor = Math.max(0, Math.floor(min - Math.max(1, (max - min) * 0.5)));
 
   return (
-    <Card>
-      <Txt variant="footnote" tone="secondary" weight="600">
+    <Card rule={false}>
+      <Txt variant="title3" accessibilityRole="header">
         Peso corporal
       </Txt>
       <View style={styles.stats}>
@@ -142,12 +139,9 @@ export default function BodyProgress({ metrics }: { metrics: BodyMetric[] }) {
       </View>
 
       {trend ? (
-        <View style={styles.trend}>
-          <Icon name="progress" size={16} color={colors.labelSecondary} />
           <Txt variant="subhead" tone="secondary" numeric>
             {trend}
           </Txt>
-        </View>
       ) : null}
 
       {fatLatest ? (

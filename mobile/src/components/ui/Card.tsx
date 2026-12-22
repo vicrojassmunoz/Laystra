@@ -1,56 +1,45 @@
 import { Children, ReactNode, isValidElement } from "react";
 import { StyleProp, View, ViewStyle } from "react-native";
 
-import { makeStyles, radius, space } from "../../theme/theme";
+import { makeStyles, space } from "../../theme/theme";
 import Txt from "./Txt";
 
 const useStyles = makeStyles(({ colors }) => ({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderCurve: "continuous",
-    overflow: "hidden",
-  },
-  padded: { padding: space.lg, gap: space.sm },
-  header: { paddingHorizontal: space.lg + 4, marginBottom: space.sm },
-  footer: { paddingHorizontal: space.lg + 4, marginTop: space.sm },
-  separator: {
-    height: 1,
-    backgroundColor: colors.separator,
-    marginLeft: space.lg,
-    opacity: 0.9,
-  },
+  card: { gap: space.md },
+  rule: { borderTopWidth: 1, borderTopColor: colors.separator, paddingTop: space.lg },
+  header: { marginBottom: space.sm },
+  footer: { marginTop: space.sm },
+  row: { borderTopWidth: 1, borderTopColor: colors.separator },
 }));
 
-// Superficie agrupada (secondarySystemGroupedBackground). Una sola elevación:
-// el cambio de fondo contra la pantalla, sin sombra ni borde. Nunca anidar tarjetas.
+// Bloque de contenido: un filete arriba y nada más (ni fondo ni esquinas).
 export function Card({
   children,
-  padded = true,
+  rule = true,
   style,
 }: {
   children: ReactNode;
-  padded?: boolean;
+  // false en el primer bloque de una pantalla: bajo la cabecera el filete sobra.
+  rule?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
-  return <View style={[styles.card, padded && styles.padded, style]}>{children}</View>;
+  return <View style={[styles.card, rule && styles.rule, style]}>{children}</View>;
 }
 
-// Encabezado de sección estilo iOS (footnote, secundario).
+// Título de sección.
 export function SectionHeader({ children }: { children: string }) {
   const styles = useStyles();
   return (
     <View style={styles.header}>
-      <Txt variant="footnote" tone="secondary" weight="600">
+      <Txt variant="title3" accessibilityRole="header">
         {children}
       </Txt>
     </View>
   );
 }
 
-// Lista agrupada estilo iOS: encabezado opcional, filas con separador de 1px
-// con sangría y pie opcional. Los hijos suelen ser <Row/>.
+// Lista: título opcional, filas separadas por filetes y pie opcional. Los hijos suelen ser <Row/>.
 export function Section({
   title,
   footer,
@@ -66,14 +55,11 @@ export function Section({
   return (
     <View>
       {title ? <SectionHeader>{title}</SectionHeader> : null}
-      <Card padded={false}>
-        {items.map((child, index) => (
-          <View key={index}>
-            {index > 0 ? <View style={styles.separator} /> : null}
-            {child}
-          </View>
-        ))}
-      </Card>
+      {items.map((child, index) => (
+        <View key={index} style={styles.row}>
+          {child}
+        </View>
+      ))}
       {footer ? (
         <View style={styles.footer}>
           <Txt variant="footnote" tone="secondary">

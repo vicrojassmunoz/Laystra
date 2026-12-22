@@ -2,7 +2,7 @@ import { ReactNode, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from "react-native";
 
 import { createExercise, updateExercise } from "../api/exercises";
-import { makeStyles, space } from "../theme/theme";
+import { SCRIM, makeStyles, sheetSurface, space } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { findSimilar } from "../utils/exerciseMatch";
 import { MUSCLE_GROUP_ORDER, filterExercises, groupExercisesByMuscle } from "../utils/exercisePicker";
@@ -65,24 +65,15 @@ const useStyles = makeStyles(({ colors }) => ({
   exerciseRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   exerciseSelection: { flex: 1 },
   topActions: { gap: space.sm, marginBottom: space.sm },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
   avoider: { maxHeight: "92%" },
   sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: space.md,
-    paddingHorizontal: space.xl,
+    ...sheetSurface(colors),
+    paddingTop: space.xl,
+    paddingHorizontal: space.xxl,
     paddingBottom: space.xxl,
     gap: space.md,
     flexShrink: 1,
-  },
-  grabber: {
-    alignSelf: "center",
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.labelTertiary,
   },
   formScroll: { flexShrink: 1 },
   formContent: { gap: space.md, paddingBottom: space.sm },
@@ -257,7 +248,7 @@ export default function ExercisePickerList({
         {groups.map((group) => (
           <View key={group.label}>
             <View style={styles.sectionHeader}>
-              <Txt variant="footnote" tone="secondary" weight="600">
+              <Txt variant="headline">
                 {group.label}
               </Txt>
             </View>
@@ -268,7 +259,7 @@ export default function ExercisePickerList({
         {suggestions.length > 0 ? (
           <View>
             <View style={styles.sectionHeader}>
-              <Txt variant="footnote" tone="secondary" weight="600">
+              <Txt variant="headline">
                 ¿Querías decir…?
               </Txt>
             </View>
@@ -289,8 +280,7 @@ export default function ExercisePickerList({
             keyboardVerticalOffset={0}
           >
             <View style={styles.sheet}>
-              <View style={styles.grabber} />
-              <Txt variant="title3" style={{ textAlign: "center" }}>
+              <Txt variant="title3">
                 {editingId === null ? "Nuevo ejercicio" : "Editar ejercicio"}
               </Txt>
 

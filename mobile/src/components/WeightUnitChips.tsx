@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 
-import { makeStyles, radius, space, useTheme } from "../theme/theme";
+import { makeStyles, space, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
 import { showAlert } from "../utils/alert";
 import { formatWeightUnit } from "../utils/weightUnit";
@@ -26,9 +26,8 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: "center",
     paddingHorizontal: space.sm,
     alignItems: "center",
-    borderRadius: radius.control,
-    borderCurve: "continuous",
-    backgroundColor: colors.fill,
+    borderBottomWidth: 1.5,
+    borderBottomColor: colors.separator,
   },
 }));
 

@@ -6,7 +6,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -34,7 +33,7 @@ import { WeightUnitChips } from "../components/WeightUnitChips";
 import { ExerciseDraft, FormTarget, useSession } from "../session/SessionContext";
 import { findNextSet } from "../liveActivity/content";
 import { haptic } from "../motion/motion";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { SCRIM, makeStyles, sheetSurface, space, useTheme } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { RootStackParamList } from "../types/navigation";
 import { Routine, RoutineExerciseCreate } from "../types/routine";
@@ -50,7 +49,7 @@ import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "..
 import { convertWeight, toKg } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
 import { useOnNewDay } from "../utils/useOnNewDay";
-import { lastWorkingWeight, setLabels } from "../utils/warmup";
+import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 
 type State =
   | { status: "loading" }
@@ -1372,7 +1371,7 @@ export default function SesionScreen() {
           />
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <OfflineBanner />
-            <Txt variant="title2">{headerRoutineName(formTarget, state.data)}</Txt>
+            <Txt variant="title1">{headerRoutineName(formTarget, state.data)}</Txt>
 
             {state.data.exercises.length === 0 && formRows.length === 0 && (
               <Txt variant="subhead" tone="secondary">
@@ -1452,7 +1451,7 @@ export default function SesionScreen() {
                         accessibilityState={submitted ? { expanded: !collapsed } : undefined}
                         style={styles.cardHeader}
                       >
-                        <Txt variant="headline" style={{ flex: 1 }}>
+                        <Txt variant="title3" style={{ flex: 1 }}>
                           {row.exercise.exercise_name}
                         </Txt>
                         {submitted ? (
@@ -1487,6 +1486,7 @@ export default function SesionScreen() {
                             <SetRow
                               key={setDraft.id}
                               label={setLabels(row.sets)[setIndex]}
+                              mark={setMarks(row.sets)[setIndex]}
                               warmup={setDraft.warmup}
                               onToggleWarmup={() =>
                                 updateSet(exerciseIndex, setIndex, { warmup: !setDraft.warmup })
@@ -1585,7 +1585,7 @@ export default function SesionScreen() {
 
             {!skipped && formRows.length > 0 && (!submitted || notes.trim() !== "") && (
               <Card>
-                <Txt variant="headline">Sensaciones</Txt>
+                <Txt variant="title3">Sensaciones</Txt>
                 <TextField
                   multiline
                   placeholder="¿Cómo te sentiste? (opcional)"
@@ -1619,7 +1619,6 @@ export default function SesionScreen() {
                         title="Guardar como rutina"
                         variant="tinted"
                         size="large"
-                        icon="routines"
                         fullWidth
                         onPress={() => openRoutinePrompt(buildRoutineExercises(formRows))}
                       />
@@ -1806,7 +1805,7 @@ export default function SesionScreen() {
                 keyboardVerticalOffset={0}
               >
                 <Pressable accessible={false} style={[styles.modalCard, { gap: space.md }]} onPress={() => {}}>
-                  <Txt variant="title3" style={{ textAlign: "center" }}>
+                  <Txt variant="title3">
                     Guardar como rutina
                   </Txt>
                   <Txt variant="subhead" tone="secondary">
@@ -1860,9 +1859,10 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.bg,
   },
   content: {
-    padding: space.lg,
+    paddingHorizontal: space.xxl,
+    paddingTop: space.lg,
     paddingBottom: space.xxxl * 2,
-    gap: space.lg,
+    gap: space.xxl,
   },
   summaryRow: {
     flexDirection: "row",
@@ -1880,7 +1880,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: SCRIM,
     justifyContent: "flex-end",
   },
   // Ver comentario equivalente en RoutinesScreen.tsx: el tope de altura debe
@@ -1893,10 +1893,8 @@ const useStyles = makeStyles(({ colors }) => ({
     maxHeight: "92%",
   },
   modalCard: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: 20,
+    ...sheetSurface(colors),
+    padding: space.xxl,
     flexShrink: 1,
   },
   list: {

@@ -47,7 +47,7 @@ export default function PickerOption({
           </Txt>
         ) : null}
       </View>
-      {selected ? <Icon name="check" size={22} color={colors.success} /> : null}
+      {selected ? <Icon name="check" size={22} color={colors.tint} /> : null}
     </Pressable>
   );
 }
@@ -62,6 +62,6 @@ const useStyles = makeStyles(({ colors }) => ({
     borderBottomWidth: 1,
     borderBottomColor: colors.separator,
   },
-  pressed: { backgroundColor: colors.fill },
+  pressed: { opacity: 0.6 },
   text: { flex: 1, gap: 1 },
 }));

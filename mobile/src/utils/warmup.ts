@@ -8,6 +8,12 @@ export function setLabels(sets: { warmup?: boolean }[]): string[] {
   return sets.map((s) => (s.warmup ? "Calent." : `Serie ${++n}`));
 }
 
+// Lo mismo para el octógono: solo el número.
+export function setMarks(sets: { warmup?: boolean }[]): string[] {
+  let n = 0;
+  return sets.map((s) => (s.warmup ? "" : String(++n)));
+}
+
 // Peso que hereda una serie nueva: el de la última efectiva (nunca el del
 // calentamiento).
 export function lastWorkingWeight(sets: Draft[]): string {

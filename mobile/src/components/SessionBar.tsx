@@ -3,11 +3,10 @@ import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { STATE_MS, transition } from "../motion/motion";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space } from "../theme/theme";
 import { REST_OPTIONS } from "../utils/restTimer";
 import Button from "./ui/Button";
 import Chip from "./ui/Chip";
-import Icon from "./ui/Icon";
 import Txt from "./ui/Txt";
 
 type Props = {
@@ -46,9 +45,9 @@ export function formatClock(totalSeconds: number): string {
 const useStyles = makeStyles(({ colors }) => ({
   bar: {
     backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.separator,
-    paddingHorizontal: space.lg,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.tint,
+    paddingHorizontal: space.xxl,
     paddingVertical: space.md,
     gap: space.sm,
   },
@@ -58,8 +57,7 @@ const useStyles = makeStyles(({ colors }) => ({
   buttons: { flexDirection: "row", alignItems: "center", gap: space.sm },
   restRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   restAdjust: { flexDirection: "row", gap: space.sm },
-  restPresets: { flexDirection: "row", gap: space.sm },
-  tipRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  restPresets: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
 }));
 
 // Barra de asistencia en sesión: cronómetro de sesión, cuenta atrás de descanso
@@ -81,7 +79,6 @@ export default function SessionBar({
   tip,
 }: Props) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -145,7 +142,7 @@ export default function SessionBar({
             disabled={startedAt === null}
             onPress={onTogglePause}
           />
-          <Button title="Completar" icon="check" variant="filled" size="compact" onPress={onComplete} />
+          <Button title="Completar" variant="filled" size="compact" onPress={onComplete} />
           <Button
             title="Terminar sesión sin guardar"
             icon="stop"
@@ -206,12 +203,9 @@ export default function SessionBar({
         </Txt>
       ) : null}
       {tip ? (
-        <View style={styles.tipRow}>
-          <Icon name="tip" size={15} color={colors.labelSecondary} />
-          <Txt variant="footnote" tone="secondary" style={{ flex: 1 }}>
-            {tip}
-          </Txt>
-        </View>
+        <Txt variant="footnote" tone="secondary">
+          {tip}
+        </Txt>
       ) : null}
     </Animated.View>
   );

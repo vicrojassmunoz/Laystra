@@ -1,35 +1,31 @@
 import { Pressable, View } from "react-native";
 
-import { makeStyles, radius, space, useTheme } from "../theme/theme";
+import { makeStyles, space, TOUCH, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
 import { PrFlags } from "../utils/pr";
 import { formatWeightUnit } from "../utils/weightUnit";
 import PrBadge from "./PrBadge";
 import RestLine from "./RestLine";
 import Icon from "./ui/Icon";
+import OctagonMark from "./ui/OctagonMark";
 import TextField from "./ui/TextField";
 import Txt from "./ui/Txt";
 import { LockedBodyweightLabel } from "./WeightUnitChips";
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(() => ({
   wrap: { gap: space.xs },
   row: { flexDirection: "row", alignItems: "center", gap: space.sm },
   field: { flex: 1, textAlign: "center" },
-  chip: {
-    minHeight: 36,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: radius.control,
-    backgroundColor: colors.fill,
-  },
-  chipWarmup: { backgroundColor: colors.tintSoft },
+  // Alto fijo: la fila no crece al pasar de número a "cal.".
+  mark: { width: TOUCH, height: TOUCH },
   remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 }));
 
 type Props = {
-  // Texto a la izquierda: "Serie 1" o el nombre del ejercicio dentro de una super-serie.
+  // Nombre para VoiceOver: "Serie 1", o la letra del ejercicio en una super-serie.
   label: string;
-  labelWidth?: number;
+  // Lo que cabe en el octógono: "1", "A"...
+  mark: string;
   unit: WeightUnit;
   weight: string;
   reps: string;
@@ -41,7 +37,6 @@ type Props = {
   onRemove?: () => void;
   // Calentamiento: tocar la etiqueta lo marca o desmarca.
   warmup?: boolean;
-  warmupLabel?: string;
   onToggleWarmup?: () => void;
   flags?: PrFlags;
   // Descanso antes de esta serie; la línea sale si hay dato o con showEmptyRest.
@@ -50,11 +45,11 @@ type Props = {
   onChangeRest?: (seconds: number | null) => void;
 };
 
-// Fila de una serie: etiqueta, peso, reps y quitar. El badge de PR va en su
+// Fila de una serie: octógono (se rellena al apuntar las reps), peso, reps y quitar. El badge de PR va en su
 // propia línea debajo para que la fila no se desborde en 390 pt.
 export default function SetRow({
   label,
-  labelWidth = 60,
+  mark,
   unit,
   weight,
   reps,
@@ -64,7 +59,6 @@ export default function SetRow({
   onChangeReps,
   onRemove,
   warmup = false,
-  warmupLabel = "Calent.",
   onToggleWarmup,
   flags,
   restSeconds,
@@ -73,12 +67,8 @@ export default function SetRow({
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const text = warmup ? warmupLabel : label;
-  const labelText = (
-    <Txt variant="subhead" tone={warmup ? "tint" : "secondary"} numberOfLines={1}>
-      {text}
-    </Txt>
-  );
+  const text = warmup ? `calentamiento, ${label}` : label;
+  const octagon = <OctagonMark label={warmup ? "cal." : mark} filled={reps.trim() !== ""} />;
 
   return (
     <View style={styles.wrap}>
@@ -93,12 +83,12 @@ export default function SetRow({
             accessibilityRole="switch"
             accessibilityState={{ checked: warmup }}
             accessibilityLabel={`Calentamiento, ${label}`}
-            style={[styles.chip, warmup && styles.chipWarmup, { width: labelWidth }]}
+            style={styles.mark}
           >
-            {labelText}
+            {octagon}
           </Pressable>
         ) : (
-          <View style={{ width: labelWidth }}>{labelText}</View>
+          octagon
         )}
         {unit === "bw" ? (
           <LockedBodyweightLabel bodyWeightKg={bodyWeightKg} />
@@ -140,7 +130,7 @@ export default function SetRow({
         ) : null}
       </View>
       {flags && (flags.weight || flags.volume) ? (
-        <View style={{ marginLeft: labelWidth + space.sm }}>
+        <View style={{ marginLeft: TOUCH + space.sm }}>
           <PrBadge flags={flags} />
         </View>
       ) : null}

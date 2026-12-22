@@ -1,6 +1,6 @@
 import { StyleProp, View, ViewStyle } from "react-native";
 
-import { TOUCH, makeStyles, radius, space, useTheme } from "../../theme/theme";
+import { TOUCH, makeStyles, space, useTheme } from "../../theme/theme";
 import Icon, { IconName } from "./Icon";
 import PressableScale from "./PressableScale";
 import Txt from "./Txt";
@@ -11,17 +11,19 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: "center",
     justifyContent: "center",
     gap: space.sm,
-    borderCurve: "continuous",
+    borderWidth: 1.5,
+    borderColor: "transparent",
   },
-  large: { minHeight: 50, paddingHorizontal: space.xl, borderRadius: radius.card },
-  regular: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.control },
+  large: { minHeight: 54, paddingHorizontal: space.lg },
+  regular: { minHeight: TOUCH, paddingHorizontal: space.lg },
   // "compact" se ve pequeño pero conserva el área táctil de 44 pt vía hitSlop.
-  compact: { minHeight: 34, paddingHorizontal: space.md, borderRadius: radius.control },
-  filled: { backgroundColor: colors.tint },
-  tinted: { backgroundColor: colors.tintSoft },
-  plain: { backgroundColor: "transparent" },
-  destructive: { backgroundColor: colors.dangerSoft },
-  plainDestructive: { backgroundColor: "transparent" },
+  compact: { minHeight: 36, paddingHorizontal: space.md },
+  filled: { backgroundColor: colors.label },
+  tinted: { borderColor: colors.tint },
+  // Sin relleno lateral: el texto se alinea con el del contenido.
+  plain: { paddingHorizontal: 0, borderWidth: 0 },
+  destructive: { borderColor: colors.danger },
+  plainDestructive: { paddingHorizontal: 0, borderWidth: 0 },
   iconOnly: { minWidth: TOUCH, paddingHorizontal: 0 },
   disabled: { opacity: 0.4 },
   full: { alignSelf: "stretch" },
@@ -43,7 +45,7 @@ type Props = {
 };
 
 // Botón de acción. filled = acción principal de la pantalla (una por pantalla);
-// tinted = acción secundaria; plain = terciaria; destructive = borrar/descartar.
+// tinted = acción secundaria (contorno); plain = terciaria; destructive = borrar/descartar.
 // La pulsación escala 0.97 en 120 ms (PressableScale).
 export default function Button({
   title,
@@ -64,9 +66,9 @@ export default function Button({
       ? colors.onTint
       : variant === "destructive" || variant === "plainDestructive"
         ? colors.danger
-        : colors.tint;
+        : colors.label;
 
-  const verticalSlop = size === "compact" ? 5 : 0;
+  const verticalSlop = size === "compact" ? 4 : 0;
 
   return (
     <PressableScale
@@ -90,8 +92,8 @@ export default function Button({
       {iconOnly ? null : (
         <View>
           <Txt
-            variant={size === "compact" ? "subhead" : size === "large" ? "headline" : "callout"}
-            weight="600"
+            variant={size === "compact" ? "subhead" : size === "large" ? "title3" : "callout"}
+            weight="700"
             style={{ color: textColor }}
           >
             {title}

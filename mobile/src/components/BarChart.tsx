@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, pigment, space, useTheme } from "../theme/theme";
 import Txt from "./ui/Txt";
 
 // A partir de este número de barras, el gráfico ocupa todo el ancho de una tarjeta.
@@ -47,7 +47,7 @@ export default function BarChart({
   accessibilityLabel?: string;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const max = Math.max(floor, ...bars.map((b) => b.value));
 
   return (
@@ -65,10 +65,10 @@ export default function BarChart({
               <View
                 style={{
                   height: Math.max(3, ratio * height),
-                  borderTopLeftRadius: 4,
-                  borderTopRightRadius: 4,
-                  backgroundColor: bar.highlight ? colors.gold : colors.tint,
-                  opacity: bar.highlight ? 1 : 0.85,
+                  // El récord cambia de pigmento: dorado con contorno en claro, marfil en oscuro.
+                  backgroundColor: !bar.highlight ? colors.tint : isDark ? colors.label : pigment.gold,
+                  borderWidth: bar.highlight ? 1.5 : 0,
+                  borderColor: colors.label,
                 }}
               />
             </View>

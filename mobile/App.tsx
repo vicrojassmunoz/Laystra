@@ -29,7 +29,7 @@ import UserScreen from "./src/screens/UserScreen";
 import { SessionProvider } from "./src/session/SessionContext";
 import { restoreAppearance } from "./src/theme/appearance";
 import { useHabitReminders } from "./src/utils/useHabitReminders";
-import { useTheme } from "./src/theme/theme";
+import { fonts, useTheme } from "./src/theme/theme";
 import { RootStackParamList } from "./src/types/navigation";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -70,7 +70,7 @@ function Root() {
       headerShadowVisible: false,
       headerStyle: { backgroundColor: colors.bg },
       headerTintColor: colors.tint,
-      headerTitleStyle: { color: colors.label },
+      headerTitleStyle: { color: colors.label, fontFamily: fonts.display, fontSize: 20 },
       headerBackButtonDisplayMode: "minimal",
       contentStyle: { backgroundColor: colors.bg },
     }),

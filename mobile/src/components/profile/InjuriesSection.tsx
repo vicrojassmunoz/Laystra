@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, ScrollView, Switch, View } from 
 
 import { createInjury, deleteInjury, fetchInjuries, updateInjury } from "../../api/injuries";
 import { todayIsoDate } from "../../api/today";
-import { makeStyles, space, useTheme } from "../../theme/theme";
+import { SCRIM, makeStyles, sheetSurface, space, useTheme } from "../../theme/theme";
 import { Injury, InjuryInput } from "../../types/injury";
 import { showAlert } from "../../utils/alert";
 import { BODY_AREAS, SEVERITIES, bodyAreaLabel, severityLabel } from "../../utils/injuryMap";
@@ -16,24 +16,15 @@ import Txt from "../ui/Txt";
 import { useFocusEffect } from "@react-navigation/native";
 
 const useStyles = makeStyles(({ colors }) => ({
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
   avoider: { maxHeight: "92%" },
   sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: space.md,
-    paddingHorizontal: space.xl,
+    ...sheetSurface(colors),
+    paddingTop: space.xl,
+    paddingHorizontal: space.xxl,
     paddingBottom: space.xxl,
     gap: space.md,
     flexShrink: 1,
-  },
-  grabber: {
-    alignSelf: "center",
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.labelTertiary,
   },
   formScroll: { flexShrink: 1 },
   formContent: { gap: space.md, paddingBottom: space.sm },
@@ -222,8 +213,6 @@ export default function InjuriesSection() {
           {injuries.map((injury) => (
             <Row
               key={injury.id}
-              icon="info"
-              iconTone={injury.active ? "warning" : "tertiary"}
               title={injury.title}
               subtitle={`${bodyAreaLabel(injury.body_area)} · ${severityLabel(injury.severity)} · desde ${injury.since}${injury.active ? "" : " · inactiva"}`}
               titleTone={injury.active ? "label" : "secondary"}
@@ -236,7 +225,6 @@ export default function InjuriesSection() {
                   accessibilityLabel={`Lesión ${injury.title} activa`}
                 />
               }
-              chevron={false}
             />
           ))}
         </Section>
@@ -249,8 +237,7 @@ export default function InjuriesSection() {
             behavior={Platform.OS === "ios" ? "padding" : undefined}
           >
             <View style={styles.sheet}>
-              <View style={styles.grabber} />
-              <Txt variant="title3" style={{ textAlign: "center" }}>
+              <Txt variant="title3">
                 {editingId === null ? "Nueva lesión" : "Editar lesión"}
               </Txt>
 

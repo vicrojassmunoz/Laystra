@@ -2,15 +2,15 @@
 
 Lectura obligatoria antes de tocar la interfaz. Decidido con el dueño el 2026-12-22. El producto está en [PRODUCT.md](PRODUCT.md).
 
-**Estado: solo Home está migrada.** Las demás pantallas siguen con [Native Calm](docs/DESIGN-native-calm.md) y no se tocan sin el OK del dueño. No mezcles los dos sistemas en una pantalla.
+**Estado:** toda la app lo usa. Falta el icono, que exige un build nuevo.
 
 ## Idea
 Laystra se ve como una vasija griega: figuras de cerámica ática real, planas, en negro y dorado. Referencia: el juego *Apotheon*. Al abrirla debe dar épica, orgullo y ganas de entrenar.
 
-La épica vive en Home y en los récords y logros. Donde se apunta (Sesión, formularios) manda la rapidez: sin figuras. Los mitos no entran en botones ni en textos normales.
+La épica vive en Home y en los récords. Los medallones identifican entrenos en las listas. Donde se apunta (Sesión, formularios) manda la rapidez: sin figuras. Los mitos no entran en botones ni en textos normales.
 
 ## Color
-Tokens `vasija` en `mobile/src/theme/theme.ts`. Nunca hex sueltos en una pantalla.
+Tokens en `mobile/src/theme/theme.ts`. Nunca hex sueltos en una pantalla.
 
 Pigmentos de las escenas, iguales en claro y oscuro (`pigment`):
 
@@ -21,38 +21,50 @@ Pigmentos de las escenas, iguales en claro y oscuro (`pigment`):
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
 | `bg` | `#E9DCBF` | `#110E09` | Fondo |
-| `surface` | `#DCCB9F` | `#241D12` | Avisos y campos |
+| `surface` | `#DCCB9F` | `#241D12` | Campos y barra de Sesión |
 | `label` | `#110E09` | `#F6E8CC` | Texto y fondo del botón principal |
 | `labelSecondary` | `#5A4D34` | `#BBAA85` | Texto secundario |
 | `labelTertiary` | `#63553A` | `#93835F` | Texto de apoyo |
 | `separator` | `rgba(17,14,9,.28)` | `rgba(201,151,63,.35)` | Filetes de 1 pt |
-| `tint` | `#110E09` | `#C9973F` | Marca de hoy, Λ, controles |
+| `tint` | `#110E09` | `#C9973F` | Marca de hoy, Λ, contornos, opción elegida |
 | `onTint` | `#F6E8CC` | `#110E09` | Texto sobre `tint` o sobre el botón |
 
 - El dorado es plano. En claro nunca va como texto sobre arena: no se lee.
 - El bronce solo aparece dentro de las figuras.
-- `success`, `danger`, `warning` y `water` solo comunican estado.
+- `success`, `danger` y `warning` solo comunican estado.
 
 ## Tipografía
 Dos familias gratuitas (OFL) en `mobile/assets/fonts/`. Siempre a través de `Txt`.
 
-- **Piazzolla Black**: `largeTitle` 34/41, `title1` 28/34, `title2` 22/28, `title3` 20/25. Títulos y botón principal.
+- **Piazzolla Black**: `largeTitle` 34/41, `title1` 28/34, `title2` 22/28, `title3` 20/25. Títulos, cifras grandes y botones grandes.
 - **Sofia Sans**: el resto. Medium (500) normal; Bold (700) para datos, enlaces y nombres.
 - Mayúscula solo inicial. Sin versalitas ni interletrado.
 - Cada peso es una familia distinta: en React Native `fontWeight` no cambia de archivo en una fuente propia. `Txt` ya lo resuelve.
 
 ## Composición
-- Franjas de lado a lado, esquinas rectas. Márgenes: 24 pt para texto y filas, 16 pt para la semana.
+- Esquinas rectas siempre. Márgenes: 24 pt; 16 pt para la semana de Home. Entre bloques, 24 pt.
+- Un bloque es un título, un filete y su contenido (`Section`, o `SectionHeader` con `Card`). El primero de la pantalla no lleva filete (`rule={false}`).
 - Las filas se separan con filetes, no con tarjetas. Altura mínima 50 pt. Texto a la izquierda, dato en negrita a la derecha; sin icono ni flecha.
-- Botón principal: 60 pt de alto, a todo el ancho, pegado a la escena, fondo `label`. Uno por pantalla.
-- Acción secundaria: texto en negrita, 44 pt.
-- Las tarjetas solo sobreviven en los avisos (sin conexión, versión nueva).
+- Iconos solo si son el control (más, menos, pausa, desplegar, quitar).
+
+## Controles
+Componentes en `mobile/src/components/ui/`.
+
+- **Botón principal** (`filled`): fondo `label`, 54 pt. Uno por pantalla. En Home, 60 pt, de lado a lado y pegado a la escena.
+- **Secundario** (`tinted`): contorno `tint` de 1,5 pt, sin relleno. **Terciario** (`plain`): solo texto en negrita. **Destructivo**: `danger`.
+- **Opción** (`Chip`): cuadrada con contorno; elegida, rellena de `tint`.
+- **Campo** (`TextField`): fondo `surface` y línea inferior.
+- **Casilla** (`OctagonMark`): octógono hueco si está por hacer, relleno si está hecho. Con el número en las series de Sesión; vacía en hábitos y eventos.
+- **Progreso** (`ProgressBar`): contorno `tint` y relleno dorado, en ambos modos.
+- **Etiqueta** (`Tag`): contorno; la de récord, dorado macizo con tinta.
+- **Gráfica** (`BarChart`): barras `tint`; el récord, dorado con contorno en claro y marfil en oscuro.
+- **Hoja inferior**: fondo `bg` con filete `tint` de 3 pt arriba y velo de tinta al 60 %.
 
 ## Figuras
 Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobile/assets/figuras/CREDITOS.md`.
 
 - **Escena** (`Scene`): a todo el ancho, **una por pantalla**, con filete dorado de 3 pt arriba y abajo.
-- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 100 pt para elegir entreno, 54 pt en la semana (menos si no caben).
+- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 100 pt para elegir entreno, 72 pt en Rutinas, 56 pt en Hoy e Historial, 52 pt en Semana y 54 pt en la semana de Home (menos si no caben).
 - **Λ** (`Lambda`): un día sin nada. 16 pt, opacidad 0,55.
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
 - Preparado pero sin hacer: el mismo medallón con opacidad 0,38.
@@ -80,8 +92,18 @@ De arriba abajo: "Laystra" y Perfil, título, escena, acción, semana, filas.
 
 La semana cuenta lo hecho: un día pasado sin entrenar queda con la Λ, sin marca de fallo. Hoy va subrayado.
 
+## Récords
+El único sitio con escena fuera de Home: Análisis enseña a Heracles laureado si hay récords en los últimos 30 días, y nada si no los hay. En Sesión, un récord es una etiqueta dorada bajo la serie.
+
 ## Movimiento
-Solo respuesta al toque: `PressableScale` y los hápticos de `motion/motion.ts`, con sus duraciones actuales. Las figuras no se animan. Se respeta Reducir movimiento.
+Solo confirma un cambio; nunca adorna. Reanimated en el hilo de UI, curva `cubic-bezier(0.23, 1, 0.32, 1)`, sin ease-in. Valores en `motion/motion.ts`.
+
+- Pulsar (`PressableScale`): escala 0,97 y opacidad 0,8 en 120 ms. Con Reducir movimiento, solo opacidad.
+- Barras de progreso: el ancho, en 380 ms.
+- Barra de Sesión al pausar: el color, en 200 ms. Aviso flotante de sesión: entra en 180 ms y sale en 120 ms.
+- Detalle desplegado: fundido de 120 ms, sin animar la altura.
+- Hápticos, uno por acción: `tick` al cambiar de opción, `light` al añadir agua o empezar y pausar, `medium` al terminar, `success` al guardar o cumplir.
+- No se animan las figuras, las listas ni los cambios de pantalla (los pone iOS).
 
 ## Accesibilidad
 Toque mínimo de 44 pt. Texto normal con contraste de 4,5:1 o más. Las figuras no se leen en VoiceOver; el control que las contiene lleva su etiqueta.

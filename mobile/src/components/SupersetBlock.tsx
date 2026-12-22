@@ -1,12 +1,13 @@
 import { Pressable, View } from "react-native";
 
-import { makeStyles, radius, space, useTheme } from "../theme/theme";
+import { makeStyles, space, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
 import { NO_PR, PrFlags } from "../utils/pr";
 import SetRow from "./SetRow";
 import Button from "./ui/Button";
 import { Card } from "./ui/Card";
 import Icon from "./ui/Icon";
+import Tag from "./ui/Tag";
 import Txt from "./ui/Txt";
 import { WeightUnitChips } from "./WeightUnitChips";
 
@@ -57,17 +58,8 @@ type Props = {
   showEmptyRest?: boolean;
 };
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(() => ({
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  tag: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-    paddingVertical: 3,
-    paddingHorizontal: space.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.tintSoft,
-  },
   round: { gap: space.sm },
   roundHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 }));
@@ -113,24 +105,20 @@ export default function SupersetBlock({
         accessibilityState={onToggleCollapse ? { expanded: !collapsed } : undefined}
         style={styles.headerRow}
       >
-        <View style={styles.tag}>
-          <Txt variant="caption" tone="tint" weight="700">
-            Super-serie
-          </Txt>
-        </View>
+        <Tag>Super-serie</Tag>
         {onToggleCollapse ? (
           <Icon name={collapsed ? "expand" : "collapse"} size={14} color={colors.labelSecondary} />
         ) : null}
       </Pressable>
 
       {collapsed ? (
-        <Txt variant="headline">{names}</Txt>
+        <Txt variant="title3">{names}</Txt>
       ) : (
         <>
           {members.map((member, memberIndex) => (
-            <View key={`unit-${member.key}`} style={{ gap: space.xs }}>
-              <Txt variant="callout" weight="600">
-                {String.fromCharCode(65 + memberIndex)} · {member.name}
+            <View key={`unit-${member.key}`} style={{ gap: space.sm }}>
+              <Txt variant="title3">
+                {String.fromCharCode(65 + memberIndex)}. {member.name}
               </Txt>
               <WeightUnitChips
                 value={member.unit}
@@ -171,9 +159,8 @@ export default function SupersetBlock({
                     <SetRow
                       key={member.key}
                       label={String.fromCharCode(65 + memberIndex)}
-                      labelWidth={44}
+                      mark={String.fromCharCode(65 + memberIndex)}
                       warmup={setDraft.warmup}
-                      warmupLabel={`${String.fromCharCode(65 + memberIndex)} cal.`}
                       onToggleWarmup={() =>
                         onChangeSet(memberIndex, roundIndex, { warmup: !setDraft.warmup })
                       }

@@ -22,7 +22,7 @@ Las mismas comprobaciones que el CI:
 - Si cambian endpoints o estructura, actualiza el `ARCHITECTURE.md` de esa parte.
 
 ## Reglas
-- Antes de tocar la interfaz, lee `DESIGN.md` entero: es obligatorio. Solo Home está migrada; las demás pantallas esperan el OK.
+- Antes de tocar la interfaz, lee `DESIGN.md` entero: es obligatorio.
 - Se trabaja en `dev`. A `main` nunca con merge; desde `main`:
   `git checkout dev -- backend mobile .gitignore .github README.md LICENSE docs/assets` (un directorio nuevo de código hay que añadirlo; el README solo puede enlazar a lo que está en esta lista).
 - Hay datos reales en producción: avisa antes de cualquier cambio de esquema.
@@ -36,6 +36,6 @@ Las mismas comprobaciones que el CI:
 
 ## Documentos
 - `docs/HANDOFF.md`: estado y despliegue; léelo antes de planificar.
-- `PRODUCT.md` y `DESIGN.md`: producto y sistema visual. `docs/DESIGN-native-calm.md`: el de las pantallas sin migrar.
+- `PRODUCT.md` y `DESIGN.md`: producto y sistema visual.
 - `backend/docs/ARCHITECTURE.md` y `mobile/docs/ARCHITECTURE.md`: detalle técnico.
 - `tools/visual/README.md`: ver la UI sin Mac.
