@@ -32,8 +32,8 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 ## Descanso (en curso, plan aprobado el 2026-12-22)
 
 1. Live Activity durante toda la sesión, con diseño: publicada y comprobada en el iPhone (el diseño llega por EAS Update, sin build). Añadida después la duración total del descanso en la cabecera.
-2. Ajustar el descanso en curso: botones 1:00/1:30/2:00/3:00 contando desde la última serie, aunque ya haya terminado. Duración por defecto global (Perfil). **Hecho en `dev`, sin publicar ni probar en el iPhone.**
-3. Guardar el descanso real de cada serie, editable en Sesión e Historial: columna nueva opcional `workout_sets.rest_seconds` (cambio de esquema: copia antes). Se mide de apuntar una serie a apuntar la siguiente, sin pausas.
+2. Ajustar el descanso en curso: botones 1:00/1:30/2:00/3:00 contando desde la última serie, aunque ya haya terminado. Duración por defecto global (Perfil). **Publicado, sin probar en el iPhone.**
+3. Guardar el descanso real de cada serie, editable en Sesión e Historial: columna nueva opcional `workout_sets.rest_seconds` (cambio de esquema: copia antes). Se mide de apuntar una serie a apuntar la siguiente, sin pausas. **Hecho en `dev`, sin desplegar:** orden obligatorio copia → backend → EAS Update (con el backend viejo el dato se descarta). Migración ensayada sobre una copia de producción.
 
 ## Hallazgos de la revisión sin arreglar
 
