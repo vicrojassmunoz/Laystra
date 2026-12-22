@@ -27,9 +27,9 @@ Not just a workout logger: a single **daily health view** where training, water,
 - Dev loop: Expo Go on the owner's iPhone against the local backend; production is an ad-hoc EAS build against the public domain.
 
 ## Capabilities and Constraints
-Delivered: routines and weekly schedule, Hoy summary, Sesión (timer, pause, notes "Sensaciones", super-sets, free workouts), history with editing and CSV export, per-exercise progress, PR badges (max weight and best-set volume, best set per exercise per session), goals, body metrics, analytics (tonnage, days since last training per muscle group), water tracking (containers, adjustable amounts, goal, history, CSV).
+Delivered: routines and weekly schedule, Hoy summary, Sesión (timer, pause, notes "Sensaciones", super-sets, free workouts), history with editing and CSV export, per-exercise progress, PR badges (max weight and best-set volume, best set per exercise per session), goals, body metrics, analytics (tonnage, days since last training per muscle group), water tracking (containers, adjustable amounts, goal, history, CSV), habits with reminders, steps, dated events, injury warnings, rest-timer alarm, and logging workouts offline.
 
-Constraints: Expo SDK 58 (must match the Expo Go on the phone), React Native 0.88, React 19; no heavy state libraries or exotic architecture; iOS only; single user, no auth; most data entry is numeric and must stay fast. Planned but undecided: HealthKit steps (needs an EAS build), rest-timer alarm.
+Constraints: Expo SDK 58 (must match the Expo Go on the phone), React Native 0.88, React 19; no heavy state libraries or exotic architecture; iOS only; single user, no auth; most data entry is numeric and must stay fast. Planned but undecided: HealthKit steps (needs an EAS build).
 
 ## Brand Commitments
 Name: **Laystra**. The owner wants a **clean look** (stated 2026-11-02, the day of the first design pass). No logo or palette is committed yet; the current UI uses plain default controls and grey cards and is the thing being replaced, not preserved.

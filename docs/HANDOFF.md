@@ -19,13 +19,13 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 
 ## v3 (2026-11-07)
 
-Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2026-12-18: 130 tests de backend y `typecheck` en verde; producción expone `/injuries`, `/habits` y `/steps`.
+Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2026-12-22: 162 tests de backend, 38 del móvil y `typecheck` en verde; producción expone `/injuries`, `/habits` y `/steps`.
 
 ## Desde el 2026-12-18
 
 - **Sin conexión:** lecturas en copia local y cola de entrenos (`mobile/src/offline/`); cada entreno lleva `client_id` para no duplicarse.
 - **EAS Update** y aviso de versión nueva; Perfil enseña la versión en ejecución.
-- **2026-12-22:** revisión del código desde el 2026-11-02 y sus arreglos, selectores unificados, README y licencia. Lista en [CHANGELOG.md](CHANGELOG.md). Comprobado: 162 tests de backend, 35 del móvil y `typecheck`.
+- **2026-12-22:** revisión del código desde el 2026-11-02 y sus arreglos, selectores unificados, README y licencia. Lista en [CHANGELOG.md](CHANGELOG.md). Un entreno olvidado sin guardar ahora se pregunta en vez de descartarse.
 
 **Publicado el 2026-12-22.** Falta comprobarlo en el iPhone ([PRUEBAS.md](PRUEBAS.md)).
 
@@ -54,7 +54,7 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 ## Mapa rápido del código
 
 ```
-backend/app/{models.py, db.py (migración ALTER idempotente), routers/, schemas/, services/}   130 tests (uv run pytest)
+backend/app/{models.py, db.py (migración ALTER idempotente), routers/, schemas/, services/}   162 tests (uv run pytest)
 mobile/src/
   theme/        theme.ts (tokens, makeStyles), appearance.ts (Sistema/Claro/Oscuro + AsyncStorage)
   motion/       motion.ts (curvas, transition(), haptic.*)
@@ -67,7 +67,7 @@ mobile/src/
 ## Cómo trabajar (reglas del proyecto)
 
 - **Commits:** nunca añadir a Claude como co-autor ni trailers. Trabajo en `dev`.
-- **Promover a producción** (cuando el dueño dice "ship / pasa a producción"): 1) `git checkout main && git checkout dev -- backend mobile .gitignore .github README.md LICENSE docs/assets && git commit && git push origin main` (**nunca** `git merge dev`); 2) `cd backend && docker compose up -d --build` y verificar `https://laystra.vicrojas.com/health` y endpoints nuevos; 3) `cd mobile && npx eas build --platform ios --profile preview --non-interactive`; esperar a "Uploaded to EAS" antes de volver a `dev`. **Antes:** backup (`backup_db.ps1`), `uv run pytest`, `npm run typecheck`, `npm test`, `npx expo-doctor`. El CI (`.github/workflows/ci.yml`) solo verifica: nada se despliega solo.
+- **Promover a producción** (cuando el dueño dice "ship / pasa a producción"): 1) `git checkout main && git checkout dev -- backend mobile .gitignore .github README.md LICENSE docs/assets && git commit && git push origin main` (**nunca** `git merge dev`); 2) `cd backend && docker compose up -d --build` y verificar `https://laystra.vicrojas.com/health` y endpoints nuevos; 3) si solo cambia JS, `cd mobile && npm run actualizar -- --message "…"` (EAS Update); si cambia algo nativo, subir `version` en `app.json` y `npx eas build --platform ios --profile preview --non-interactive`. En ambos casos, desde `main`, y esperar a que termine la subida antes de volver a `dev`. **Antes:** backup (`backup_db.ps1`), `uv run pytest`, `npm run typecheck`, `npm test`, `npx expo-doctor`. El CI (`.github/workflows/ci.yml`) solo verifica: nada se despliega solo.
 - **SDK:** `mobile/AGENTS.md` fija SDK 58 = el Expo Go del iPhone. No subir sin comprobar que Expo Go coincide. Leer docs de la versión exacta.
 - **Ver la UI sin Mac:** `tools/visual/` (Playwright + Helium sobre la vista web). Ver su README. La web NO es la verdad del iPhone.
 
@@ -77,7 +77,7 @@ mobile/src/
 - **Entitlement push:** `expo-notifications` debe seguir con `enableRemoteNotifications: false`; si no, el build ad-hoc falla (el provisioning profile no tiene Push). Comprobar: `npx expo config --type introspect --json` → `ios.entitlements` vacío.
 - **Actualizar sin build (EAS Update):** desde `main`, `cd mobile && npm run actualizar -- --message "qué cambia"`; en el iPhone, cerrar la app y abrirla (puede hacer falta dos veces). Las variables salen del entorno `preview` de EAS: `mobile/.env` y el bloque `env` de `eas.json` no cuentan. Con `runtimeVersion: appVersion`, todo cambio nativo exige subir `version` en `app.json` y hacer build; si no, la actualización puede romper la app instalada.
 - **Capabilities nuevas (HealthKit, etc.)** necesitarán regenerar el provisioning profile (login de Apple, interactivo). Ojo: el build "Retry" de la web de EAS reutiliza el commit viejo.
-- **Datos:** producción empezó vacía a propósito (el `laystra.db` local es de pruebas; la migración se descartó el 2026-11-07). El 2026-12-18 tenía 1 entreno, 2 rutinas y 2 hábitos.
+- **Datos:** producción empezó vacía a propósito (el `laystra.db` local es de pruebas; la migración se descartó el 2026-11-07). El 2026-12-22 tenía 0 entrenos (tres borrados con `DELETE`, al parecer limpieza de pruebas; la copia `laystra-2026-12-21.db` conserva uno), 2 rutinas y 2 hábitos.
 - **Entorno:** Node 25 no está en el rango soportado por RN 0.88 (22/24/26+) — funciona, pero conviene Node 24 LTS. `npm audit` marca ~17 vulnerabilidades sin revisar. La IP LAN del PC cambia (`mobile/.env` → `EXPO_PUBLIC_API_URL`); conviene reserva DHCP.
 
 ## Deuda técnica / pendientes menores

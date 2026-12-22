@@ -24,9 +24,13 @@ Scan the QR code with the Expo Go app on your iPhone (same Wi-Fi network as your
 ## Structure
 
 ```
-App.tsx        # entry screen — currently the "Hoy" (today) view
-src/config.ts  # reads EXPO_PUBLIC_API_URL, fails loudly if unset
-src/api/       # one module per backend resource, typed fetch wrappers
+App.tsx         # navigation and providers
+src/screens/    # one file per screen
+src/session/    # running workout: timers, persisted draft, forgotten workouts
+src/offline/    # local copy and queue of pending workouts
+src/api/        # one module per backend resource, typed fetch wrappers
+src/components/ # ui/ (design system) and shared components
+src/config.ts   # reads EXPO_PUBLIC_API_URL, fails loudly if unset
 ```
 
-No Xcode/simulator — there's no Mac. All on-device testing goes through Expo Go for now; native builds go through EAS (see `eas.json`) once something requires leaving Expo Go.
+No Xcode/simulator — there's no Mac. Daily development uses Expo Go; the installed app is an EAS build (see `eas.json`) that receives JS changes through EAS Update (`npm run actualizar`).

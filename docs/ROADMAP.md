@@ -48,7 +48,6 @@ Tras la versión "Native Calm" (2026-11-02, ver [HANDOFF.md](HANDOFF.md)), candi
 | 22 | Foto de perfil + Perfil con progreso y medidas más bonitas | mobile | sí (build nuevo para el selector de fotos) | — | Foto persistente en el dispositivo; peso/medidas con inicio, ahora y variación | Spec en V3.md 3.2. Foto solo en el dispositivo hasta que haya cuentas. |
 | 23 | Hábitos (agua, pasos, creatina...) + Eventos con cuenta atrás | ambos | sí (build nuevo para date picker) | #19 para pasos | Meta del día con recordatorio condicional; evento con "faltan N días" en Home | Refactor de Objetivos. Spec en V3.md 3.4. |
 | 24 | Cuentas, presupuesto de tokens por usuario y superusuarios | ambos | — | #15 | Cuota por usuario con rol de superusuario | Meta "abrir al mundo" a ~1,5 años (≈ 2028). Solo con cuentas; hoy basta un límite global. Ver SKINS.md. |
-| 25 | Repo de GitHub más cuidado | repo | — | UI de V3 (capturas) | README con capturas, CI verde, descripción y licencia | Spec en V3.md 3.7 (README en español); hay que añadir README/LICENSE/.github a la lista de checkout hacia `main`. |
 | 15 | IA para analizar registro y planificar | ambos | — | histórico + #6 | Endpoint LLM con sugerencias útiles | Dificultad real = tener datos suficientes. `notes` (#6) alimentan esto. |
 | 16 | Integración Strava | ambos | — | — | OAuth + sync de actividades | Infraestructura OAuth, tokens, jobs. |
 | 17 | Apple Health / HealthKit | mobile | **no** (EAS) | #8 | Lectura/escritura de métricas acordadas | Config plugin + development build. |

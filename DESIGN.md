@@ -21,7 +21,7 @@ Semantic colors (`bg`, `surface`, `surfaceInset`, `label`, `labelSecondary`, `la
 
 ## Migration status
 - **All screens redesigned:** Home, Hoy, Sesión, Agua, Perfil, Historial, Rutinas, Progreso, Análisis, Semana, Objetivos, the exercise picker's form, and the navigation shell.
-- **Leftover:** the *option rows and bottom sheets* of the exercise pickers inside Sesión / Rutinas / Historial still use the old themed styles (`components/ui/compat`, hand-written sheet styles). They work in light and dark but could share one `Sheet` + `PickerOption` component.
+- **Exercise pickers** (Sesión, Rutinas, Historial) share `ui/Sheet` (bottom sheet with Cancelar / Listo) and `ui/PickerOption` (row with hint and selection check).
 - `app.json` is `userInterfaceStyle: "automatic"`; the user can override in Perfil → Apariencia (Sistema / Claro / Oscuro, stored with AsyncStorage and applied with `Appearance.setColorScheme`).
 - **Titles are inline** in the native header (centered, next to the back arrow) -- no large titles, to save vertical space.
 
