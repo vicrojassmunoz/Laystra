@@ -3,12 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
   ScrollViewInstance,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,7 +14,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { fetchExercises } from "../api/exercises";
 import { createRoutine, deleteRoutine, fetchRoutines, updateRoutine } from "../api/routines";
 import ExercisePickerList from "../components/ExercisePickerList";
-import SheetHeader from "../components/SheetHeader";
+import PickerOption from "../components/ui/PickerOption";
+import Sheet, { SheetActions } from "../components/ui/Sheet";
 import Button from "../components/ui/Button";
 import FadeInView from "../components/ui/FadeInView";
 import { Card } from "../components/ui/Card";
@@ -29,7 +28,6 @@ import { Routine, RoutineExercise, RoutineExerciseCreate } from "../types/routin
 import { secondaryHint } from "../utils/exercisePicker";
 import { groupBySuperset } from "../utils/superset";
 import { showAlert } from "../utils/alert";
-import { Text } from "../components/ui/compat";
 import { makeStyles, radius, space, useTheme } from "../theme/theme";
 
 type State =
@@ -631,123 +629,50 @@ export default function RoutinesScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <Modal
-        visible={pickerRowId !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPickerRowId(null)}
-      >
-        <Pressable accessible={false} style={styles.modalBackdrop} onPress={() => setPickerRowId(null)}>
-          {/* Este Modal se renderiza fuera del navigator de tabs, así que no
-              lleva useBottomTabBarHeight() como offset (eso es correcto para
-              el KeyboardAvoidingView de la pantalla normal más arriba, que sí
-              está montado dentro del navigator) -- aquí la tarjeta no tiene
-              nada por encima que compensar, así que offset 0 le basta. */}
-          <KeyboardAvoidingView
-            style={styles.avoider}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            keyboardVerticalOffset={0}
-          >
-            <Pressable accessible={false} style={styles.modalCard} onPress={() => {}}>
-              <SheetHeader title="Elige un ejercicio" onClose={() => setPickerRowId(null)} />
+      <Sheet visible={pickerRowId !== null} title="Elige un ejercicio" onClose={() => setPickerRowId(null)}>
+        <ExercisePickerList
+          exercises={exercises}
+          query={pickerQuery}
+          onQueryChange={setPickerQuery}
+          onCreated={appendCreatedExercise}
+          onUpdated={replaceUpdatedExercise}
+          renderItem={(exercise) => (
+            <PickerOption
+              title={exercise.name}
+              hint={secondaryHint(exercise)}
+              onPress={() => pickerRowId !== null && selectExercise(pickerRowId, exercise.id)}
+            />
+          )}
+        />
+        <SheetActions onCancel={() => setPickerRowId(null)} />
+      </Sheet>
 
-              <ExercisePickerList
-                exercises={exercises}
-                query={pickerQuery}
-                onQueryChange={setPickerQuery}
-                onCreated={appendCreatedExercise}
-                onUpdated={replaceUpdatedExercise}
-                renderItem={(exercise) => {
-                  const hint = secondaryHint(exercise);
-                  return (
-                    <TouchableOpacity
-                      style={styles.option}
-                      onPress={() => pickerRowId !== null && selectExercise(pickerRowId, exercise.id)}
-                    >
-                      <Text style={styles.optionText}>{exercise.name}</Text>
-                      {hint && <Text style={styles.optionHint}>{hint}</Text>}
-                    </TouchableOpacity>
-                  );
-                }}
-              />
-
-              <TouchableOpacity style={styles.cancelButton} onPress={() => setPickerRowId(null)}>
-                <Text style={styles.cancelText}>Cancelar</Text>
-              </TouchableOpacity>
-            </Pressable>
-          </KeyboardAvoidingView>
-        </Pressable>
-      </Modal>
-
-      {/* Picker de multi-selección para armar un bloque de super-serie --
-          distinto del modal de arriba, que elige un solo ejercicio para una
-          fila concreta. Mismo estilo visual (sin cerrar al tocar fuera),
-          consistente con el resto de esta pantalla. */}
-      <Modal
+      {/* Multi-selección para armar un bloque de super-serie. */}
+      <Sheet
         visible={supersetPickerVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setSupersetPickerVisible(false)}
+        title="Elige ejercicios para la super-serie"
+        onClose={() => setSupersetPickerVisible(false)}
       >
-        <Pressable accessible={false} style={styles.modalBackdrop} onPress={() => setSupersetPickerVisible(false)}>
-          <KeyboardAvoidingView
-            style={styles.avoider}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            keyboardVerticalOffset={0}
-          >
-            <Pressable accessible={false} style={styles.modalCard} onPress={() => {}}>
-              <SheetHeader
-                title="Elige ejercicios para la super-serie"
-                onClose={() => setSupersetPickerVisible(false)}
-              />
-
-              <ExercisePickerList
-                exercises={exercises}
-                query={supersetPickerQuery}
-                onQueryChange={setSupersetPickerQuery}
-                onCreated={appendCreatedExercise}
-                onUpdated={replaceUpdatedExercise}
-                renderItem={(exercise) => {
-                  const selected = supersetSelection.includes(exercise.id);
-                  const hint = secondaryHint(exercise);
-                  return (
-                    <TouchableOpacity
-                      style={styles.option}
-                      onPress={() => toggleSupersetExercise(exercise.id)}
-                    >
-                      <Text style={selected ? styles.optionTextSelected : styles.optionText}>
-                        {selected ? "✓ " : ""}
-                        {exercise.name}
-                      </Text>
-                      {hint && <Text style={styles.optionHint}>{hint}</Text>}
-                    </TouchableOpacity>
-                  );
-                }}
-              />
-
-              <View style={styles.modalActions}>
-                <TouchableOpacity
-                  style={styles.supersetCancelButton}
-                  onPress={() => setSupersetPickerVisible(false)}
-                >
-                  <Text style={styles.cancelText}>Cancelar</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.doneButton}
-                  onPress={confirmSuperset}
-                  disabled={supersetSelection.length < 2}
-                >
-                  <Text
-                    style={supersetSelection.length < 2 ? styles.doneTextDisabled : styles.doneText}
-                  >
-                    Listo ({supersetSelection.length})
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </Pressable>
-          </KeyboardAvoidingView>
-        </Pressable>
-      </Modal>
+        <ExercisePickerList
+          exercises={exercises}
+          query={supersetPickerQuery}
+          onQueryChange={setSupersetPickerQuery}
+          onCreated={appendCreatedExercise}
+          onUpdated={replaceUpdatedExercise}
+          renderItem={(exercise) => (
+            <PickerOption
+              title={exercise.name}
+              hint={secondaryHint(exercise)}
+              selected={supersetSelection.includes(exercise.id)}
+              onPress={() => toggleSupersetExercise(exercise.id)}
+            />
+          )}
+        />
+        <SheetActions
+          onCancel={() => setSupersetPickerVisible(false)}
+          done={{ count: supersetSelection.length, min: 2, onPress: confirmSuperset }}
+        />
+      </Sheet>
     </SafeAreaView>
   );
 }
@@ -796,214 +721,5 @@ const useStyles = makeStyles(({ colors }) => ({
     padding: space.lg,
     paddingBottom: space.xxxl * 2,
     gap: space.lg,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "600",
-    marginBottom: 16,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: colors.labelSecondary,
-    marginBottom: 16,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-  },
-  routineName: {
-    fontSize: 18,
-    fontWeight: "600",
-    marginBottom: 4,
-  },
-  exerciseLine: {
-    fontSize: 15,
-    color: colors.label,
-    marginVertical: 2,
-  },
-  cardActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 12,
-    marginTop: 8,
-  },
-  // Contenedor visual para un bloque de super-serie dentro de la lista de
-  // rutinas ya creadas (modo solo lectura) -- mismo espíritu que
-  // supersetGroupBox del formulario, pero sin acciones.
-  supersetGroupBoxReadOnly: {
-    borderWidth: 1,
-    borderColor: colors.tint,
-    borderRadius: 6,
-    padding: 8,
-    marginVertical: 4,
-  },
-  supersetGroupBox: {
-    borderWidth: 1,
-    borderColor: colors.tint,
-    borderRadius: 6,
-    padding: 8,
-    marginBottom: 8,
-  },
-  supersetGroupHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  supersetGroupLabel: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.tint,
-    textTransform: "uppercase",
-  },
-  formButtonsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 4,
-  },
-  formCard: {
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: colors.separator,
-  },
-  formTitle: {
-    fontSize: 20,
-    fontWeight: "600",
-    marginBottom: 12,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: 6,
-    padding: 10,
-    fontSize: 16,
-    marginBottom: 12,
-  },
-  row: {
-    marginBottom: 8,
-  },
-  pickerButton: {
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: 6,
-    padding: 10,
-    marginBottom: 4,
-  },
-  pickerButtonText: {
-    fontSize: 16,
-    color: colors.label,
-  },
-  pickerPlaceholderText: {
-    fontSize: 16,
-    color: colors.labelTertiary,
-  },
-  numberInput: {
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: 6,
-    padding: 8,
-    fontSize: 16,
-    marginBottom: 4,
-  },
-  saveButton: {
-    marginTop: 12,
-  },
-  cancelEditButton: {
-    marginTop: 8,
-  },
-  errorDetail: {
-    fontSize: 14,
-    color: colors.danger,
-    marginTop: 8,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "flex-end",
-  },
-  // El tope de altura vive aquí, no en modalCard: un maxHeight en % solo se
-  // resuelve si el padre tiene una altura definida, y modalBackdrop (flex: 1
-  // dentro de un Modal a pantalla completa) sí la tiene -- KeyboardAvoidingView
-  // es ese padre directo. Antes el 70% estaba en modalCard, cuyo padre
-  // (KeyboardAvoidingView sin estilo propio) no tiene altura definida, así
-  // que el límite nunca se aplicaba de verdad: la tarjeta crecía tanto como
-  // su contenido (todos los ejercicios) y lo que no cabía en pantalla
-  // quedaba cortado por el borde, no accesible con scroll.
-  // (92% y no 70%: con el teclado abierto KeyboardAvoidingView resta su altura de
-  // este tope; con 70% no quedaba sitio para los resultados del buscador.)
-  avoider: {
-    maxHeight: "92%",
-  },
-  modalCard: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: 20,
-    flexShrink: 1,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "600",
-    marginBottom: 16,
-    textAlign: "center",
-  },
-  option: {
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.separator,
-  },
-  optionText: {
-    fontSize: 16,
-    textAlign: "left",
-  },
-  optionTextSelected: {
-    fontSize: 16,
-    textAlign: "left",
-    fontWeight: "600",
-    color: colors.success,
-  },
-  optionHint: {
-    fontSize: 12,
-    color: colors.labelTertiary,
-    textAlign: "left",
-    marginTop: 2,
-  },
-  cancelButton: {
-    paddingVertical: 14,
-    marginTop: 8,
-  },
-  cancelText: {
-    fontSize: 16,
-    textAlign: "center",
-    color: colors.danger,
-    fontWeight: "600",
-  },
-  modalActions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 8,
-  },
-  supersetCancelButton: {
-    flex: 1,
-    paddingVertical: 14,
-  },
-  doneButton: {
-    flex: 1,
-    paddingVertical: 14,
-  },
-  doneText: {
-    fontSize: 16,
-    textAlign: "center",
-    color: colors.success,
-    fontWeight: "600",
-  },
-  doneTextDisabled: {
-    fontSize: 16,
-    textAlign: "center",
-    color: colors.labelTertiary,
-    fontWeight: "600",
   },
 }));

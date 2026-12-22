@@ -2,11 +2,9 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,7 +15,8 @@ import { todayIsoDate } from "../api/today";
 import { formatDuration } from "../utils/duration";
 import { deleteWorkout, exportWorkoutsCsv, fetchWorkouts, updateWorkout } from "../api/workouts";
 import ExercisePickerList from "../components/ExercisePickerList";
-import SheetHeader from "../components/SheetHeader";
+import PickerOption from "../components/ui/PickerOption";
+import Sheet, { SheetActions } from "../components/ui/Sheet";
 import SupersetBlock, { SetDraft } from "../components/SupersetBlock";
 import SetRow from "../components/SetRow";
 import Button from "../components/ui/Button";
@@ -44,7 +43,6 @@ import {
   summarizeByExercise,
   workoutStats,
 } from "../utils/workoutSummary";
-import { Text } from "../components/ui/compat";
 import { makeStyles, space, useTheme } from "../theme/theme";
 
 type State =
@@ -817,51 +815,29 @@ export default function HistorialScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <Modal
+      <Sheet
         visible={addExercisePickerVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setAddExercisePickerVisible(false)}
+        title="Añadir ejercicio"
+        onClose={() => setAddExercisePickerVisible(false)}
       >
-        <Pressable accessible={false} style={styles.modalBackdrop} onPress={() => setAddExercisePickerVisible(false)}>
-          <KeyboardAvoidingView
-            style={styles.avoider}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            keyboardVerticalOffset={0}
-          >
-            <Pressable accessible={false} style={styles.modalCard} onPress={() => {}}>
-              <SheetHeader title="Añadir ejercicio" onClose={() => setAddExercisePickerVisible(false)} />
-              {state.status === "ready" && (
-                <ExercisePickerList
-                  exercises={state.exercises}
-                  query={addExerciseQuery}
-                  onQueryChange={setAddExerciseQuery}
-                  onCreated={appendCreatedExercise}
-                  onUpdated={replaceUpdatedExercise}
-                  renderItem={(exercise) => {
-                    const hint = secondaryHint(exercise);
-                    return (
-                      <TouchableOpacity
-                        style={styles.option}
-                        onPress={() => addExerciseToEdit(exercise)}
-                      >
-                        <Text style={styles.optionText}>{exercise.name}</Text>
-                        {hint && <Text style={styles.optionHint}>{hint}</Text>}
-                      </TouchableOpacity>
-                    );
-                  }}
-                />
-              )}
-              <TouchableOpacity
-                style={styles.cancelButton}
-                onPress={() => setAddExercisePickerVisible(false)}
-              >
-                <Text style={styles.cancelText}>Cancelar</Text>
-              </TouchableOpacity>
-            </Pressable>
-          </KeyboardAvoidingView>
-        </Pressable>
-      </Modal>
+        {state.status === "ready" && (
+          <ExercisePickerList
+            exercises={state.exercises}
+            query={addExerciseQuery}
+            onQueryChange={setAddExerciseQuery}
+            onCreated={appendCreatedExercise}
+            onUpdated={replaceUpdatedExercise}
+            renderItem={(exercise) => (
+              <PickerOption
+                title={exercise.name}
+                hint={secondaryHint(exercise)}
+                onPress={() => addExerciseToEdit(exercise)}
+              />
+            )}
+          />
+        )}
+        <SheetActions onCancel={() => setAddExercisePickerVisible(false)} />
+      </Sheet>
     </SafeAreaView>
   );
 }
@@ -881,30 +857,6 @@ const useStyles = makeStyles(({ colors }) => ({
   editBlock: { gap: space.md },
   editHeader: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
   editActions: { flexDirection: "row", gap: space.md },
-  notesBox: {
-    marginTop: 8,
-  },
-  notesLabel: {
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 4,
-  },
-  notesInput: {
-    minHeight: 64,
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: 6,
-    padding: 8,
-    fontSize: 16,
-    backgroundColor: colors.surface,
-    textAlignVertical: "top",
-  },
-  notesText: {
-    fontSize: 14,
-    color: colors.labelSecondary,
-    fontStyle: "italic",
-    marginTop: 6,
-  },
   container: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -913,145 +865,5 @@ const useStyles = makeStyles(({ colors }) => ({
     padding: space.lg,
     paddingBottom: space.xxxl * 2,
     gap: space.lg,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "600",
-    marginBottom: 16,
-  },
-  exportButton: {
-    marginBottom: 16,
-  },
-  addExerciseButton: {
-    marginTop: 8,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: colors.labelSecondary,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-  },
-  cardEditing: {
-    backgroundColor: colors.tintSoft,
-    borderWidth: 1,
-    borderColor: colors.tint,
-  },
-  date: {
-    fontSize: 14,
-    color: colors.labelSecondary,
-  },
-  routineName: {
-    fontSize: 18,
-    fontWeight: "600",
-    marginBottom: 6,
-  },
-  setLine: {
-    fontSize: 15,
-    color: colors.label,
-    marginVertical: 2,
-  },
-  cardActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 12,
-    marginTop: 8,
-  },
-  editGroup: {
-    marginTop: 8,
-  },
-  exerciseName: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 4,
-  },
-  addSetButton: {
-    marginTop: 4,
-  },
-  setRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-    gap: 8,
-  },
-  setLabel: {
-    fontSize: 14,
-    color: colors.labelSecondary,
-    width: 64,
-  },
-  weightInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: 6,
-    padding: 8,
-    fontSize: 16,
-    backgroundColor: colors.surface,
-  },
-  repsInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.separator,
-    borderRadius: 6,
-    padding: 8,
-    fontSize: 16,
-    backgroundColor: colors.surface,
-  },
-  errorDetail: {
-    fontSize: 14,
-    color: colors.danger,
-    marginTop: 8,
-    textAlign: "center",
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "flex-end",
-  },
-  // 92% y no 70%: con el teclado abierto KeyboardAvoidingView resta su altura de
-  // este tope; con 70% no quedaba sitio para los resultados del buscador.
-  avoider: {
-    maxHeight: "92%",
-  },
-  modalCard: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: 20,
-    flexShrink: 1,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "600",
-    marginBottom: 16,
-    textAlign: "center",
-  },
-  option: {
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.separator,
-  },
-  optionText: {
-    fontSize: 16,
-    textAlign: "left",
-  },
-  optionHint: {
-    fontSize: 12,
-    color: colors.labelTertiary,
-    textAlign: "left",
-    marginTop: 2,
-  },
-  cancelButton: {
-    paddingVertical: 14,
-    marginTop: 8,
-  },
-  cancelText: {
-    fontSize: 16,
-    textAlign: "center",
-    color: colors.danger,
-    fontWeight: "600",
   },
 }));
