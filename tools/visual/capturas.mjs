@@ -100,6 +100,10 @@ const REST = {
   "17-rutinas": [{}, [text("Rutinas")]],
   "18-rutinas-abierta": [{}, [text("Rutinas"), text(pull.name)]],
   "19-rutinas-editar": [{}, [text("Rutinas"), text(pull.name), text("Editar"), down(3000)]],
+  "19b-rutinas-figura": [
+    {},
+    [text("Rutinas"), text(pull.name), text("Editar"), label("Cástor"), (p) => p.getByText("Figura", { exact: true }).scrollIntoViewIfNeeded()],
+  ],
   "20-progreso": [{}, [text("Progreso")]],
   "21-progreso-ejercicio": [{}, [text("Progreso"), text("Dominadas")]],
   "22-analisis": [analytics, [text("Análisis")]],

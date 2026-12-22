@@ -19,7 +19,7 @@ export function buildWeek(
   now: Date,
   schedule: ScheduleEntry[],
   workouts: Trained[],
-  routines: Pick<Routine, "id" | "name">[]
+  routines: Pick<Routine, "id" | "name" | "figure">[]
 ): WeekDay[] {
   const todayIso = isoOf(now);
   const mondayOffset = (now.getDay() + 6) % 7;

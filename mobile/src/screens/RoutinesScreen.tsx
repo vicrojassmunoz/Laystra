@@ -22,12 +22,13 @@ import { Card } from "../components/ui/Card";
 import Icon from "../components/ui/Icon";
 import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
+import FigurePicker from "../components/FigurePicker";
 import { Medallion } from "../components/Figures";
 import Tag from "../components/ui/Tag";
 import Txt from "../components/ui/Txt";
 import { Exercise } from "../types/exercise";
 import { Routine, RoutineExercise, RoutineExerciseCreate } from "../types/routine";
-import { figureFor } from "../utils/figure";
+import { Figure, chosenFigure, figureFor, figureFromName } from "../utils/figure";
 import { secondaryHint } from "../utils/exercisePicker";
 import { groupBySuperset } from "../utils/superset";
 import { showAlert } from "../utils/alert";
@@ -58,6 +59,8 @@ export default function RoutinesScreen() {
   const hasDataRef = useRef(false);
 
   const [name, setName] = useState("");
+  // null = automática, según el nombre.
+  const [figure, setFigure] = useState<Figure | null>(null);
   const nextRowIdRef = useRef(1);
   const [rows, setRows] = useState<DraftRow[]>([makeEmptyRow(0)]);
   const [saving, setSaving] = useState(false);
@@ -252,6 +255,7 @@ export default function RoutinesScreen() {
     setEditingId(null);
     setCreating(false);
     setName("");
+    setFigure(null);
     nextRowIdRef.current = 1;
     nextGroupIdRef.current = 1;
     setRows([makeEmptyRow(0)]);
@@ -264,6 +268,7 @@ export default function RoutinesScreen() {
   // aunque tocara "Editar" en una tarjeta muy arriba.
   function startEdit(routine: Routine) {
     const sortedExercises = routine.exercises.slice().sort((a, b) => a.order - b.order);
+    setFigure(chosenFigure(routine));
     const newRows: DraftRow[] = sortedExercises.map((re, index) => ({
       id: index,
       exerciseId: re.exercise_id,
@@ -357,7 +362,7 @@ export default function RoutinesScreen() {
 
     setSaving(true);
     try {
-      const payload = { name: name.trim(), exercises };
+      const payload = { name: name.trim(), figure, exercises };
       if (editingId !== null) {
         await updateRoutine(editingId, payload);
       } else {
@@ -559,6 +564,14 @@ export default function RoutinesScreen() {
                 value={name}
                 onChangeText={setName}
                 accessibilityLabel="Nombre de la rutina"
+              />
+
+              <FigurePicker
+                value={figure}
+                automatic={
+                  editingId !== null ? figureFor({ id: editingId, name }) : figureFromName(name)
+                }
+                onChange={setFigure}
               />
 
               {groupBySuperset(rows, (row) => row.supersetGroup).map((entry) => {

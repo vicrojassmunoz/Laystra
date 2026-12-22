@@ -13,6 +13,14 @@ test("la figura sale del nombre de la rutina; sin rutina es Cástor", () => {
   expect(figureFor({ id: 7, name: "Rutina X" })).toBe(figureFor({ id: 7, name: "Rutina X" }));
 });
 
+test("la figura elegida manda sobre el nombre; una desconocida se ignora", () => {
+  expect(figureFor({ ...PULL, figure: "castor" })).toBe("castor");
+  expect(figureFor({ ...PULL, figure: null })).toBe("heracles");
+  expect(figureFor({ ...PULL, figure: "zeus" })).toBe("heracles");
+  const week = buildWeek(THURSDAY, [], [{ date: "2026-12-21", routine_id: 3 }], [{ ...PULL, figure: "atenea" }]);
+  expect(week[0].figure).toBe("atenea");
+});
+
 test("la semana va de lunes a domingo en fecha local", () => {
   const week = buildWeek(THURSDAY, [], [], []);
   expect(week[0].date).toBe("2026-12-21");

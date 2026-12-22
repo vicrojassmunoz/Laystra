@@ -7,7 +7,7 @@ Lectura obligatoria antes de tocar la interfaz. Decidido con el dueño el 2026-1
 ## Idea
 Laystra se ve como una vasija griega: figuras de cerámica ática real, planas, en negro y dorado. Referencia: el juego *Apotheon*. Al abrirla debe dar épica, orgullo y ganas de entrenar.
 
-La épica vive en Home y en los récords. Los medallones identifican entrenos en las listas. Donde se apunta (Sesión, formularios) manda la rapidez: sin figuras. Los mitos no entran en botones ni en textos normales.
+La épica vive en Home y en los récords. Los medallones identifican entrenos en las listas. Donde se apunta (Sesión, formularios) manda la rapidez: sin figuras, salvo el selector de Rutinas. Los mitos no entran en botones ni en textos normales.
 
 ## Color
 Tokens en `mobile/src/theme/theme.ts`. Nunca hex sueltos en una pantalla.
@@ -69,6 +69,8 @@ Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobil
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
 - Preparado pero sin hacer: el mismo medallón con opacidad 0,38.
 
+La figura se elige al crear o editar la rutina. Si no se elige, sale del nombre:
+
 | Entreno | Figura | Se deduce de |
 |---|---|---|
 | Pull | Heracles | "pull", "tirón", "espalda", "bíceps", "dominad…" |
@@ -113,7 +115,7 @@ Toque mínimo de 44 pt. Texto normal con contraste de 4,5:1 o más. Las figuras 
 - Dorado metálico, degradados, brillos, sombras y desenfoques.
 - Grecas, columnas y laureles como adorno.
 - Figuras geométricas, 3D o con aspecto de IA.
-- Figuras en Sesión o en formularios.
+- Figuras en Sesión o en formularios (salvo el selector de figura de Rutinas).
 - Más de una escena por pantalla.
 - Tarjetas para agruparlo todo, esquinas redondeadas y píldoras.
 - Iconos decorativos y emoji.

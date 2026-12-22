@@ -1,4 +1,10 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+# Mismas claves que Figure en mobile/src/utils/figure.ts.
+Figure = Literal["heracles", "atenea", "castor", "corredor"]
 
 
 class RoutineExerciseBase(BaseModel):
@@ -29,6 +35,9 @@ class RoutineBase(BaseModel):
 
 class RoutineCreate(RoutineBase):
     name: str = Field(min_length=1, max_length=100)
+    # Nulo = automática. En un PUT, omitirla conserva la que hubiera (una app sin
+    # actualizar no la borra).
+    figure: Figure | None = None
     exercises: list[RoutineExerciseCreate] = Field(default=[], max_length=100)
 
     @field_validator("name")
@@ -44,4 +53,5 @@ class Routine(RoutineBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    figure: str | None = None
     exercises: list[RoutineExercise] = []

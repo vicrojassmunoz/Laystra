@@ -53,6 +53,9 @@ class Routine(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
+    # Figura elegida para la rutina. Nulo = la app la deduce del nombre. ADD COLUMN
+    # idempotente en app/db.py.
+    figure: Mapped[str | None] = mapped_column(nullable=True, default=None)
 
     exercises: Mapped[list["RoutineExercise"]] = relationship(
         back_populates="routine",

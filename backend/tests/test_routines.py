@@ -272,3 +272,22 @@ def test_delete_routine_assigned_to_a_day_clears_the_day_to_null(client: TestCli
 
     schedule = {entry["day"]: entry["routine_id"] for entry in client.get("/schedule").json()}
     assert schedule[3] is None
+
+
+def test_routine_figure_is_optional_and_survives_a_put_without_it(client: TestClient) -> None:
+    url = "/routines"
+    assert client.post(url, json={"name": "A"}).json()["figure"] is None
+
+    routine = client.post(url, json={"name": "B", "figure": "atenea"}).json()
+    assert routine["figure"] == "atenea"
+    url = f"/routines/{routine['id']}"
+
+    # Una app sin actualizar no manda el campo.
+    assert client.put(url, json={"name": "C"}).json()["figure"] == "atenea"
+    assert client.put(url, json={"name": "C", "figure": "castor"}).json()["figure"] == "castor"
+    assert client.put(url, json={"name": "C", "figure": None}).json()["figure"] is None
+    assert client.get(url).json()["figure"] is None
+
+
+def test_routine_rejects_unknown_figure(client: TestClient) -> None:
+    assert client.post("/routines", json={"name": "A", "figure": "zeus"}).status_code == 422

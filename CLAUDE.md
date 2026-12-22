@@ -17,7 +17,7 @@ Las mismas comprobaciones que el CI:
 - `backend/app`: `routers/`, `schemas/`, `services/`, `models.py`, `db.py` (migración ALTER idempotente).
 - `mobile/src`: `screens/`, `api/`, `types/`, `session/`, `components/ui/`, `theme/`, `motion/`, `utils/`.
 - El backend define el contrato; los tipos del móvil se copian a mano: cambia ambos lados.
-- Sincronizados a mano: grupos musculares (`muscle_taxonomy.py` ↔ `utils/exercisePicker.ts`), unidades (`units.py` ↔ `utils/weightUnit.ts`), super-series (`services/superset.py` ↔ `utils/superset.ts`).
+- Sincronizados a mano: grupos musculares (`muscle_taxonomy.py` ↔ `utils/exercisePicker.ts`), unidades (`units.py` ↔ `utils/weightUnit.ts`), figuras (`schemas/routine.py` ↔ `utils/figure.ts`), super-series (`services/superset.py` ↔ `utils/superset.ts`).
 - Un `PUT /workouts/{id}` sin `notes` las borra: reenvíalas siempre.
 - Si cambian endpoints o estructura, actualiza el `ARCHITECTURE.md` de esa parte.
 
