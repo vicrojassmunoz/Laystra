@@ -2,7 +2,7 @@
 
 Lectura obligatoria antes de tocar la interfaz. Decidido con el dueño el 2026-12-22. El producto está en [PRODUCT.md](PRODUCT.md).
 
-**Estado:** toda la app lo usa. Falta el icono, que exige un build nuevo.
+**Estado:** toda la app lo usa. Falta el icono, que sigue siendo el de la plantilla de Expo y exige un build nuevo.
 
 ## Idea
 Laystra se ve como una vasija griega: figuras de cerámica ática real, planas, en negro y dorado. Referencia: el juego *Apotheon*. Al abrirla debe dar épica, orgullo y ganas de entrenar.
@@ -64,8 +64,8 @@ Componentes en `mobile/src/components/ui/`.
 Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobile/assets/figuras/CREDITOS.md`.
 
 - **Escena** (`Scene`): a todo el ancho, **una por pantalla**, con filete dorado de 3 pt arriba y abajo.
-- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 100 pt para elegir entreno, 72 pt en Rutinas, 56 pt en Hoy e Historial, 52 pt en Semana y 54 pt en la semana de Home (menos si no caben).
-- **Λ** (`Lambda`): un día sin nada. 16 pt, opacidad 0,55.
+- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 100 pt para elegir entreno, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy e Historial, 52 pt en Semana y 54 pt en la semana de Home (menos si no caben).
+- **Λ** (`Lambda`): un día sin nada, a 16 pt y opacidad 0,55. También el avatar sin foto, dentro del octógono.
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
 - Preparado pero sin hacer: el mismo medallón con opacidad 0,38.
 
@@ -104,7 +104,7 @@ Solo confirma un cambio; nunca adorna. Reanimated en el hilo de UI, curva `cubic
 - Barras de progreso: el ancho, en 380 ms.
 - Barra de Sesión al pausar: el color, en 200 ms. Aviso flotante de sesión: entra en 180 ms y sale en 120 ms.
 - Detalle desplegado: fundido de 120 ms, sin animar la altura.
-- Hápticos, uno por acción: `tick` al cambiar de opción, `light` al añadir agua o empezar y pausar, `medium` al terminar, `success` al guardar o cumplir.
+- Hápticos, uno por acción: `tick` al cambiar de opción, `light` al añadir agua o empezar y pausar, `medium` al terminar, `success` al guardar, cumplir o acabar el descanso.
 - No se animan las figuras, las listas ni los cambios de pantalla (los pone iOS).
 
 ## Accesibilidad
