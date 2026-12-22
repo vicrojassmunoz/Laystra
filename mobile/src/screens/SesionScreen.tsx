@@ -47,6 +47,7 @@ import { tipFor } from "../utils/sessionTips";
 import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../utils/superset";
 import { convertWeight, toKg } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
+import { useOnNewDay } from "../utils/useOnNewDay";
 
 type State =
   | { status: "loading" }
@@ -608,6 +609,7 @@ export default function SesionScreen() {
       load();
     }, [load])
   );
+  useOnNewDay(load);
 
   // /today se vuelve a pedir en cada focus (ver useFocusEffect de arriba), pero eso
   // NO debe implicar reconstruir el formulario en cada focus: si lo hiciera, entrar
@@ -1022,8 +1024,22 @@ export default function SesionScreen() {
   // pantalla. Deja la puerta abierta a elegir algo después con el mismo picker
   // que usa "Loguear otro entreno" (reutiliza handleLogAnother).
   function handleSkipToday() {
-    setSkipped(true);
-    setFormError(null);
+    confirmDiscard(() => {
+      setSkipped(true);
+      setFormError(null);
+    });
+  }
+
+  // Descartar el formulario con series hechas no tiene vuelta atrás: se confirma.
+  function confirmDiscard(discard: () => void) {
+    if (!formRows.some((r) => r.sets.some((s) => s.reps.trim() !== ""))) {
+      discard();
+      return;
+    }
+    showAlert("¿Descartar las series?", "Las series con reps sin guardar se pierden.", [
+      { text: "Seguir", style: "cancel" },
+      { text: "Descartar", style: "destructive", onPress: discard },
+    ]);
   }
 
   // Abandona el formulario en blanco abierto tras "Loguear otro entreno" y
@@ -1036,12 +1052,14 @@ export default function SesionScreen() {
       return;
     }
 
-    setFormTarget(snapshot.formTarget);
-    setFormRows(snapshot.formRows);
-    setNotes(snapshot.notes);
-    setFormError(null);
-    setSubmitted(true);
-    setExpandedAfterSave(new Set());
+    confirmDiscard(() => {
+      setFormTarget(snapshot.formTarget);
+      setFormRows(snapshot.formRows);
+      setNotes(snapshot.notes);
+      setFormError(null);
+      setSubmitted(true);
+      setExpandedAfterSave(new Set());
+    });
   }
 
   function openRoutinePrompt(exercises: RoutineExerciseCreate[], onClose?: () => void) {

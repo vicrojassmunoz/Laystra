@@ -448,3 +448,19 @@ def test_workout_notes_too_long_is_422(client: TestClient) -> None:
         },
     )
     assert response.status_code == 422
+
+
+def test_create_workout_for_a_deleted_routine_is_saved_loose(client: TestClient) -> None:
+    exercise_id = client.get("/exercises").json()[0]["id"]
+
+    response = client.post(
+        "/workouts",
+        json={
+            "date": "2026-08-09",
+            "routine_id": 9999,
+            "sets": [{"exercise_id": exercise_id, "weight": 10, "reps": 5, "order": 0}],
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["routine_id"] is None

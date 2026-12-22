@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session, selectinload
 
 from app import models
@@ -86,10 +86,14 @@ def _recent_prs(
 
 
 @router.get("/summary", response_model=AnalyticsSummary)
-def get_analytics_summary(db: Session = Depends(get_db)) -> AnalyticsSummary:
+def get_analytics_summary(
+    db: Session = Depends(get_db),
+    client_date: date | None = Query(None, alias="date"),
+) -> AnalyticsSummary:
     exercises_by_id: dict[int, models.Exercise] = {e.id: e for e in db.query(models.Exercise).all()}
 
-    today = date.today()
+    # El contenedor va en UTC: manda la fecha del móvil.
+    today = client_date or date.today()
     week_start = today - timedelta(days=6)
 
     tonnage_by_group: dict[str, float] = {group: 0.0 for group in MUSCLE_GROUPS}

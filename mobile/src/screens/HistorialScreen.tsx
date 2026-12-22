@@ -1,5 +1,5 @@
 import { useFocusEffect } from "@react-navigation/native";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { fetchBodyMetrics } from "../api/bodyMetrics";
 import { fetchExercises } from "../api/exercises";
 import { fetchRoutines } from "../api/routines";
 import { todayIsoDate } from "../api/today";
@@ -17,7 +18,7 @@ import { deleteWorkout, exportWorkoutsCsv, fetchWorkouts, updateWorkout } from "
 import ExercisePickerList from "../components/ExercisePickerList";
 import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
-import SupersetBlock, { SetDraft } from "../components/SupersetBlock";
+import SupersetBlock from "../components/SupersetBlock";
 import SetRow from "../components/SetRow";
 import Button from "../components/ui/Button";
 import FadeInView from "../components/ui/FadeInView";
@@ -27,13 +28,21 @@ import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import { WeightUnitChips } from "../components/WeightUnitChips";
+import { BodyMetric } from "../types/bodyMetric";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { Routine } from "../types/routine";
-import { Workout, WorkoutSet, WorkoutSetCreate } from "../types/workout";
+import { Workout, WorkoutSetCreate } from "../types/workout";
 import { parseDecimalInput } from "../utils/number";
 import { secondaryHint } from "../utils/exercisePicker";
 import { groupBySuperset, validSupersetGroups } from "../utils/superset";
-import { convertWeight } from "../utils/weightUnit";
+import {
+  EditExerciseGroup,
+  EditSetDraft,
+  bodyWeightOn,
+  buildEditGroups,
+  withUnit,
+} from "../utils/editGroups";
+import { useOfflineStatus } from "../offline/status";
 import { showAlert } from "../utils/alert";
 import { shareCsv } from "../utils/shareCsv";
 import {
@@ -48,61 +57,13 @@ import { makeStyles, space, useTheme } from "../theme/theme";
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; workouts: Workout[]; exercises: Exercise[]; routines: Routine[] };
-
-// SetDraft (id + weight/reps como string) viene de SupersetBlock -- mismo
-// tipo que usa TodayScreen, así se reusa uno solo en vez de declararlo dos
-// veces con nombres distintos.
-type EditSetDraft = SetDraft;
-
-// supersetGroup: null = tramo suelto; si no, todas las series de este grupo
-// pertenecían al mismo bloque de super-serie en el workout original.
-type EditExerciseGroup = {
-  exerciseId: number;
-  supersetGroup: number | null;
-  unit: WeightUnit;
-  sets: EditSetDraft[];
-};
-
-// Variante de groupSetsByExercise para el modo edición: en vez de texto ya
-// formateado, devuelve filas editables (weight/reps como string, igual que
-// SetDraft en TodayScreen) agrupadas por ejercicio. Se puede añadir un
-// ejercicio que el workout no tenía (picker + create, ver addExerciseToEdit).
-// Sigue agrupando por tramos contiguos de mismo exercise_id (un workout con
-// una super-serie A-B-A genera dos grupos de A, no uno) -- lo nuevo es que
-// cada grupo también recuerda su superset_group, para poder re-agruparlos
-// visualmente en bloques de rondas intercaladas (ver groupBySuperset en el
-// render).
-function buildEditGroups(
-  sets: WorkoutSet[],
-  nextId: () => number,
-  exerciseById: Map<number, Exercise>
-): EditExerciseGroup[] {
-  const groups: EditExerciseGroup[] = [];
-
-  for (const set of sets) {
-    const draft: EditSetDraft = {
-      id: nextId(),
-      weight: String(set.weight),
-      reps: String(set.reps),
+  | {
+      status: "ready";
+      workouts: Workout[];
+      exercises: Exercise[];
+      routines: Routine[];
+      bodyMetrics: BodyMetric[];
     };
-    const unit = (set.unit ?? exerciseById.get(set.exercise_id)?.unit ?? "kg") as WeightUnit;
-
-    const last = groups[groups.length - 1];
-    if (last && last.exerciseId === set.exercise_id && last.supersetGroup === set.superset_group) {
-      last.sets.push(draft);
-    } else {
-      groups.push({
-        exerciseId: set.exercise_id,
-        supersetGroup: set.superset_group,
-        unit,
-        sets: [draft],
-      });
-    }
-  }
-
-  return groups;
-}
 
 export default function HistorialScreen() {
   const styles = useStyles();
@@ -153,10 +114,16 @@ export default function HistorialScreen() {
       setState({ status: "loading" });
     }
 
-    Promise.all([fetchWorkouts(), fetchExercises(), fetchRoutines()])
-      .then(([workouts, exercises, routines]) => {
+    Promise.all([
+      fetchWorkouts(),
+      fetchExercises(),
+      fetchRoutines(),
+      // Solo para rellenar el peso de las series PC: sin él, Historial carga igual.
+      fetchBodyMetrics().catch(() => []),
+    ])
+      .then(([workouts, exercises, routines, bodyMetrics]) => {
         hasDataRef.current = true;
-        setState({ status: "ready", workouts, exercises, routines });
+        setState({ status: "ready", workouts, exercises, routines, bodyMetrics });
         // Una recarga exitosa deja la pantalla al día con el backend -- si había
         // un actionError de un borrado fallido anterior, ya no aplica.
         setActionError(null);
@@ -175,6 +142,14 @@ export default function HistorialScreen() {
       load();
     }, [load])
   );
+
+  // Recarga cuando la cola sin conexión sube algo con la pantalla abierta.
+  const { synced } = useOfflineStatus();
+  useEffect(() => {
+    if (synced > 0) {
+      load();
+    }
+  }, [synced, load]);
 
   function startEdit(workout: Workout) {
     const exerciseById =
@@ -233,13 +208,20 @@ export default function HistorialScreen() {
 
   function addExerciseToEdit(exercise: Exercise) {
     appendCreatedExercise(exercise);
+    const editing =
+      state.status === "ready" ? state.workouts.find((w) => w.id === editingWorkoutId) : undefined;
+    const bodyKg =
+      exercise.unit === "bw" && editing && state.status === "ready"
+        ? bodyWeightOn(state.bodyMetrics, editing.date)
+        : null;
+    const bodyWeight = bodyKg != null ? String(bodyKg) : "";
     setEditRows((prev) => [
       ...prev,
       {
         exerciseId: exercise.id,
         supersetGroup: null,
         unit: exercise.unit,
-        sets: [{ id: nextEditId(), weight: "", reps: "" }],
+        sets: [{ id: nextEditId(), weight: bodyWeight, reps: "" }],
       },
     ]);
     setAddExercisePickerVisible(false);
@@ -327,34 +309,9 @@ export default function HistorialScreen() {
     );
   }
 
-  function changeEditUnit(groupIndex: number, nextUnit: WeightUnit) {
+  function changeEditUnit(groupIndex: number, nextUnit: WeightUnit, bodyKg: number | null) {
     setEditRows((prev) =>
-      prev.map((group, i) => {
-        if (i !== groupIndex) {
-          return group;
-        }
-        const fromUnit = group.unit;
-        if (fromUnit === nextUnit) {
-          return group;
-        }
-        return {
-          ...group,
-          unit: nextUnit,
-          sets:
-            nextUnit === "bw" || fromUnit === "bw"
-              ? group.sets
-              : group.sets.map((set) => {
-                  const parsed = parseDecimalInput(set.weight);
-                  if (parsed === null) {
-                    return set;
-                  }
-                  return {
-                    ...set,
-                    weight: String(convertWeight(parsed, fromUnit, nextUnit)),
-                  };
-                }),
-        };
-      })
+      prev.map((group, i) => (i === groupIndex ? withUnit(group, nextUnit, bodyKg) : group))
     );
   }
 
@@ -601,7 +558,7 @@ export default function HistorialScreen() {
                               <Txt variant="headline">{name}</Txt>
                               <WeightUnitChips
                                 value={group.unit}
-                                onChange={(unit) => changeEditUnit(groupIndex, unit)}
+                                onChange={(unit) => changeEditUnit(groupIndex, unit, bodyWeightOn(state.bodyMetrics, workout.date))}
                                 disabled={editSaving}
                               />
 
@@ -654,7 +611,7 @@ export default function HistorialScreen() {
                             members={members}
                             disabled={editSaving}
                             onChangeUnit={(memberIndex, unit) =>
-                              changeEditUnit(indices[memberIndex], unit)
+                              changeEditUnit(indices[memberIndex], unit, bodyWeightOn(state.bodyMetrics, workout.date))
                             }
                             onChangeSet={(memberIndex, roundIndex, patch) =>
                               updateEditSet(indices[memberIndex], roundIndex, patch)
