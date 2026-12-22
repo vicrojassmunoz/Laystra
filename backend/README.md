@@ -71,8 +71,8 @@ app/
 tests/
 ```
 
-Persistence is SQLite (Fase 1) via SQLAlchemy — the database file is `laystra.db`, a sibling of `pyproject.toml`, gitignored via the root `.gitignore`'s `*.db` pattern. No migrations (Alembic) yet; tables are created with `Base.metadata.create_all` on startup.
+Persistence is SQLite via SQLAlchemy — the database file is `laystra.db`, a sibling of `pyproject.toml`, gitignored via the root `.gitignore`'s `*.db` pattern. No Alembic: tables are created on startup and `db.py` adds missing columns with idempotent `ALTER` statements.
 
-Endpoints (see [`../docs/MVP.md`](../docs/MVP.md) for the full spec): `/health`, `/exercises` (+ `/exercises/{id}/progress`), `/routines`, `/schedule`, `/today`, `/workouts`. Full list at `/docs` while the server is running.
+Endpoints are described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); the full list is at `/docs` while the server is running.
 
 `GET /today` takes `date` as a **required** query param (`?date=YYYY-MM-DD`) — the client computes "today" locally and passes it, the server never guesses from its own clock. This matters now that the backend can be hosted somewhere with a different timezone than the phone (Fase 4).
