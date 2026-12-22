@@ -253,6 +253,7 @@ export default function SesionScreen() {
     startRest,
     adjustRest,
     skipRest,
+    setRestDuration,
     pausedAt,
     pauseSession,
     resumeSession,
@@ -1328,6 +1329,8 @@ export default function SesionScreen() {
             restEndAt={restEndAt}
             onRestAdjust={adjustRest}
             onRestSkip={skipRest}
+            lastSetAt={lastSetAt}
+            onRestDuration={setRestDuration}
             pausedAt={pausedAt}
             onTogglePause={() => {
               haptic.light();

@@ -4,7 +4,9 @@ import Animated from "react-native-reanimated";
 
 import { STATE_MS, transition } from "../motion/motion";
 import { makeStyles, space, useTheme } from "../theme/theme";
+import { REST_OPTIONS } from "../utils/restTimer";
 import Button from "./ui/Button";
+import Chip from "./ui/Chip";
 import Icon from "./ui/Icon";
 import Txt from "./ui/Txt";
 
@@ -16,6 +18,9 @@ type Props = {
   // Suma/resta segundos al descanso; saltarlo lo descarta.
   onRestAdjust: (deltaSeconds: number) => void;
   onRestSkip: () => void;
+  // ms epoch de la última serie; null = todavía no hay desde dónde contar.
+  lastSetAt: number | null;
+  onRestDuration: (seconds: number) => void;
   // ms epoch de la pausa; null = corriendo.
   pausedAt: number | null;
   onTogglePause: () => void;
@@ -53,6 +58,7 @@ const useStyles = makeStyles(({ colors }) => ({
   buttons: { flexDirection: "row", alignItems: "center", gap: space.sm },
   restRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   restAdjust: { flexDirection: "row", gap: space.sm },
+  restPresets: { flexDirection: "row", gap: space.sm },
   tipRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
 }));
 
@@ -65,6 +71,8 @@ export default function SessionBar({
   restEndAt,
   onRestAdjust,
   onRestSkip,
+  lastSetAt,
+  onRestDuration,
   pausedAt,
   onTogglePause,
   onComplete,
@@ -91,6 +99,8 @@ export default function SessionBar({
   // Cuenta atrás de descanso: se queda en 00:00 (en verde) al terminar.
   const restRemaining = restEndAt === null ? null : Math.max(0, Math.ceil((restEndAt - clockNow) / 1000));
   const restDone = restRemaining === 0;
+  const restSeconds =
+    restEndAt === null || lastSetAt === null ? null : Math.round((restEndAt - lastSetAt) / 1000);
 
   return (
     // El fondo cambia de color al pausar/reanudar (indica el estado) en 200 ms.
@@ -170,6 +180,19 @@ export default function SessionBar({
             size="compact"
             onPress={onRestSkip}
           />
+        </View>
+      ) : null}
+      {startedAt !== null && lastSetAt !== null ? (
+        // Cuentan desde la última serie: valen aunque el descanso ya haya terminado.
+        <View style={styles.restPresets}>
+          {REST_OPTIONS.map((seconds) => (
+            <Chip
+              key={seconds}
+              label={formatClock(seconds).replace(/^0/, "")}
+              selected={restSeconds === seconds}
+              onPress={() => onRestDuration(seconds)}
+            />
+          ))}
         </View>
       ) : null}
       {startedAt === null ? (
