@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Lambda ática de ΑΘΛΟΝ, ánfora panatenaica Met 14.130.12. Origen en figuras/CREDITOS.md -->
+  <rect width="1024" height="1024" fill="#110E09"/>
+  <path fill="#C9973F" transform="translate(272.1 191.5) scale(0.9254) rotate(9)" d="M150 0 C200 0 235 10 232 47 C227 120 199 192 199 292 C199 350 205 398 211 436 C214 453 221 460 238 459 C334 455 430 436 503 396 C570 360 620 324 655 305 C688 288 714 300 714 329 C714 353 697 368 668 388 C597 438 528 484 427 523 C332 560 250 621 158 621 C100 621 66 590 56 530 C44 460 0 330 0 205 C0 150 14 100 36 58 C56 18 100 0 150 0 Z"/>
+</svg>

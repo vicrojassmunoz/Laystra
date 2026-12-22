@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Image, View } from "react-native";
 
 import { makeStyles, useTheme } from "../../theme/theme";
-import { Lambda } from "../Figures";
+import { Letter } from "../Figures";
 import Txt from "../ui/Txt";
 
 const useStyles = makeStyles(({ colors }) => ({
@@ -56,7 +56,7 @@ export default function Avatar({
           {initials}
         </Txt>
       ) : (
-        <Lambda size={size * 0.36} />
+        <Letter size={size * 0.5} />
       )}
       <Image
         source={require("../../../assets/figuras/octogono-esquinas.png")}
