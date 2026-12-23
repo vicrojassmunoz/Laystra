@@ -17,6 +17,7 @@ const iso = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const today = iso(now);
 const weekday = (now.getDay() + 6) % 7;
+const daysAgo = (n) => iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
 const dayOfWeek = (day) => iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - weekday + day));
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../capturas", `${today}-${name}`);
 
@@ -76,8 +77,8 @@ const analytics = {
     ...summary,
     week_tonnage: 13740,
     weekly_tonnage: [9200, 10100, 0, 11800, 12100, 10900, 12600, 13740].map((tonnage, i) => ({
-      start: today,
-      end: today,
+      start: daysAgo((7 - i) * 7 + 6),
+      end: daysAgo((7 - i) * 7),
       tonnage,
       workouts: i === 2 ? 0 : 2,
     })),
@@ -140,6 +141,8 @@ const REST = {
   "21-progreso-ejercicio": [{}, [text("Progreso"), text("Dominadas")]],
   "22-analisis": [analytics, [text("Análisis")]],
   "23-analisis-abajo": [analytics, [text("Análisis"), down(700)]],
+  "23b-analisis-final": [analytics, [text("Análisis"), down(3000)]],
+  "23c-analisis-otra-semana": [analytics, [text("Análisis"), label(/10,9 t/)]],
   "24-semana": [planned, [label("Planificar la semana")]],
   "25-semana-elegir": [planned, [label("Planificar la semana"), text("Jueves")]],
   "26-eventos": [{}, [text("Eventos")]],

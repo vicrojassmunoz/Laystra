@@ -3,17 +3,14 @@ import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { fetchAnalyticsSummary } from "../api/analytics";
-import BarChart from "../components/BarChart";
-import { Card, Section } from "../components/ui/Card";
 import { Scene } from "../components/Figures";
-import ProgressBar from "../components/ui/ProgressBar";
-import Row from "../components/ui/Row";
+import WeekPanel from "../components/WeekPanel";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
 import { makeStyles, space } from "../theme/theme";
-import { AnalyticsSummary } from "../types/analytics";
+import { AnalyticsSummary, RecentPr } from "../types/analytics";
 import { MUSCLE_GROUP_ORDER } from "../utils/exercisePicker";
-import { agoLabel, dayLabel, formatSetLine, formatVolume, num } from "../utils/format";
+import { agoLabel, dayLabel, formatSetLine, formatVolume } from "../utils/format";
 
 type State =
   | { status: "loading" }
@@ -22,12 +19,23 @@ type State =
 
 const MAX_RECORDS = 5;
 
-const useStyles = makeStyles(() => ({
-  scene: { marginHorizontal: -space.xxl },
-  muscle: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 50, paddingVertical: space.sm },
-  muscleLabel: { width: 96 },
-  muscleBar: { flex: 1 },
-  muscleValue: { minWidth: 56, textAlign: "right" },
+// "lun 14 sept · peso y volumen"
+function recordDetail(pr: RecentPr): string {
+  const kinds = [pr.is_weight_pr ? "peso" : null, pr.is_volume_pr ? "volumen" : null];
+  return `${dayLabel(pr.date)} · ${kinds.filter(Boolean).join(" y ")}`;
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  // El panel de la semana toca la cabecera.
+  content: { paddingTop: 0, gap: space.block },
+  bleed: { marginHorizontal: -space.xxl },
+  block: { gap: space.xl },
+  // Nombre y cifra van juntos: sin filetes, un dato en el borde opuesto se pierde.
+  muscleText: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm },
+  muscle: { gap: space.xs },
+  muscleBar: { height: 20, minWidth: 3, backgroundColor: colors.tint },
+  pairs: { flexDirection: "row", flexWrap: "wrap", rowGap: space.lg },
+  pair: { width: "50%", paddingRight: space.md },
 }));
 
 export default function AnalisisScreen() {
@@ -67,14 +75,9 @@ export default function AnalisisScreen() {
 
   const { data } = state;
 
-  const weeks = data.weekly_tonnage ?? [];
-  const previousTonnage = weeks.length > 1 ? weeks[weeks.length - 2].tonnage : 0;
-  const change =
-    previousTonnage > 0 ? Math.round((data.week_tonnage / previousTonnage - 1) * 100) : null;
-  const maxWeek = Math.max(0, ...weeks.map((w) => w.tonnage));
-  // Con una sola semana con datos no hay tendencia que enseñar.
-  const showTrend = weeks.filter((w) => w.tonnage > 0).length > 1;
-  const records = data.recent_prs;
+  const records = (data.recent_prs ?? []).slice(0, MAX_RECORDS);
+  const hiddenRecords = (data.recent_prs?.length ?? 0) - records.length;
+  const [latest, ...olderRecords] = records;
 
   // El backend devuelve las listas en el orden de MUSCLE_GROUPS; se indexa por
   // etiqueta y se recorre MUSCLE_GROUP_ORDER para no depender de ese orden.
@@ -84,108 +87,103 @@ export default function AnalisisScreen() {
   );
   const maxTonnage = Math.max(0, ...data.volume_by_muscle.map((v) => v.tonnage));
 
-  // Un músculo, una fila: primero lo trabajado esta semana, de más a menos; después
-  // el resto, del más reciente al más antiguo (sin registros, al final).
   const muscles = MUSCLE_GROUP_ORDER.map((label) => ({
     label,
     tonnage: volumeByLabel.get(label) ?? 0,
     days: gapByLabel.get(label) ?? null,
-  })).sort((a, b) => b.tonnage - a.tonnage || (a.days ?? Infinity) - (b.days ?? Infinity) || 0);
+  }));
+  // Se separa por fecha y no por kilos: una plancha entrena el core sin mover peso.
+  const trained = muscles
+    .filter((m) => m.days !== null && m.days < 7)
+    .sort((a, b) => b.tonnage - a.tonnage);
+  const resting = muscles
+    .filter((m) => m.days === null || m.days >= 7)
+    .sort((a, b) => (a.days ?? 1e6) - (b.days ?? 1e6));
 
   return (
-    <Screen>
-      <Card rule={false}>
-        <Txt variant="title3" accessibilityRole="header">
-          Volumen esta semana
-        </Txt>
-        <Txt variant="largeTitle" numeric>
-          {formatVolume(data.week_tonnage)}
-        </Txt>
-        <Txt variant="subhead" tone="secondary">
-          Peso × repeticiones, últimos 7 días
-        </Txt>
-        {change !== null ? (
-          <Txt variant="subhead" numeric>
-            {change === 0 ? "Igual que" : `${num(Math.abs(change))} % ${change > 0 ? "más" : "menos"} que`} los 7
-            días anteriores
+    <Screen contentStyle={styles.content}>
+      <WeekPanel total={data.week_tonnage} weeks={data.weekly_tonnage ?? []} />
+
+      {trained.length > 0 ? (
+        <View style={styles.block}>
+          <Txt variant="title2" accessibilityRole="header">
+            Músculos, últimos 7 días
           </Txt>
-        ) : null}
-        {showTrend ? (
-          <BarChart
-            bars={weeks.map((w) => ({ value: w.tonnage }))}
-            height={88}
-            maxLabel={formatVolume(maxWeek)}
-            endLabel="Últimas 8 semanas"
-            accessibilityLabel={`Volumen de las últimas 8 semanas: ${weeks
-              .map((w) => formatVolume(w.tonnage))
-              .join(", ")}`}
-          />
-        ) : null}
-      </Card>
-
-      {/* La única figura de la pantalla, y solo cuando hay algo que celebrar. */}
-      {records && records.length > 0 ? (
-        <View style={styles.scene}>
-          <Scene figure="heracles" />
-        </View>
-      ) : null}
-      {records ? (
-        <Section
-          title="Récords de los últimos 30 días"
-          footer={
-            records.length > MAX_RECORDS
-              ? `Y ${records.length - MAX_RECORDS} más en este periodo.`
-              : undefined
-          }
-        >
-          {records.length === 0 ? (
-            <Row title="Sin récords nuevos" titleTone="secondary" />
-          ) : (
-            records.slice(0, MAX_RECORDS).map((pr) => (
-              <Row
-                key={`${pr.exercise_id}-${pr.date}-${pr.weight}-${pr.reps}`}
-                title={pr.exercise_name}
-                subtitle={`${dayLabel(pr.date)} · ${[
-                  pr.is_weight_pr ? "peso" : null,
-                  pr.is_volume_pr ? "volumen" : null,
-                ]
-                  .filter(Boolean)
-                  .join(" y ")}`}
-                value={formatSetLine(pr.weight, pr.unit, pr.reps)}
-              />
-            ))
-          )}
-        </Section>
-      ) : null}
-
-      <Section title="Por músculo, 7 días">
-        {muscles.map(({ label, tonnage, days }) => {
-          const last = days === null ? "Sin registros" : agoLabel(days);
-          return tonnage > 0 ? (
-            <View key={label} style={styles.muscle}>
-              <View style={styles.muscleLabel}>
+          {trained.map(({ label, tonnage, days }) => (
+            <View key={label} style={styles.muscle} accessible>
+              <View style={styles.muscleText}>
                 <Txt>{label}</Txt>
+                <Txt weight="700" numeric>
+                  {tonnage > 0 ? formatVolume(tonnage) : "Sin peso"}
+                </Txt>
                 <Txt variant="footnote" tone="secondary">
-                  {last}
+                  {agoLabel(days ?? 0)}
                 </Txt>
               </View>
-              <View style={styles.muscleBar}>
-                <ProgressBar value={maxTonnage > 0 ? tonnage / maxTonnage : 0} />
+              {tonnage > 0 ? (
+                <View style={[styles.muscleBar, { width: `${(tonnage / maxTonnage) * 100}%` }]} />
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {resting.length > 0 ? (
+        <View style={styles.block}>
+          <Txt variant="title2" accessibilityRole="header">
+            Sin entrenar en 7 días
+          </Txt>
+          <View style={styles.pairs}>
+            {resting.map(({ label, days }) => (
+              <View key={label} style={styles.pair} accessible>
+                <Txt weight="700">{label}</Txt>
+                <Txt variant="subhead" tone="secondary">
+                  {days === null ? "Sin registros" : agoLabel(days)}
+                </Txt>
               </View>
-              <Txt weight="700" numeric style={styles.muscleValue}>
-                {formatVolume(tonnage)}
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {/* La única figura de la pantalla, y solo cuando hay algo que celebrar. */}
+      {latest ? (
+        <View style={styles.block}>
+          <View style={styles.bleed}>
+            <Scene figure="heracles" />
+          </View>
+          <Txt variant="title2" accessibilityRole="header">
+            Récords de los últimos 30 días
+          </Txt>
+          <View accessible>
+            <Txt>{latest.exercise_name}</Txt>
+            <Txt variant="largeTitle" numeric>
+              {formatSetLine(latest.weight, latest.unit, latest.reps)}
+            </Txt>
+            <Txt variant="subhead" tone="secondary">
+              {recordDetail(latest)}
+            </Txt>
+          </View>
+          {olderRecords.map((pr) => (
+            <View key={`${pr.exercise_id}-${pr.date}-${pr.weight}-${pr.reps}`} accessible>
+              <View style={styles.muscleText}>
+                <Txt>{pr.exercise_name}</Txt>
+                <Txt weight="700" numeric>
+                  {formatSetLine(pr.weight, pr.unit, pr.reps)}
+                </Txt>
+              </View>
+              <Txt variant="footnote" tone="secondary">
+                {recordDetail(pr)}
               </Txt>
             </View>
-          ) : (
-            <View key={label} style={styles.muscle}>
-              <Txt style={styles.muscleBar}>{label}</Txt>
-              <Txt variant="subhead" tone="secondary">
-                {last}
-              </Txt>
-            </View>
-          );
-        })}
-      </Section>
+          ))}
+          {hiddenRecords > 0 ? (
+            <Txt variant="footnote" tone="secondary">
+              {`Y ${hiddenRecords} más en este periodo.`}
+            </Txt>
+          ) : null}
+        </View>
+      ) : null}
     </Screen>
   );
 }

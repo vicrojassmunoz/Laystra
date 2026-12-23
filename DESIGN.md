@@ -126,6 +126,13 @@ Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
 - Quitar una serie o una ronda es el icono de menos, en gris. El rojo queda para terminar sin guardar y descartar.
 - "Completar" es la acción principal, arriba y al final.
 
+## Análisis
+Tres bloques sin filetes, separados por 40 pt (`space.block`), cada uno con su forma:
+
+- **La semana** (`WeekPanel`): panel de barniz negro de lado a lado (en oscuro, `surface`), pegado a la cabecera. Una cifra de 56 pt y 8 barras de 7 días; la encendida es la que cuenta la cifra, y tocar otra cambia de semana.
+- **Músculos**: barra maciza de 20 pt, de más a menos kilos, con nombre y dato juntos encima. Los que llevan 7 días o más sin entrenar van aparte, en dos columnas.
+- **Récords**: Heracles, el último en grande y los demás en pequeño. Sin récords, el bloque no está.
+
 ## Cierre
 Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".
 
@@ -142,6 +149,7 @@ Solo confirma un cambio; nunca adorna. Reanimated en el hilo de UI, curva `cubic
 
 - Pulsar (`PressableScale`): escala 0,97 y opacidad 0,8 en 120 ms. Con Reducir movimiento, solo opacidad.
 - Barras de progreso: el ancho, en 380 ms.
+- Barra elegida en Análisis: la opacidad, en 200 ms.
 - Barra de Sesión al pausar: el color, en 200 ms. Aviso flotante de sesión: entra en 180 ms y sale en 120 ms.
 - Detalle desplegado: fundido de 120 ms, sin animar la altura.
 - Hápticos, uno por acción: `tick` al cambiar de opción, `light` al añadir agua o empezar y pausar, `medium` al terminar, `success` al guardar, cumplir o acabar el descanso.

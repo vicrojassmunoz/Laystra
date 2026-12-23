@@ -129,7 +129,7 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 **Unidades en UI:** `formatWeightUnit` (`src/utils/weightUnit.ts`) transforma `bw` en `PC`; kg/lb pasan sin cambios. Los textos con peso usan `utils/format.ts`. Tras `PUT /exercises/{id}` (`onUpdated`): Historial recarga workouts y convierte el borrador de edición; Progreso recarga `/progress`; Hoy convierte las series del draft y refresca el PR. `convertWeight` duplica `LB_TO_KG` del backend.
 
-**Análisis:** `week_tonnage` se muestra en kg. El backend normaliza lb a kg y trata bw como kg antes de calcularlo, por lo que la etiqueta sigue siendo correcta. Muestra además la variación frente a los 7 días anteriores, barras de 8 semanas (`weekly_tonnage`, si hay al menos dos con datos) y los récords de 30 días (`recent_prs`, máx. 5). Ambos campos son opcionales en el tipo: con un backend sin desplegar la pantalla queda como antes.
+**Análisis:** `week_tonnage` se muestra en kg. El backend normaliza lb a kg y trata bw como kg antes de calcularlo, por lo que la etiqueta sigue siendo correcta. Muestra además la variación frente a los 7 días anteriores, barras de 8 semanas que se tocan para ver cada una (`components/WeekPanel.tsx`, con `weekly_tonnage`, si hay al menos dos con datos) y los récords de 30 días (`recent_prs`, máx. 5). Ambos campos son opcionales en el tipo: con un backend sin desplegar la pantalla queda como antes.
 
 ## Sistema de diseño
 
