@@ -22,7 +22,7 @@ Stack.Navigator (root, initialRouteName: Home)
 
 `Sesion` no lleva params: qué entreno abrir (`{ routineId }`, o `null` = libre) se pasa a `prepareSession(choice)` y vive en `SessionContext` hasta que `SesionScreen` lo consume, para no perderse si se sale antes de que carguen los datos. `SessionPill` (flotante, fuera del navigator pero dentro del `NavigationContainer`) aparece en cualquier pantalla menos `Sesion` y Home (que ya muestra la sesión) mientras hay sesión en curso; toque → `Sesion`. `App.tsx` envuelve todo en `SessionProvider`, llama a `useHabitReminders()` en `Root` y usa `createNavigationContainerRef` + `onStateChange` para saber la ruta visible.
 
-Sin bottom tab bar (ROADMAP #10 del Home hub, 2026-09-07). Home es el hub: escena y acción según el estado del día (tabla en `DESIGN.md`), semana → Semana, y filas al resto. `utils/homeWeek.ts` calcula la semana y `utils/figure.ts` la figura de cada entreno. Back nativo del stack para volver.
+Sin bottom tab bar (ROADMAP #10 del Home hub, 2026-09-07). Home es el hub: escena y acción según el estado del día (tabla en `DESIGN.md`), semana (tocar un día abre `components/DaySheet.tsx`, compartida con Semana), lo del día, y `components/Frieze.tsx` con Rutinas, Historial, Análisis y Progreso. `utils/homeWeek.ts` calcula la semana y `utils/figure.ts` la figura de cada entreno. Back nativo del stack para volver.
 
 Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
@@ -133,7 +133,7 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 ## Sistema de diseño
 
-"La vasija", documentado en [`DESIGN.md`](../../DESIGN.md). Código: `src/theme/theme.ts` (tokens claro/oscuro, `fonts`, `pigment`, `makeStyles`, `useTheme`), `src/components/ui/` (`Txt`, `Screen`, `Card`/`Section`, `Row`, `Button`, `Chip`, `TextField`, `ProgressBar`, `OctagonMark`, `Tag`, `Sheet`, `PickerOption`, `Icon`) y `src/components/Figures.tsx` (`Scene`, `Medallion`, `Lambda`). `App.tsx` carga las fuentes con `useFonts`. RN no recorta en polígono: los octógonos son PNG, los de un solo color teñidos con `tintColor`. Títulos en línea en la cabecera nativa. Modo Oscuro: `app.json` en `automatic`; Perfil → Apariencia guarda la preferencia (`src/theme/appearance.ts`). Iconos: SF Symbols en iOS (`expo-symbols`), Ionicons como sustituto en web.
+"La vasija", documentado en [`DESIGN.md`](../../DESIGN.md). Código: `src/theme/theme.ts` (tokens claro/oscuro, `fonts`, `pigment`, `makeStyles`, `useTheme`), `src/components/ui/` (`Txt`, `Screen`, `Card`/`Section`, `Row`, `Button`, `Chip`, `TextField`, `ProgressBar`, `OctagonMark`, `Tag`, `Sheet`, `PickerOption`, `Icon`) y `src/components/Figures.tsx` (`Scene`, `Medallion`, `EmptyMedallion`, `Letter`). `App.tsx` carga las fuentes con `useFonts`. RN no recorta en polígono: los octógonos son PNG, los de un solo color teñidos con `tintColor`. Títulos en línea en la cabecera nativa. Modo Oscuro: `app.json` en `automatic`; Perfil → Apariencia guarda la preferencia (`src/theme/appearance.ts`). Iconos: SF Symbols en iOS (`expo-symbols`), Ionicons como sustituto en web.
 
 ## Movimiento
 

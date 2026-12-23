@@ -1,19 +1,15 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useRef, useState } from "react";
-import { Modal, Pressable, View } from "react-native";
 
 import { fetchRoutines } from "../api/routines";
-import { fetchSchedule, updateScheduleDay } from "../api/schedule";
-import Button from "../components/ui/Button";
+import { fetchSchedule } from "../api/schedule";
+import DaySheet from "../components/DaySheet";
 import { Section } from "../components/ui/Card";
-import OctagonMark from "../components/ui/OctagonMark";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
-import { Lambda, Medallion } from "../components/Figures";
+import { EmptyMedallion, Medallion } from "../components/Figures";
 import Tag from "../components/ui/Tag";
-import Txt from "../components/ui/Txt";
 import { figureFor } from "../utils/figure";
-import { makeStyles, SCRIM, sheetSurface, space } from "../theme/theme";
 import { Routine } from "../types/routine";
 import { ScheduleEntry } from "../types/schedule";
 
@@ -24,25 +20,10 @@ type State =
   | { status: "error"; message: string }
   | { status: "ready"; schedule: ScheduleEntry[]; routines: Routine[] };
 
-const useStyles = makeStyles(({ colors }) => ({
-  figure: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
-  backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
-  sheet: {
-    ...sheetSurface(colors),
-    padding: space.xxl,
-    paddingBottom: space.xxxl,
-    gap: space.md,
-    maxHeight: "85%",
-  },
-}));
-
 export default function ScheduleScreen() {
-  const styles = useStyles();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
   const [openDay, setOpenDay] = useState<number | null>(null);
-  const [updating, setUpdating] = useState(false);
-  const [modalError, setModalError] = useState<string | null>(null);
 
   // 0 = lunes ... 6 = domingo, mismo convenio que ScheduleEntry.day.
   const todayIndex = (new Date().getDay() + 6) % 7;
@@ -72,37 +53,6 @@ export default function ScheduleScreen() {
     }, [load])
   );
 
-  function openDayModal(day: number) {
-    setModalError(null);
-    setOpenDay(day);
-  }
-
-  function closeDayModal() {
-    setModalError(null);
-    setOpenDay(null);
-  }
-
-  async function handleSelect(day: number, routineId: number | null) {
-    setModalError(null);
-    setUpdating(true);
-    try {
-      const updated = await updateScheduleDay(day, routineId);
-      setState((prev) =>
-        prev.status === "ready"
-          ? {
-              ...prev,
-              schedule: prev.schedule.map((entry) => (entry.day === day ? updated : entry)),
-            }
-          : prev
-      );
-      closeDayModal();
-    } catch (error) {
-      setModalError((error as Error).message);
-    } finally {
-      setUpdating(false);
-    }
-  }
-
   if (state.status === "loading") {
     return <ScreenLoading />;
   }
@@ -112,7 +62,6 @@ export default function ScheduleScreen() {
 
   const { schedule, routines } = state;
   const sorted = schedule.slice().sort((a, b) => a.day - b.day);
-  const openEntry = openDay !== null ? schedule.find((e) => e.day === openDay) : undefined;
 
   return (
     <Screen>
@@ -124,9 +73,7 @@ export default function ScheduleScreen() {
             <Row
               key={entry.day}
               leading={
-                <View style={styles.figure}>
-                  {routine ? <Medallion figure={figureFor(routine)} size={52} /> : <Lambda size={16} />}
-                </View>
+                routine ? <Medallion figure={figureFor(routine)} size={52} /> : <EmptyMedallion size={52} />
               }
               title={DAY_LABELS[entry.day]}
               subtitle={
@@ -135,57 +82,25 @@ export default function ScheduleScreen() {
                   : "Descanso"
               }
               value={isToday ? <Tag>Hoy</Tag> : undefined}
-              onPress={() => openDayModal(entry.day)}
+              onPress={() => setOpenDay(entry.day)}
             />
           );
         })}
       </Section>
 
-      <Modal visible={openDay !== null} transparent animationType="slide" onRequestClose={closeDayModal}>
-        <Pressable accessible={false} style={styles.backdrop} onPress={closeDayModal}>
-          <Pressable accessible={false} style={styles.sheet} onPress={() => {}}>
-            <Txt variant="title3">
-              {openDay !== null ? DAY_LABELS[openDay] : ""}
-            </Txt>
-
-            <Section>
-              <Row
-                title="Descanso"
-                value={
-                  openEntry && openEntry.routine_id === null ? (
-                    <OctagonMark filled size={20} />
-                  ) : undefined
-                }
-                onPress={updating ? undefined : () => openDay !== null && handleSelect(openDay, null)}
-              />
-              {routines.map((routine) => (
-                <Row
-                  key={routine.id}
-                  leading={<Medallion figure={figureFor(routine)} size={52} />}
-                  title={routine.name}
-                  subtitle={`${routine.exercises.length} ejercicio${routine.exercises.length === 1 ? "" : "s"}`}
-                  value={
-                    openEntry && openEntry.routine_id === routine.id ? (
-                      <OctagonMark filled size={20} />
-                    ) : undefined
-                  }
-                  onPress={
-                    updating ? undefined : () => openDay !== null && handleSelect(openDay, routine.id)
-                  }
-                />
-              ))}
-            </Section>
-
-            {modalError ? (
-              <Txt variant="subhead" tone="danger">
-                {modalError}
-              </Txt>
-            ) : null}
-
-            <Button title="Cancelar" variant="tinted" size="large" fullWidth onPress={closeDayModal} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <DaySheet
+        day={openDay}
+        schedule={schedule}
+        routines={routines}
+        onClose={() => setOpenDay(null)}
+        onSaved={(entry) =>
+          setState((prev) =>
+            prev.status === "ready"
+              ? { ...prev, schedule: prev.schedule.map((e) => (e.day === entry.day ? entry : e)) }
+              : prev
+          )
+        }
+      />
     </Screen>
   );
 }

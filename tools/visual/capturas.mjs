@@ -98,7 +98,8 @@ const HOME = {
     [label(`Empezar ${pull.name}`), (p) => p.getByPlaceholder("reps").first().fill("8"), label(/back/i)],
   ],
   "04-home-hecho": [{ ...planned, "/workouts": [trained(today, push, 91), ...planned["/workouts"]] }, []],
-  "05-home-filas": [{}, [(p) => p.getByText("Rutinas", { exact: true }).scrollIntoViewIfNeeded()]],
+  "05-home-filas": [{}, [(p) => p.getByText("Progreso", { exact: true }).scrollIntoViewIfNeeded()]],
+  "05b-home-dia": [planned, [label("jueves, sin entreno")]],
 };
 // La Home con cada figura elegida a mano, y una semana con varias.
 const withFigures = (first, second) => ({
@@ -139,8 +140,8 @@ const REST = {
   "21-progreso-ejercicio": [{}, [text("Progreso"), text("Dominadas")]],
   "22-analisis": [analytics, [text("Análisis")]],
   "23-analisis-abajo": [analytics, [text("Análisis"), down(700)]],
-  "24-semana": [planned, [label("Tu semana")]],
-  "25-semana-elegir": [planned, [label("Tu semana"), text("Jueves")]],
+  "24-semana": [planned, [text("Planificar")]],
+  "25-semana-elegir": [planned, [text("Planificar"), text("Jueves")]],
   "26-eventos": [{}, [text("Eventos")]],
   "27-eventos-nuevo": [{}, [text("Eventos"), text("Nuevo evento")]],
   "28-habitos": [{}, [text("Hábitos")]],

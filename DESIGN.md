@@ -26,7 +26,7 @@ Pigmentos de las escenas, iguales en claro y oscuro (`pigment`):
 | `labelSecondary` | `#5A4D34` | `#BBAA85` | Texto secundario |
 | `labelTertiary` | `#63553A` | `#93835F` | Texto de apoyo |
 | `separator` | `rgba(17,14,9,.28)` | `rgba(201,151,63,.35)` | Filetes de 1 pt |
-| `tint` | `#110E09` | `#C9973F` | Marca de hoy, Λ, contornos, opción elegida |
+| `tint` | `#110E09` | `#C9973F` | Marca de hoy, contornos, opción elegida |
 | `onTint` | `#F6E8CC` | `#110E09` | Texto sobre `tint` o sobre el botón |
 
 - El dorado es plano. En claro nunca va como texto sobre arena: no se lee.
@@ -44,6 +44,7 @@ Dos familias gratuitas (OFL) en `mobile/assets/fonts/`. Siempre a través de `Tx
 ## Composición
 - Esquinas rectas siempre. Márgenes: 24 pt; 16 pt para la semana de Home. Entre bloques, 24 pt.
 - Un bloque es un título, un filete y su contenido (`Section`, o `SectionHeader` con `Card`). El primero de la pantalla no lleva filete (`rule={false}`).
+- Home manda con el color y el tamaño: títulos en Piazzolla, barras que se llenan y el friso. Las demás pantallas usan filas.
 - Las filas se separan con filetes, no con tarjetas. Altura mínima 50 pt. Texto a la izquierda, dato en negrita a la derecha; sin icono ni flecha.
 - Iconos solo si son el control (más, menos, pausa, desplegar, quitar).
 
@@ -76,12 +77,13 @@ Todo pasa por `mobile/src/utils/format.ts`; nunca se escribe una cifra o una fec
 ## Figuras
 Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobile/assets/figuras/CREDITOS.md`.
 
-- **Escena** (`Scene`): a todo el ancho, **una por pantalla**, con filete dorado de 3 pt arriba y abajo.
-- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 100 pt para elegir entreno, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy e Historial, 52 pt en Semana y 54 pt en la semana de Home (menos si no caben).
-- **Λ** (`Lambda`): un día sin nada, a 16 pt y opacidad 0,55. No se cambia por la letra del icono: en pequeño parece un visto.
-- **La letra** (`Letter`): la lambda ática del icono, con forma de L. Solo en el icono, la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
+- **Escena** (`Scene`): a todo el ancho, **una por pantalla** (aparte, el friso de Home), con filete dorado de 3 pt arriba y abajo.
+- **Friso** (`Frieze`): cierra Home. Cuatro cuadros en damero negro y dorado, de lado a lado, cada uno con el nombre de la sección arriba y su figura apoyada en el borde: Rutinas (guerrero con su casco), Historial (Aquiles y Áyax), Análisis (Atenea) y Progreso (atleta con halteras, las pesas griegas). Solo en Home.
+- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy e Historial, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
+- **Día vacío** (`EmptyMedallion`): la letra del icono en el marco de los medallones, sobre `surface`. Suelta y en pequeño parecería un visto; dentro del octógono, no.
+- **La letra** (`Letter`): la lambda ática del icono, con forma de L. En el icono, los días vacíos, la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
-- Preparado pero sin hacer: el mismo medallón con opacidad 0,38.
+- Preparado pero sin hacer: el mismo medallón con opacidad 0,62. No elegido, en el selector: 0,38.
 
 La figura se elige al crear o editar la rutina. Si no se elige, sale del nombre:
 
@@ -99,7 +101,7 @@ Una rutina sin pistas en el nombre recibe siempre la misma figura (`utils/figure
 Una figura nueva sale de una foto de cerámica real con licencia que lo permita, se limpia sin redibujarla y se acredita. Ni generada por IA ni construida con formas geométricas.
 
 ## Home
-De arriba abajo: "Laystra" y Perfil, título, escena, acción, semana, filas.
+De arriba abajo: "Laystra" y Perfil, título, escena, acción, semana, el día y el friso.
 
 | Situación | Título | Escena | Acción |
 |---|---|---|---|
@@ -108,7 +110,9 @@ De arriba abajo: "Laystra" y Perfil, título, escena, acción, semana, filas.
 | Entreno preparado | Rutina, ejercicios y series | La suya | Empezar sesión |
 | Sin plan | ¿Qué entrenas hoy? | Corredores | Un medallón por rutina, y Libre |
 
-La semana cuenta lo hecho: un día pasado sin entrenar queda con la Λ, sin marca de fallo. Hoy va subrayado.
+La semana cuenta lo hecho: un día pasado sin entrenar queda con la letra, sin marca de fallo. Hoy va subrayado. "Planificar" abre Semana. Tocar un día por hacer abre su hoja (`DaySheet`) sin salir de Home; uno pasado o hecho, Semana.
+
+El día lleva agua, pasos y hábitos con su barra, y el próximo evento.
 
 ## Sesión
 Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
@@ -148,7 +152,7 @@ Toque mínimo de 44 pt. Texto normal con contraste de 4,5:1 o más. Las figuras 
 - Grecas, columnas y laureles como adorno.
 - Figuras geométricas, 3D o con aspecto de IA.
 - Figuras en Sesión o en formularios (salvo el selector de figura de Rutinas).
-- Más de una escena por pantalla.
+- Más de una escena por pantalla, salvo el friso de Home.
 - Tarjetas para agruparlo todo, esquinas redondeadas y píldoras.
 - Iconos decorativos y emoji.
 - Textos de relleno, frases motivacionales y cifras inventadas.
