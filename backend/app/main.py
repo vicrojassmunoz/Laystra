@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from app.db import SessionLocal, init_db
 from app.routers import (
     analytics,
+    app_build,
     body_metrics,
     exercises,
     goals,
@@ -82,6 +83,7 @@ app.add_middleware(
 )
 
 app.include_router(health.router)
+app.include_router(app_build.router)
 app.include_router(exercises.router)
 app.include_router(routines.router)
 app.include_router(schedule.router)

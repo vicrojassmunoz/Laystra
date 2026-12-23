@@ -10,6 +10,7 @@ import PickerField from "../components/PickerField";
 import Avatar from "../components/profile/Avatar";
 import BodyProgress from "../components/profile/BodyProgress";
 import InjuriesSection from "../components/profile/InjuriesSection";
+import VersionSection from "../components/profile/VersionSection";
 import Button from "../components/ui/Button";
 import { Card, Section, SectionHeader } from "../components/ui/Card";
 import Chip from "../components/ui/Chip";
@@ -25,7 +26,7 @@ import { makeStyles, space } from "../theme/theme";
 import { BodyMetric } from "../types/bodyMetric";
 import { showAlert } from "../utils/alert";
 import { dateLabel, dayLabel, num } from "../utils/format";
-import { appVersionLabel, formatDateTime } from "../utils/appVersion";
+import { formatDateTime } from "../utils/appVersion";
 import { parseDecimalInput } from "../utils/number";
 import {
   loadProfileName,
@@ -379,7 +380,9 @@ export default function UserScreen() {
         />
       </Section>
 
-      <Section title="Tus datos" footer={`Servidor: ${host}\n${appVersionLabel()}\n${cachedAt ? `Copia sin conexión: ${formatDateTime(new Date(cachedAt))}` : "Sin copia para usar sin conexión"}`}>
+      <VersionSection />
+
+      <Section title="Tus datos" footer={`Servidor: ${host}\n${cachedAt ? `Copia sin conexión: ${formatDateTime(new Date(cachedAt))}` : "Sin copia para usar sin conexión"}`}>
         <Row
           title="Exportar entrenos (CSV)"
           onPress={exporting ? undefined : () => void handleExport("workouts")}

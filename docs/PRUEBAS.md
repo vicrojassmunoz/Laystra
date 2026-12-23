@@ -23,6 +23,11 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 - [ ] En Historial, cambiar una serie a PC pone tu peso corporal
 - [ ] Dejar series sin guardar, cerrar la app y abrirla al día siguiente: pregunta y guarda con la fecha de ayer
 
+## Actualizaciones (Perfil > Versión)
+- [ ] "Buscar actualizaciones" dice "Al día" cuando no hay nada
+- [ ] Con código nuevo ofrece reiniciar, y al reiniciar cambia la fecha de la versión
+- [ ] Con un build nuevo, iOS pregunta si instalarlo sin abrir la web
+
 ## Sesión y cierre (build 1.2.0)
 - [ ] Quitar un ejercicio con reps desde los tres puntos: el aviso sale sobre la hoja; cancelar vuelve a ella
 - [ ] "Completar" con un peso sin poner enseña el error bajo la barra
