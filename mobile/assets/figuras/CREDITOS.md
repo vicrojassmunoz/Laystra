@@ -14,10 +14,20 @@ Recortadas y limpiadas a partir de fotografías de cerámica ática. Se han sepa
 - **Friso, Rutinas** (guerrero con su casco): crátera del pintor de Cleofrades. The Metropolitan Museum of Art, 08.258.58. Dominio público. Se han rellenado los desconchados.
 - **Friso, Historial y Análisis**: Aquiles y Áyax en su posición original, y Atenea; mismas vasijas que arriba.
 
-## La letra del icono
+## El casco del icono
 
-`marca.svg`, `letra.png` y los iconos son un redibujo de la lambda de ΑΘΛΟΝ («premio»), en la inscripción del ánfora de Atenea y los corredores (Met 14.130.12). En ático antiguo la lambda se escribía con forma de L. Se ha enderezado 9° y se ha engrosado un poco el pie para que se lea en pequeño.
+`casco.svg` y los iconos son un redibujo del casco del guerrero de la crátera del pintor de Cleofrades (Met 08.258.58, dominio público). Penacho y cúpula siguen el original; la nariz, el ojo y la carrillera, que tapa la mano, son reconstruidos, y el penacho se ha acortado.
 
-Los días vacíos usan esa misma letra. Las fuentes llevan su licencia en `assets/fonts/`.
+## La letra
+
+`marca.svg`, `letra.png` y la pantalla de arranque son un redibujo de la lambda de ΑΘΛΟΝ («premio»), en la inscripción del ánfora de Atenea y los corredores (Met 14.130.12). En ático antiguo la lambda se escribía con forma de L. Se ha enderezado 9° y se ha engrosado un poco el pie para que se lea en pequeño.
+
+## El cero de los días vacíos
+
+`medallon-vacio-*.png` son propios. El signo es el cero de los papiros astronómicos griegos (Unicode U+1018A): un círculo pequeño con una barra encima, que marcaba un lugar vacío. Fuente: R. Mercier, «Consideration of the Greek symbol zero», <https://www.unicode.org/wg2/docs/n2708.pdf>.
+
+## Otros
+
+Las fuentes llevan su licencia en `assets/fonts/`.
 
 Los PNG `octogono*.png` son propios.

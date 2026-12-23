@@ -100,11 +100,22 @@ const useStyles = makeStyles(() => ({
 }));
 
 // Busto en su marco octogonal. Apagado: preparado sin hacer, o no elegido.
-export function Medallion({ figure, size, opacity = 1 }: { figure: Figure; size: number; opacity?: number }) {
+export function Medallion({
+  figure,
+  size,
+  opacity = 1,
+  onInk = false,
+}: {
+  figure: Figure;
+  size: number;
+  opacity?: number;
+  // Sobre una pieza negra, el marco dorado también en claro.
+  onInk?: boolean;
+}) {
   const { isDark } = useTheme();
   return (
     <Image
-      source={MEDALLIONS[figure][isDark ? "dark" : "light"]}
+      source={MEDALLIONS[figure][isDark || onInk ? "dark" : "light"]}
       style={{ width: size, height: size, opacity }}
       accessible={false}
     />
@@ -134,8 +145,8 @@ export function Letter({ size }: { size: number }) {
   );
 }
 
-// Un día sin entreno: la letra en el mismo marco que las figuras.
-export function EmptyMedallion({ size }: { size: number }) {
+// Un día sin entreno: el cero de los papiros griegos, que marcaba un hueco vacío.
+export function EmptyMedallion({ size, onInk = false }: { size: number; onInk?: boolean }) {
   const { isDark } = useTheme();
-  return <Image source={EMPTY[isDark ? "dark" : "light"]} style={{ width: size, height: size }} accessible={false} />;
+  return <Image source={EMPTY[isDark || onInk ? "dark" : "light"]} style={{ width: size, height: size }} accessible={false} />;
 }

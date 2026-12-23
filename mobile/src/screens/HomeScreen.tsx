@@ -14,19 +14,23 @@ import DaySheet from "../components/DaySheet";
 import { EmptyMedallion, Medallion, Scene } from "../components/Figures";
 import Frieze from "../components/Frieze";
 import OfflineBanner from "../components/OfflineBanner";
+import Avatar from "../components/profile/Avatar";
 import SessionClock from "../components/SessionClock";
 import UpdateBanner from "../components/UpdateBanner";
+import OctagonMark from "../components/ui/OctagonMark";
 import PressableScale from "../components/ui/PressableScale";
 import ProgressBar from "../components/ui/ProgressBar";
 import { ScreenError, ScreenLoading } from "../components/ui/Screen";
+import Seal from "../components/ui/Seal";
+import Tile from "../components/ui/Tile";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
 import { orNull } from "../offline/net";
 import { useOfflineStatus } from "../offline/status";
 import { SessionChoice, useSession } from "../session/SessionContext";
-import { TOUCH, makeStyles, space } from "../theme/theme";
+import { TOUCH, makeStyles, pigment, space } from "../theme/theme";
 import { Goal } from "../types/goal";
-import { HabitProgress } from "../types/habit";
+import { HabitKind, HabitProgress } from "../types/habit";
 import { Routine } from "../types/routine";
 import { ScheduleEntry } from "../types/schedule";
 import { WaterDay } from "../types/water";
@@ -35,6 +39,7 @@ import { countdownLabel, daysUntil, nextEvent } from "../utils/events";
 import { figureFor } from "../utils/figure";
 import { syncHabitReminders } from "../utils/habitReminders";
 import { WeekDay, buildWeek } from "../utils/homeWeek";
+import { loadProfileName, loadProfilePhotoUri } from "../utils/profilePhoto";
 import { formatSteps, stepsGoalFrom } from "../utils/steps";
 import { useOnNewDay } from "../utils/useOnNewDay";
 import { useSteps } from "../utils/useSteps";
@@ -71,7 +76,9 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   profile: { minHeight: TOUCH, justifyContent: "center" },
   banners: { paddingHorizontal: space.lg, gap: space.sm },
-  head: { paddingHorizontal: space.xxl, paddingTop: space.sm, paddingBottom: space.lg, gap: space.xs },
+  head: { marginHorizontal: space.lg, marginTop: space.sm, marginBottom: space.lg },
+  headFace: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg },
+  headText: { flex: 1 },
   cta: {
     minHeight: 60,
     paddingHorizontal: space.xxl,
@@ -79,7 +86,8 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: "center",
     backgroundColor: colors.label,
   },
-  link: { minHeight: TOUCH, alignItems: "center", justifyContent: "center" },
+  another: { marginHorizontal: space.lg, marginTop: space.lg },
+  anotherFace: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   picks: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -92,30 +100,29 @@ const useStyles = makeStyles(({ colors }) => ({
   pick: { width: "20%" },
   pickBox: { alignItems: "center", gap: space.xs, paddingHorizontal: 2 },
   center: { textAlign: "center" },
-  block: { paddingTop: space.xxl },
-  dayBlock: { paddingBottom: space.xxl },
-  blockHead: {
-    minHeight: TOUCH,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.md,
-    paddingHorizontal: space.xxl,
-  },
-  week: { flexDirection: "row", paddingHorizontal: space.md, paddingTop: space.xs },
+  weekBox: { marginHorizontal: space.lg, marginTop: space.xxxl },
+  week: { flexDirection: "row", paddingHorizontal: space.sm, paddingTop: space.xl, paddingBottom: space.sm },
+  // A caballo del borde, como un sello.
+  weekSeal: { position: "absolute", top: -16, right: space.md },
   day: { flex: 1 },
   dayBox: { alignItems: "center", gap: space.xs },
-  today: { borderBottomWidth: 3, borderBottomColor: colors.tint },
+  dayLabel: { color: pigment.ivory },
+  today: { borderBottomWidth: 3, borderBottomColor: pigment.gold },
   notToday: { borderBottomWidth: 3, borderBottomColor: "transparent" },
-  line: {
-    minHeight: 50,
-    justifyContent: "center",
-    gap: space.sm,
-    paddingVertical: space.md,
-    marginHorizontal: space.xxl,
+  stats: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.xl,
   },
-  lineRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  lineText: { flexShrink: 1 },
+  // Dos por fila; si queda una suelta, la ocupa entera.
+  stat: { flexBasis: "45%", flexGrow: 1 },
+  statFace: { padding: space.md, minHeight: 104, justifyContent: "space-between", gap: space.sm },
+  statFoot: { gap: space.sm },
+  statValue: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.xs },
+  add: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  marks: { flexDirection: "row", gap: space.xs },
   pressed: { opacity: 0.6 },
 }));
 
@@ -127,96 +134,113 @@ function shortDate(d: Date): string {
 const ratio = (n: number, goal: number) => (goal > 0 ? n / goal : 0);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-// Título de bloque con su enlace: dice qué hay detrás de lo que viene debajo.
-function BlockHead({ title, action, onPress }: { title: string; action: string; onPress: () => void }) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${title}. ${action}`}
-      style={({ pressed }) => [styles.blockHead, pressed && styles.pressed]}
-    >
-      <Txt variant="title2" style={styles.lineText}>
-        {title}
-      </Txt>
-      <Txt weight="700">{action}</Txt>
-    </Pressable>
-  );
-}
-
-// Lo de hoy: nombre, dato y, si tiene objetivo, la barra que se va llenando.
-function Line({
-  label,
+// Dato de hoy: nombre, cifra y cuánto falta. Dos por fila.
+function Stat({
+  title,
   value,
-  progress,
+  goal,
+  accessibilityLabel,
   onPress,
+  children,
 }: {
-  label: string;
+  title: string;
   value?: string;
-  progress?: number;
+  goal?: string;
+  accessibilityLabel?: string;
   onPress?: () => void;
+  children?: ReactNode;
 }) {
   const styles = useStyles();
-  const content = (
-    <>
-      <View style={styles.lineRow}>
-        <Txt variant="title3" style={styles.lineText}>
-          {label}
-        </Txt>
-        {value ? (
-          <Txt weight="700" numeric style={styles.lineText}>
-            {value}
-          </Txt>
-        ) : null}
-      </View>
-      {progress !== undefined ? <ProgressBar value={progress} height={12} /> : null}
-    </>
-  );
-  if (!onPress) {
-    return <View style={styles.line}>{content}</View>;
-  }
   return (
-    <Pressable
+    <Tile
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={value ? `${label}, ${value}` : label}
-      style={({ pressed }) => [styles.line, pressed && styles.pressed]}
+      accessibilityLabel={accessibilityLabel ?? [title, value, goal].filter(Boolean).join(" ")}
+      style={styles.stat}
+      faceStyle={styles.statFace}
     >
-      {content}
-    </Pressable>
+      <Txt weight="700" numberOfLines={2}>
+        {title}
+      </Txt>
+      <View style={styles.statFoot}>
+        {value ? (
+          <View style={styles.statValue}>
+            <Txt variant="title2" numeric>
+              {value}
+            </Txt>
+            {goal ? (
+              <Txt variant="subhead" tone="secondary">
+                {goal}
+              </Txt>
+            ) : null}
+          </View>
+        ) : null}
+        {children}
+      </View>
+    </Tile>
   );
 }
 
-// Tocar un día que aún se puede cambiar abre su hoja; uno pasado o ya entrenado, Semana.
-function WeekStrip({ days, onDay }: { days: WeekDay[]; onDay: (day: WeekDay) => void }) {
+// Nada que enseñar todavía: la pieza invita a crear el primero.
+function Add() {
+  const styles = useStyles();
+  return (
+    <View style={styles.add}>
+      <Txt variant="title2">Añadir</Txt>
+      <Seal icon="plus" />
+    </View>
+  );
+}
+
+// La semana en una sola pieza. Tocar un día por hacer abre su hoja; uno pasado o ya
+// entrenado, el sello o el marco abren Semana.
+function WeekPiece({
+  days,
+  onDay,
+  onOpen,
+}: {
+  days: WeekDay[];
+  onDay: (day: WeekDay) => void;
+  onOpen: () => void;
+}) {
   const styles = useStyles();
   const { width } = useWindowDimensions();
-  const size = Math.min(56, Math.floor((width - 2 * space.md) / 7) - 4);
+  const size = Math.min(56, Math.floor((width - 2 * (space.lg + space.sm) - 3) / 7) - 4);
   return (
-    <View style={styles.week}>
-      {days.map((d) => (
-        <PressableScale
-          key={d.day}
-          onPress={() => onDay(d)}
-          accessibilityRole="button"
-          accessibilityLabel={`${DAY_NAMES[d.day]}, ${STATUS_NAMES[d.status]}`}
-          hitSlop={0}
-          style={styles.day}
-          boxStyle={styles.dayBox}
-        >
-          {d.figure ? (
-            <Medallion figure={d.figure} size={size} opacity={d.status === "planned" ? 0.62 : 1} />
-          ) : (
-            <EmptyMedallion size={size} />
-          )}
-          <View style={d.isToday ? styles.today : styles.notToday}>
-            <Txt variant="subhead" weight="700" maxFontSizeMultiplier={1.3}>
-              {DAY_LABELS[d.day]}
-            </Txt>
-          </View>
-        </PressableScale>
-      ))}
+    <View style={styles.weekBox}>
+      <Tile tone="glaze" onPress={onOpen} accessible={false} faceStyle={styles.week}>
+        {days.map((d) => (
+          <PressableScale
+            key={d.day}
+            onPress={() => onDay(d)}
+            accessibilityRole="button"
+            accessibilityLabel={`${DAY_NAMES[d.day]}, ${STATUS_NAMES[d.status]}`}
+            hitSlop={0}
+            scaleTo={0.92}
+            style={styles.day}
+            boxStyle={styles.dayBox}
+          >
+            {d.figure ? (
+              <Medallion figure={d.figure} size={size} opacity={d.status === "planned" ? 0.62 : 1} onInk />
+            ) : (
+              <EmptyMedallion size={size} onInk />
+            )}
+            <View style={d.isToday ? styles.today : styles.notToday}>
+              <Txt variant="subhead" weight="700" maxFontSizeMultiplier={1.3} style={styles.dayLabel}>
+                {DAY_LABELS[d.day]}
+              </Txt>
+            </View>
+          </PressableScale>
+        ))}
+      </Tile>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel="Planificar la semana"
+        hitSlop={8}
+        style={({ pressed }) => [styles.weekSeal, pressed && styles.pressed]}
+      >
+        <Seal icon="edit" gold />
+      </Pressable>
     </View>
   );
 }
@@ -230,6 +254,7 @@ export default function HomeScreen() {
   // "Hacer otro entreno": enseña las opciones aunque hoy ya haya algo.
   const [choosing, setChoosing] = useState(false);
   // Día de la semana cuya hoja está abierta.
+  const [profile, setProfile] = useState<{ uri: string | null; name: string }>({ uri: null, name: "" });
   const [planningDay, setPlanningDay] = useState<number | null>(null);
   const hasDataRef = useRef(false);
   const { pending, synced } = useOfflineStatus();
@@ -279,6 +304,9 @@ export default function HomeScreen() {
     useCallback(() => {
       setChoosing(false);
       load();
+      Promise.all([loadProfilePhotoUri(), loadProfileName()])
+        .then(([uri, name]) => setProfile({ uri, name }))
+        .catch(() => {});
     }, [load])
   );
   useOnNewDay(load);
@@ -344,25 +372,33 @@ export default function HomeScreen() {
   const lastDone = doneToday.find((w) => w.routine_id !== null) ?? doneToday[0];
   const planned = routineById(state.todayRoutineId);
   const stepsGoal = stepsGoalFrom(habits);
+  // Un hábito integrado desactivado tampoco sale aquí. Sin datos, se enseña.
+  const tracks = (kind: HabitKind) => habits === null || habits.some((h) => h.habit.kind === kind);
   const habitsDone = habits?.filter((h) => h.done).length ?? 0;
   const event = goals ? nextEvent(goals, todayIso) : null;
 
-  const link = (title: string, onPress: () => void) => (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-    >
-      <Txt weight="700">{title}</Txt>
-    </Pressable>
+  const another = (
+    <Tile onPress={() => setChoosing(true)} style={styles.another} faceStyle={styles.anotherFace}>
+      <Txt weight="700">Hacer otro entreno</Txt>
+    </Tile>
   );
-  const head = (title: string, detail?: ReactNode) => (
-    <View style={styles.head}>
-      <Txt variant="largeTitle" accessibilityRole="header">
-        {title}
-      </Txt>
-      {typeof detail === "string" ? <Txt>{detail}</Txt> : detail}
-    </View>
+  // El día es la puerta a Hoy. Con entreno, su nombre manda y la fecha va encima.
+  const head = (title?: string, detail?: ReactNode) => (
+    <Tile
+      onPress={() => navigation.navigate("Hoy")}
+      accessibilityLabel={[shortDate(now), title, typeof detail === "string" ? detail : null, "Abrir el día"]
+        .filter(Boolean)
+        .join(". ")}
+      style={styles.head}
+      faceStyle={styles.headFace}
+    >
+      <View style={styles.headText}>
+        {title ? <Txt weight="700">{shortDate(now)}</Txt> : null}
+        <Txt variant="title1">{title ?? shortDate(now)}</Txt>
+        {typeof detail === "string" ? <Txt>{detail}</Txt> : detail}
+      </View>
+      <Seal icon="chevron" size={40} />
+    </Tile>
   );
 
   let hero: ReactNode;
@@ -396,7 +432,7 @@ export default function HomeScreen() {
           `Hecho hoy: ${plural(stats.sets, "serie", "series")}, ${num(stats.volumeKg, 0)} kg`
         )}
         <Scene figure={figureFor(routine)} />
-        {link("Hacer otro entreno", () => setChoosing(true))}
+        {another}
       </>
     );
   } else if (planned && !choosing) {
@@ -409,13 +445,13 @@ export default function HomeScreen() {
         )}
         <Scene figure={figureFor(planned)} />
         {cta("Empezar sesión", () => start({ routineId: planned.id }))}
-        {link("Hacer otro entreno", () => setChoosing(true))}
+        {another}
       </>
     );
   } else {
     hero = (
       <>
-        {head("¿Qué entrenas hoy?")}
+        {head()}
         <Scene figure="corredor" />
         <View style={styles.picks}>
           {[...routines, null].map((routine) => (
@@ -446,10 +482,11 @@ export default function HomeScreen() {
         <Pressable
           onPress={() => navigation.navigate("User")}
           accessibilityRole="button"
+          accessibilityLabel="Perfil"
           hitSlop={8}
           style={({ pressed }) => [styles.profile, pressed && styles.pressed]}
         >
-          <Txt weight="700">Perfil</Txt>
+          <Avatar uri={profile.uri} name={profile.name} size={40} />
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xxxl }}>
@@ -458,47 +495,57 @@ export default function HomeScreen() {
           <OfflineBanner />
         </View>
         {hero}
-        <View style={styles.block}>
-          <BlockHead title="Semana" action="Planificar" onPress={() => navigation.navigate("Semana")} />
-          <WeekStrip
-            days={buildWeek(now, schedule, workouts, routines)}
-            onDay={(d) =>
-              d.date < todayIso || d.status === "done" ? navigation.navigate("Semana") : setPlanningDay(d.day)
-            }
-          />
-        </View>
-        <View style={[styles.block, styles.dayBlock]}>
-          <BlockHead
-            title={shortDate(now)}
-            action={doneToday.length > 0 ? plural(doneToday.length, "entreno", "entrenos") : "Ver el día"}
-            onPress={() => navigation.navigate("Hoy")}
-          />
-          <Line
-            label="Agua"
-            value={water ? `${formatMl(water.total_ml)} de ${formatMl(water.goal_ml)}` : undefined}
-            progress={water ? ratio(water.total_ml, water.goal_ml) : undefined}
-            onPress={() => navigation.navigate("Agua")}
-          />
-          {steps.permission === "granted" ? (
-            <Line
-              label="Pasos del iPhone"
-              value={`${formatSteps(steps.today ?? 0)} de ${formatSteps(stepsGoal)}`}
-              progress={ratio(steps.today ?? 0, stepsGoal)}
-            />
-          ) : steps.permission === "denied" || steps.permission === "undetermined" ? (
-            <Line label="Pasos del iPhone" value="Activar" onPress={steps.activate} />
+        <WeekPiece
+          days={buildWeek(now, schedule, workouts, routines)}
+          onOpen={() => navigation.navigate("Semana")}
+          onDay={(d) =>
+            d.date < todayIso || d.status === "done" ? navigation.navigate("Semana") : setPlanningDay(d.day)
+          }
+        />
+        <View style={styles.stats}>
+          {tracks("water") ? (
+            <Stat
+              title="Agua"
+              value={water ? formatMl(water.total_ml) : undefined}
+              goal={water ? `de ${formatMl(water.goal_ml)}` : undefined}
+              onPress={() => navigation.navigate("Agua")}
+            >
+              {water ? <ProgressBar value={ratio(water.total_ml, water.goal_ml)} height={12} /> : null}
+            </Stat>
           ) : null}
-          <Line
-            label="Hábitos"
-            value={habits ? `${habitsDone} de ${habits.length}` : undefined}
-            progress={habits ? ratio(habitsDone, habits.length) : undefined}
+          {!tracks("steps") ? null : steps.permission === "granted" ? (
+            <Stat title="Pasos del iPhone" value={formatSteps(steps.today ?? 0)} goal={`de ${formatSteps(stepsGoal)}`}>
+              <ProgressBar value={ratio(steps.today ?? 0, stepsGoal)} height={12} />
+            </Stat>
+          ) : steps.permission === "denied" || steps.permission === "undetermined" ? (
+            <Stat title="Pasos del iPhone" value="Activar" onPress={steps.activate} />
+          ) : null}
+          <Stat
+            title="Hábitos"
+            value={habits && habits.length > 0 ? String(habitsDone) : undefined}
+            goal={habits && habits.length > 0 ? `de ${habits.length}` : undefined}
             onPress={() => navigation.navigate("Habitos")}
-          />
-          <Line
-            label={event ? event.text : "Eventos"}
+          >
+            {!habits ? null : habits.length === 0 ? (
+              <Add />
+            ) : habits.length <= 5 ? (
+              // Una casilla por hábito: se ve cuáles faltan.
+              <View style={styles.marks}>
+                {habits.map((h) => (
+                  <OctagonMark key={h.habit.id} filled={h.done} size={22} />
+                ))}
+              </View>
+            ) : (
+              <ProgressBar value={ratio(habitsDone, habits.length)} height={12} />
+            )}
+          </Stat>
+          <Stat
+            title={event ? event.text : "Eventos"}
             value={event?.target_date ? countdownLabel(daysUntil(event.target_date, todayIso)) : undefined}
             onPress={() => navigation.navigate("Eventos")}
-          />
+          >
+            {event ? null : <Add />}
+          </Stat>
         </View>
         <Frieze onOpen={(to) => navigation.navigate(to)} />
       </ScrollView>
