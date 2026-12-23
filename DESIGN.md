@@ -30,7 +30,7 @@ Pigmentos de las escenas, iguales en claro y oscuro (`pigment`):
 | `onTint` | `#F6E8CC` | `#110E09` | Texto sobre `tint` o sobre el botón |
 
 - El dorado es plano. En claro nunca va como texto sobre arena: no se lee.
-- El bronce solo aparece dentro de las figuras.
+- El bronce solo aparece dentro de las figuras y en el canto de las piezas doradas.
 - `success`, `danger` y `warning` solo comunican estado.
 
 ## Tipografía
@@ -44,13 +44,16 @@ Dos familias gratuitas (OFL) en `mobile/assets/fonts/`. Siempre a través de `Tx
 ## Composición
 - Esquinas rectas siempre. Márgenes: 24 pt; 16 pt para la semana de Home. Entre bloques, 24 pt.
 - Un bloque es un título, un filete y su contenido (`Section`, o `SectionHeader` con `Card`). El primero de la pantalla no lleva filete (`rule={false}`).
-- Home manda con el color y el tamaño: títulos en Piazzolla, barras que se llenan y el friso. Las demás pantallas usan filas.
+- Home se compone de piezas (`Tile`) separadas 12 pt, con márgenes de 16. Las demás pantallas usan filas.
 - Las filas se separan con filetes, no con tarjetas. Altura mínima 50 pt. Texto a la izquierda, dato en negrita a la derecha; sin icono ni flecha.
 - Iconos solo si son el control (más, menos, pausa, desplegar, quitar).
 
 ## Controles
 Componentes en `mobile/src/components/ui/`.
 
+- **Pieza** (`Tile`): lo que se toca en Home. Una losa con contorno y un canto de 5 pt abajo, como una tecla; al pulsar se hunde sobre el canto. Tonos: `clay` (día y datos), `glaze` (semana), `ink` y `gold` (friso, con canto bronce el dorado). Sin `onPress` no tiene fondo ni canto: es un dato.
+- **Sello** (`Seal`): octógono macizo con un icono que dice qué pasa al tocar: flecha entra, más añade, lápiz edita.
+- Un texto suelto nunca es un botón. En Home, todo lo que se toca es una pieza, un medallón o el botón principal.
 - **Botón principal** (`filled`): fondo `label`, 54 pt. Uno por pantalla. En Home, 60 pt, de lado a lado y pegado a la escena.
 - **Secundario** (`tinted`): contorno `tint` de 1,5 pt, sin relleno. **Terciario** (`plain`): solo texto en negrita. **Destructivo**: `danger`.
 - **Opción** (`Chip`): cuadrada con contorno; elegida, rellena de `tint`.
@@ -78,10 +81,10 @@ Todo pasa por `mobile/src/utils/format.ts`; nunca se escribe una cifra o una fec
 Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobile/assets/figuras/CREDITOS.md`.
 
 - **Escena** (`Scene`): a todo el ancho, **una por pantalla** (aparte, el friso de Home), con filete dorado de 3 pt arriba y abajo.
-- **Friso** (`Frieze`): cierra Home. Cuatro cuadros en damero negro y dorado, de lado a lado, cada uno con el nombre de la sección arriba y su figura apoyada en el borde: Rutinas (guerrero con su casco), Historial (Aquiles y Áyax), Análisis (Atenea) y Progreso (atleta con halteras, las pesas griegas). Solo en Home.
+- **Friso** (`Frieze`): cierra Home. Cuatro piezas separadas, en damero negro y dorado, cada una con el nombre de la sección arriba y su figura apoyada en el borde: Rutinas (guerrero con su casco), Historial (Aquiles y Áyax), Análisis (Atenea) y Progreso (atleta con halteras, las pesas griegas). Solo en Home.
 - **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy e Historial, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
-- **Día vacío** (`EmptyMedallion`): la letra del icono en el marco de los medallones, sobre `surface`. Suelta y en pequeño parecería un visto; dentro del octógono, no.
-- **La letra** (`Letter`): la lambda ática del icono, con forma de L. En el icono, los días vacíos, la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
+- **Día vacío** (`EmptyMedallion`): el cero griego de los papiros astronómicos, que marcaba un hueco vacío: un anillo pequeño con una barra larga encima. En el mismo marco, fondo y aire que las figuras.
+- **La letra** (`Letter`): la lambda ática del icono, con forma de L. En el icono, la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
 - Preparado pero sin hacer: el mismo medallón con opacidad 0,62. No elegido, en el selector: 0,38.
 
@@ -101,18 +104,18 @@ Una rutina sin pistas en el nombre recibe siempre la misma figura (`utils/figure
 Una figura nueva sale de una foto de cerámica real con licencia que lo permita, se limpia sin redibujarla y se acredita. Ni generada por IA ni construida con formas geométricas.
 
 ## Home
-De arriba abajo: "Laystra" y Perfil, título, escena, acción, semana, el día y el friso.
+De arriba abajo: "Laystra" y el avatar (abre Perfil), pieza del día (abre Hoy), escena, acción, semana, datos de hoy y friso.
 
-| Situación | Título | Escena | Acción |
+| Situación | Pieza del día | Escena | Acción |
 |---|---|---|---|
 | Sesión abierta | Rutina y reloj | La suya | Volver a la sesión |
 | Entreno hecho hoy | Rutina, series y kg | La suya | Hacer otro entreno |
 | Entreno preparado | Rutina, ejercicios y series | La suya | Empezar sesión |
-| Sin plan | ¿Qué entrenas hoy? | Corredores | Un medallón por rutina, y Libre |
+| Sin plan | La fecha | Corredores | Un medallón por rutina, y Libre |
 
-La semana cuenta lo hecho: un día pasado sin entrenar queda con la letra, sin marca de fallo. Hoy va subrayado. "Planificar" abre Semana. Tocar un día por hacer abre su hoja (`DaySheet`) sin salir de Home; uno pasado o hecho, Semana.
+La semana cuenta lo hecho: un día pasado sin entrenar queda con el cero, sin marca de fallo. Hoy va subrayado. Es una sola pieza de barniz negro: el sello del lápiz y el marco abren Semana; tocar un día por hacer abre su hoja (`DaySheet`) sin salir de Home; uno pasado o hecho, Semana.
 
-El día lleva agua, pasos y hábitos con su barra, y el próximo evento.
+Con entreno, la pieza del día lleva la fecha encima del nombre. Los datos van de dos en dos: agua y pasos con su barra, hábitos con una casilla por hábito, y el próximo evento. Agua y pasos salen solo si su hábito está activo.
 
 ## Sesión
 Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.

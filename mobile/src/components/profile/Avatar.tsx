@@ -23,7 +23,7 @@ function initialsOf(name: string): string {
 }
 
 // Foto de perfil en marco octogonal. Sin foto (o si la imagen falla al cargar) cae
-// a las iniciales del nombre y, sin nombre, a la Λ. RN no recorta en polígono: las
+// a las iniciales del nombre y, sin nombre, a la letra del icono. RN no recorta en polígono: las
 // esquinas se tapan con un PNG del color del fondo.
 export default function Avatar({
   uri,
@@ -52,7 +52,7 @@ export default function Avatar({
           onError={() => setFailedUri(uri)}
         />
       ) : initials ? (
-        <Txt variant="title1" style={{ color: colors.tint }}>
+        <Txt variant={size < 60 ? "headline" : "title1"} maxFontSizeMultiplier={1.2} style={{ color: colors.tint }}>
           {initials}
         </Txt>
       ) : (

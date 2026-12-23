@@ -1,7 +1,7 @@
 import { Image, ImageSourcePropType, View } from "react-native";
 
 import { makeStyles, pigment, space } from "../theme/theme";
-import PressableScale from "./ui/PressableScale";
+import Tile from "./ui/Tile";
 import Txt from "./ui/Txt";
 
 type Destination = "Rutinas" | "Historial" | "Analisis" | "Progreso";
@@ -15,16 +15,11 @@ const PANELS: { to: Destination; title: string; source: ImageSourcePropType; bla
 ];
 
 const useStyles = makeStyles(() => ({
-  frieze: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    borderColor: pigment.gold,
-    borderTopWidth: 3,
-    borderBottomWidth: 3,
-  },
-  cell: { width: "50%" },
+  frieze: { flexDirection: "row", flexWrap: "wrap", gap: space.md, paddingHorizontal: space.lg },
+  // Dos por fila: la mitad menos el hueco, y crecen hasta llenarla.
+  cell: { flexBasis: "45%", flexGrow: 1 },
   panel: { paddingTop: space.md },
-  title: { paddingHorizontal: space.lg },
+  title: { paddingHorizontal: space.md },
   // La figura apoya en el borde de abajo, como en la vasija.
   art: { width: "100%", aspectRatio: 700 / 460 },
   fill: { width: "100%", height: "100%" },
@@ -36,15 +31,13 @@ export default function Frieze({ onOpen }: { onOpen: (to: Destination) => void }
   return (
     <View style={styles.frieze}>
       {PANELS.map(({ to, title, source, black }) => (
-        <PressableScale
+        <Tile
           key={to}
+          tone={black ? "ink" : "gold"}
           onPress={() => onOpen(to)}
-          accessibilityRole="button"
           accessibilityLabel={title}
-          hitSlop={0}
-          scaleTo={0.98}
-          style={[styles.cell, { backgroundColor: black ? pigment.ink : pigment.gold }]}
-          boxStyle={styles.panel}
+          style={styles.cell}
+          faceStyle={styles.panel}
         >
           <Txt
             variant="title3"
@@ -56,7 +49,7 @@ export default function Frieze({ onOpen }: { onOpen: (to: Destination) => void }
           <View style={styles.art}>
             <Image source={source} style={styles.fill} accessible={false} />
           </View>
-        </PressableScale>
+        </Tile>
       ))}
     </View>
   );

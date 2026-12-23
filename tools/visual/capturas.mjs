@@ -113,8 +113,8 @@ const FIGURES = {
   "33-figura-nike": [withFigures("nike", "hermes"), []],
 };
 const REST = {
-  "06-hoy": [planned, [text("Ver el día")]],
-  "07-hoy-hecho": [history, [text("1 entreno"), text("Ver ejercicios")]],
+  "06-hoy": [planned, [label(/Abrir el día/)]],
+  "07-hoy-hecho": [history, [label(/Abrir el día/), text("Ver ejercicios")]],
   "08-sesion": [{}, [label(`Empezar ${pull.name}`)]],
   "09-sesion-en-marcha": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9", "8"])]],
   "10-sesion-super-serie": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9"]), down(520)]],
@@ -140,15 +140,15 @@ const REST = {
   "21-progreso-ejercicio": [{}, [text("Progreso"), text("Dominadas")]],
   "22-analisis": [analytics, [text("Análisis")]],
   "23-analisis-abajo": [analytics, [text("Análisis"), down(700)]],
-  "24-semana": [planned, [text("Planificar")]],
-  "25-semana-elegir": [planned, [text("Planificar"), text("Jueves")]],
+  "24-semana": [planned, [label("Planificar la semana")]],
+  "25-semana-elegir": [planned, [label("Planificar la semana"), text("Jueves")]],
   "26-eventos": [{}, [text("Eventos")]],
   "27-eventos-nuevo": [{}, [text("Eventos"), text("Nuevo evento")]],
   "28-habitos": [{}, [text("Hábitos")]],
   "28b-habitos-nuevo": [{}, [text("Hábitos"), text("Nuevo hábito")]],
-  "29-perfil": [{}, [text("Perfil")]],
-  "30-perfil-abajo": [{}, [text("Perfil"), down(700)]],
-  "31-perfil-medicion": [{}, [text("Perfil"), text("Nueva medición")]],
+  "29-perfil": [{}, [label("Perfil")]],
+  "30-perfil-abajo": [{}, [label("Perfil"), down(700)]],
+  "31-perfil-medicion": [{}, [label("Perfil"), text("Nueva medición")]],
 };
 
 const all = { ...HOME, ...REST, ...FIGURES };

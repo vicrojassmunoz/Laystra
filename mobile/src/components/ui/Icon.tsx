@@ -27,6 +27,7 @@ const ICONS = {
   quick: { sf: "bolt.fill", ion: "flash" },
   check: { sf: "checkmark.circle.fill", ion: "checkmark-circle" },
   plus: { sf: "plus", ion: "add" },
+  edit: { sf: "pencil", ion: "pencil" },
   minus: { sf: "minus", ion: "remove" },
   rest: { sf: "timer", ion: "timer-outline" },
   expand: { sf: "chevron.down", ion: "chevron-down" },

@@ -18,6 +18,12 @@ Recortadas y limpiadas a partir de fotografías de cerámica ática. Se han sepa
 
 `marca.svg`, `letra.png` y los iconos son un redibujo de la lambda de ΑΘΛΟΝ («premio»), en la inscripción del ánfora de Atenea y los corredores (Met 14.130.12). En ático antiguo la lambda se escribía con forma de L. Se ha enderezado 9° y se ha engrosado un poco el pie para que se lea en pequeño.
 
-Los días vacíos usan esa misma letra. Las fuentes llevan su licencia en `assets/fonts/`.
+## El cero de los días vacíos
+
+`medallon-vacio-*.png` son propios. El signo es el cero de los papiros astronómicos griegos (Unicode U+1018A): un círculo pequeño con una barra encima, que marcaba un lugar vacío. Fuente: R. Mercier, «Consideration of the Greek symbol zero», <https://www.unicode.org/wg2/docs/n2708.pdf>.
+
+## Otros
+
+Las fuentes llevan su licencia en `assets/fonts/`.
 
 Los PNG `octogono*.png` son propios.
