@@ -45,7 +45,7 @@ Dos familias gratuitas (OFL) en `mobile/assets/fonts/`. Siempre a través de `Tx
 - Esquinas rectas siempre. Márgenes: 24 pt; 16 pt para la semana de Home. Entre bloques, 24 pt.
 - Un bloque es un título, un filete y su contenido (`Section`, o `SectionHeader` con `Card`). El primero de la pantalla no lleva filete (`rule={false}`).
 - Home se compone de piezas (`Tile`) separadas 12 pt, con márgenes de 16. Las demás pantallas usan filas.
-- **En marcha: se quitan los filetes.** Análisis, Progreso, Agua, Hoy, Hábitos y Semana ya no los llevan (`rule={false}`): los bloques se separan con 40 pt (`space.block`) y las filas, con aire. En las demás pantallas, hasta que les toque:
+- **En marcha: se quitan los filetes.** Análisis, Progreso, Historial (salvo al editar un entreno), Agua, Hoy, Hábitos y Semana ya no los llevan (`rule={false}`): los bloques se separan con 40 pt (`space.block`) y las filas, con aire. En las demás pantallas, hasta que les toque:
 - Las filas se separan con filetes, no con tarjetas. Altura mínima 50 pt. Texto a la izquierda, dato en negrita a la derecha; sin icono ni flecha.
 - Iconos solo si son el control (más, menos, pausa, desplegar, quitar).
 
@@ -84,7 +84,7 @@ Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobil
 
 - **Escena** (`Scene`): a todo el ancho, **una por pantalla** (aparte, el friso de Home), con filete dorado de 3 pt arriba y abajo.
 - **Friso** (`Frieze`): cierra Home. Cuatro piezas separadas, en damero negro y dorado, cada una con el nombre de la sección arriba y su figura apoyada en el borde: Rutinas (guerrero con su casco), Historial (Aquiles y Áyax), Análisis (Atenea) y Progreso (atleta con halteras, las pesas griegas). Solo en Home.
-- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy e Historial, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
+- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy, 72 pt en el entreno abierto de Historial, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
 - **Descanso** (`RestMedallion`): Heracles recostado en el banquete, en bronce como lo no entrenado en Análisis, para que brillen los días de entreno. Marca los días sin entreno en Home y Semana, y el día de descanso en Hoy (72 pt).
 - **El icono**: el casco del guerrero, en tinta sobre el hueso del modo claro (`#E9DCBF`), con aire alrededor y sin marco. Igual en claro y oscuro. Fuente: `mobile/assets/casco.svg`.
 - **La letra** (`Letter`): la lambda ática, con forma de L. En la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
@@ -140,6 +140,11 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 - **La escena** (`BoarScene`): panel dorado pegado a la cabecera, en los dos modos, con Heracles cargando el jabalí de Erimanto y el rey escondido en la tinaja. En la lista cuenta lo que más has subido, en proporción al primer día; en un ejercicio, tu mejor peso. Si nada ha subido, solo cuántos ejercicios hay.
 - **La lista**: el mejor peso en serif a la derecha y, si has subido, cuánto, en una etiqueta dorada debajo. El peso corporal no cuenta como subida.
 - **Un ejercicio**: su gráfica (desde 3 sesiones) y sus sesiones, sin filetes. Se abre siempre desde arriba.
+
+## Historial
+- **El mes** (`MonthCalendar`): barniz negro de lado a lado en los dos modos, pegado a la cabecera, con sus entrenos y sus kilos. Cada día entrenado lleva el medallón de su rutina; los demás, su número, y los que faltan, más apagados. Hoy, subrayado en dorado. Con varios entrenos en un día, cuántos son.
+- Un mes cada vez: las flechas saltan a los que tienen entrenos. Así, al tocar un día el calendario no se mueve.
+- **El entreno**: el del día con marco marfil, entero debajo. Al entrar, el último.
 
 ## Cierre
 Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".

@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   View,
 } from "react-native";
@@ -12,20 +11,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { fetchBodyMetrics } from "../api/bodyMetrics";
 import { fetchExercises } from "../api/exercises";
 import { fetchRoutines } from "../api/routines";
-import { todayIsoDate } from "../api/today";
 import { dateLabel, dayLabel, formatVolume } from "../utils/format";
 import { formatDuration } from "../utils/duration";
 import { deleteWorkout, exportWorkoutsCsv, fetchWorkouts, updateWorkout } from "../api/workouts";
 import ExercisePickerList from "../components/ExercisePickerList";
 import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
+import MonthCalendar from "../components/MonthCalendar";
 import SupersetBlock from "../components/SupersetBlock";
 import { Medallion } from "../components/Figures";
 import SetRow from "../components/SetRow";
 import Button from "../components/ui/Button";
 import FadeInView from "../components/ui/FadeInView";
-import { Card, SectionHeader } from "../components/ui/Card";
-import Icon from "../components/ui/Icon";
+import { Card } from "../components/ui/Card";
 import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
@@ -49,12 +47,11 @@ import { useOfflineStatus } from "../offline/status";
 import { showAlert } from "../utils/alert";
 import { shareCsv } from "../utils/shareCsv";
 import {
-  monthLabel,
   summarizeByExercise,
   workoutStats,
 } from "../utils/workoutSummary";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space } from "../theme/theme";
 
 type State =
   | { status: "loading" }
@@ -89,21 +86,9 @@ export default function HistorialScreen() {
   const [addExercisePickerVisible, setAddExercisePickerVisible] = useState(false);
   const [addExerciseQuery, setAddExerciseQuery] = useState("");
   const [exporting, setExporting] = useState(false);
-  // Entrenos desplegados (ids). Vacío = todos recogidos; el que se edita siempre va abierto.
-  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
-  const { colors } = useTheme();
+  // Día abierto en el calendario; null = el último con entreno.
+  const [chosenDate, setChosenDate] = useState<string | null>(null);
 
-  function toggleExpanded(id: number) {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  }
   // Contador compartido para ids de fila de serie en el formulario de edición,
   // igual que nextSetIdRef en TodayScreen -- da a cada fila una key estable.
   const nextEditIdRef = useRef(1);
@@ -448,24 +433,21 @@ export default function HistorialScreen() {
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
   const routineById = new Map(routines.map((r) => [r.id, r]));
 
-  // Resumen de los últimos 30 días (fechas ISO se comparan como texto).
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - 30);
-  const cutoffIso = `${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth() + 1).padStart(2, "0")}-${String(cutoffDate.getDate()).padStart(2, "0")}`;
-  const recent = workouts.filter((w) => w.date >= cutoffIso && w.date <= todayIsoDate());
-  const recentVolumeKg = recent.reduce((sum, w) => sum + workoutStats(w).volumeKg, 0);
-
-  // Agrupa por mes (los entrenos ya vienen ordenados de más nuevo a más viejo).
-  const months: { key: string; label: string; items: Workout[] }[] = [];
-  for (const workout of workouts) {
-    const key = workout.date.slice(0, 7);
-    const last = months[months.length - 1];
-    if (last && last.key === key) {
-      last.items.push(workout);
-    } else {
-      months.push({ key, label: monthLabel(workout.date), items: [workout] });
-    }
-  }
+  // Un mes cada vez, solo los que tienen entrenos (ya vienen de más nuevo a más viejo).
+  // Todo sale de la fecha elegida: si su entreno se borra, se abre el último de ese mes.
+  const months = [...new Set(workouts.map((w) => w.date.slice(0, 7)))];
+  const chosenMonth = chosenDate?.slice(0, 7);
+  const month = chosenMonth && months.includes(chosenMonth) ? chosenMonth : months[0];
+  const monthIndex = months.indexOf(month);
+  const ofMonth = workouts.filter((w) => w.date.startsWith(month));
+  const openDate = ofMonth.some((w) => w.date === chosenDate) ? chosenDate : ofMonth[0]?.date;
+  const monthVolumeKg = ofMonth.reduce((sum, w) => sum + workoutStats(w).volumeKg, 0);
+  const nameOf = (workout: Workout) =>
+    workout.routine_id != null
+      ? routineById.get(workout.routine_id)?.name ?? `Rutina #${workout.routine_id}`
+      : "Entreno libre";
+  const lastOf = (key: string | undefined) => workouts.find((w) => key && w.date.startsWith(key))?.date;
+  const goTo = (key: string | undefined) => (key ? () => setChosenDate(lastOf(key) ?? null) : undefined);
 
   const busy = editingWorkoutId !== null || deletingWorkoutId !== null;
 
@@ -478,36 +460,27 @@ export default function HistorialScreen() {
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {workouts.length === 0 ? (
-            <Card rule={false}>
+            <Card rule={false} style={styles.empty}>
               <Txt variant="title3">Aún no hay entrenos</Txt>
               <Txt variant="subhead" tone="secondary">
                 Cuando guardes tu primera sesión aparecerá aquí, agrupada por mes.
               </Txt>
             </Card>
           ) : (
-            <Card rule={false}>
-              <Txt variant="title3" accessibilityRole="header">
-                Últimos 30 días
-              </Txt>
-              <View style={styles.statsRow}>
-                <View>
-                  <Txt variant="title1" numeric>
-                    {recent.length}
-                  </Txt>
-                  <Txt variant="footnote" tone="secondary">
-                    {recent.length === 1 ? "entreno" : "entrenos"}
-                  </Txt>
-                </View>
-                <View>
-                  <Txt variant="title1" numeric>
-                    {formatVolume(recentVolumeKg)}
-                  </Txt>
-                  <Txt variant="footnote" tone="secondary">
-                    de volumen
-                  </Txt>
-                </View>
-              </View>
-            </Card>
+            <MonthCalendar
+              month={month}
+              summary={`${ofMonth.length} ${ofMonth.length === 1 ? "entreno" : "entrenos"}, ${formatVolume(monthVolumeKg)}`}
+              days={ofMonth.map((w) => ({
+                date: w.date,
+                name: nameOf(w),
+                figure: workoutFigure(w.routine_id, routines),
+              }))}
+              selected={openDate ?? null}
+              disabled={busy}
+              onSelect={setChosenDate}
+              onOlder={goTo(months[monthIndex + 1])}
+              onNewer={goTo(months[monthIndex - 1])}
+            />
           )}
 
           {actionError ? (
@@ -516,18 +489,12 @@ export default function HistorialScreen() {
             </Txt>
           ) : null}
 
-          {months.map((month) => (
-            <View key={month.key} style={styles.monthBlock}>
-              <SectionHeader>{month.label}</SectionHeader>
-
-              {month.items.map((workout) => {
-                const routineName =
-                  workout.routine_id != null
-                    ? routineById.get(workout.routine_id)?.name ?? `Rutina #${workout.routine_id}`
-                    : "Entreno libre";
+          {ofMonth
+            .filter((workout) => workout.date === openDate)
+            .map((workout) => {
+                const routineName = nameOf(workout);
                 const figure = workoutFigure(workout.routine_id, routines);
                 const isEditing = editingWorkoutId === workout.id;
-                const isOpen = expandedIds.has(workout.id);
                 const stats = workoutStats(workout);
 
                 if (isEditing) {
@@ -704,47 +671,22 @@ export default function HistorialScreen() {
                 }
 
                 return (
-                  <Card key={workout.id}>
-                    <Pressable
-                      onPress={() => toggleExpanded(workout.id)}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: isOpen }}
-                      style={styles.cardHeader}
-                    >
-                      <Medallion figure={figure} size={56} />
+                  <FadeInView key={workout.id} style={styles.workout}>
+                    <View style={styles.cardHeader} accessible>
+                      <Medallion figure={figure} size={72} />
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Txt variant="headline">{routineName}</Txt>
+                        <Txt variant="title2">{routineName}</Txt>
                         <Txt variant="subhead" tone="secondary" numeric>
-                          {dayLabel(workout.date)} · {stats.exercises} ejercicio
-                          {stats.exercises === 1 ? "" : "s"}
+                          {[dayLabel(workout.date), formatDuration(workout.duration_seconds)].filter(Boolean).join(", ")}
                         </Txt>
-                        <Txt variant="footnote" tone="secondary" numeric>
-                          {stats.sets} serie{stats.sets === 1 ? "" : "s"} ·{" "}
-                          {formatVolume(stats.volumeKg)} de volumen
-                          {formatDuration(workout.duration_seconds)
-                            ? ` · ${formatDuration(workout.duration_seconds)}`
-                            : ""}
+                        <Txt variant="subhead" tone="secondary" numeric>
+                          {`${stats.sets} ${stats.sets === 1 ? "serie" : "series"}, ${formatVolume(stats.volumeKg)}`}
                         </Txt>
                       </View>
-                      <Icon
-                        name={isOpen ? "collapse" : "expand"}
-                        size={14}
-                        color={colors.labelSecondary}
-                      />
-                    </Pressable>
+                    </View>
 
-                    {workout.notes ? (
-                        <Txt
-                          variant="subhead"
-                          tone="secondary"
-                          numberOfLines={isOpen ? undefined : 1}
-                        >
-                          {workout.notes}
-                        </Txt>
-                    ) : null}
+                    {workout.notes ? <Txt>{workout.notes}</Txt> : null}
 
-                    {isOpen ? (
-                      <FadeInView style={{ gap: space.sm }}>
                         {summarizeByExercise(workout.sets, exerciseById).map((exercise) => (
                           <View key={exercise.exerciseId} style={styles.exerciseBlock}>
                             <Txt variant="callout" weight="600">
@@ -772,13 +714,9 @@ export default function HistorialScreen() {
                             onPress={() => confirmDelete(workout, routineName)}
                           />
                         </View>
-                      </FadeInView>
-                    ) : null}
-                  </Card>
+                  </FadeInView>
                 );
-              })}
-            </View>
-          ))}
+            })}
 
           {workouts.length > 0 ? (
             <Button
@@ -819,15 +757,10 @@ export default function HistorialScreen() {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  statsRow: { flexDirection: "row", gap: space.xxxl },
-  monthBlock: { gap: space.md },
+  workout: { gap: space.xl },
+  empty: { paddingTop: space.lg },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
-  exerciseBlock: {
-    paddingTop: space.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.separator,
-    gap: 2,
-  },
+  exerciseBlock: { gap: 2 },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.lg },
   editBlock: { gap: space.md },
   exerciseHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
@@ -839,8 +772,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   content: {
     paddingHorizontal: space.xxl,
-    paddingTop: space.lg,
     paddingBottom: space.xxxl * 2,
-    gap: space.xxl,
+    gap: space.xxxl,
   },
 }));

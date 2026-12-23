@@ -71,6 +71,10 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 ## Agua
 - [ ] Al añadir agua, el ánfora sube con suavidad en Agua; Home, Hoy y Hábitos enseñan el mismo nivel
 
+## Historial
+- [ ] El calendario enseña los días entrenados; tocar uno abre su entreno y las flechas cambian de mes
+- [ ] Editar y borrar un entreno desde el calendario; mientras se edita, no se puede cambiar de día
+
 ## Progreso
 - [ ] La escena del jabalí sale entera; al abrir un ejercicio se ve desde arriba, y "Todos" vuelve a la lista
 
