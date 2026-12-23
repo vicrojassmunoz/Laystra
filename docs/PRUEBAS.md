@@ -70,6 +70,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 
 ## Agua
 - [ ] Al añadir agua, el ánfora sube con suavidad en Agua; Home, Hoy y Hábitos enseñan el mismo nivel
+- [ ] La bota de los pasos se llena en Home y en Hábitos según lo andado, y entera al cumplir la meta
 
 ## Historial
 - [ ] El calendario enseña los días entrenados; tocar uno abre su entreno y las flechas cambian de mes

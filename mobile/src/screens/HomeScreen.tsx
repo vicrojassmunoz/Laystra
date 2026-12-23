@@ -20,6 +20,7 @@ import UpdateBanner from "../components/UpdateBanner";
 import OctagonMark from "../components/ui/OctagonMark";
 import PressableScale from "../components/ui/PressableScale";
 import Amphora from "../components/Amphora";
+import WingedBoot from "../components/WingedBoot";
 import ProgressBar from "../components/ui/ProgressBar";
 import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Seal from "../components/ui/Seal";
@@ -121,6 +122,7 @@ const useStyles = makeStyles(({ colors }) => ({
   stat: { flexBasis: "45%", flexGrow: 1 },
   statFace: { padding: space.md, minHeight: 104, justifyContent: "space-between", gap: space.sm },
   statFigure: { position: "absolute", right: space.md, top: 0, bottom: 0, justifyContent: "center" },
+  statFigureTop: { justifyContent: "flex-start", paddingTop: space.md },
   statFoot: { gap: space.sm },
   // El ancho del ánfora: "de 3 L" baja de línea antes que pisarla.
   besideFigure: { paddingRight: 46 },
@@ -146,6 +148,7 @@ function Stat({
   accessibilityLabel,
   onPress,
   figure,
+  figureOnTop = false,
   children,
 }: {
   title: string;
@@ -155,6 +158,8 @@ function Stat({
   onPress?: () => void;
   // A la derecha, a toda la altura: el ánfora del agua.
   figure?: ReactNode;
+  // Arriba, junto al título: la bota de los pasos, ancha por el ala y fina por el pie.
+  figureOnTop?: boolean;
   children?: ReactNode;
 }) {
   const styles = useStyles();
@@ -165,11 +170,11 @@ function Stat({
       style={styles.stat}
       faceStyle={styles.statFace}
     >
-      {figure ? <View style={styles.statFigure}>{figure}</View> : null}
+      {figure ? <View style={[styles.statFigure, figureOnTop && styles.statFigureTop]}>{figure}</View> : null}
       <Txt weight="700" numberOfLines={2}>
         {title}
       </Txt>
-      <View style={[styles.statFoot, figure ? styles.besideFigure : null]}>
+      <View style={[styles.statFoot, figure && !figureOnTop ? styles.besideFigure : null]}>
         {value ? (
           <View style={styles.statValue}>
             <Txt variant="title2" numeric>
@@ -521,9 +526,13 @@ export default function HomeScreen() {
             />
           ) : null}
           {!tracks("steps") ? null : steps.permission === "granted" ? (
-            <Stat title="Pasos del iPhone" value={formatSteps(steps.today ?? 0)} goal={`de ${formatSteps(stepsGoal)}`}>
-              <ProgressBar value={ratio(steps.today ?? 0, stepsGoal)} height={12} />
-            </Stat>
+            <Stat
+              title="Pasos"
+              value={formatSteps(steps.today ?? 0)}
+              goal={`de ${formatSteps(stepsGoal)}`}
+              figure={<WingedBoot level={ratio(steps.today ?? 0, stepsGoal)} height={48} />}
+              figureOnTop
+            />
           ) : steps.permission === "denied" || steps.permission === "undetermined" ? (
             <Stat title="Pasos del iPhone" value="Activar" onPress={steps.activate} />
           ) : null}

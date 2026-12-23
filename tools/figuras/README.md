@@ -10,6 +10,7 @@ Desde la raíz del repo, con `uv run --no-project --with pillow python tools/fig
 | `friso.py` | `mobile/assets/figuras` | Los cuatro cuadros del friso |
 | `atleta.py` | `mobile/assets/figuras` | El atleta de Análisis, cortado por músculos |
 | `anfora.py` | `mobile/assets/figuras` | El ánfora del agua: contorno e interior |
+| `bota.py` | `mobile/assets/figuras` | La bota alada de los pasos: contorno e interior |
 | `corredor.py` | `mobile/assets/figuras` | El corredor de las semanas de Análisis |
 | `descanso.py` | `mobile/assets/figuras` | Heracles recostado, para los días sin entreno |
 | `jabali.py` | `mobile/assets/figuras` | Heracles con el jabalí, para Progreso |

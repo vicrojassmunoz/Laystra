@@ -125,8 +125,9 @@ const drinking = {
       { id: 2, date: today, ml: 750, container_name: null },
     ],
   },
+  "/steps": [{ date: today, steps: 5200 }],
   "/water/history": [1750, 3000, 2250, 0, 2750, 3250, 1500].map((total_ml, i) => ({ date: daysAgo(i), total_ml })),
-  "/habits/today": habitsToday.map((h) => (h.habit.kind === "water" ? { ...h, progress: 1750, target: 3000 } : h)),
+  "/habits/today": habitsToday.map((h) => (h.habit.kind === "water" ? { ...h, progress: 1750, target: 3000 } : h.habit.kind === "steps" ? { ...h, progress: 5200, target: 8000 } : h)),
 };
 const HOME = {
   "01-home-sin-plan": [{}, []],
@@ -165,6 +166,11 @@ const REST = {
   "anfora-agua": [drinking, [text("Agua")]],
   "anfora-agua-abajo": [drinking, [text("Agua"), down(900)]],
   "anfora-hoy": [{ ...planned, ...drinking }, [label(/Abrir el día/), down(3000)]],
+  // En Home los pasos piden podómetro: en la web no salen.
+  "pasos-habitos": [drinking, [text("Hábitos")]],
+  "pasos-meta": [{ ...drinking, "/steps": [{ date: today, steps: 12480 }], "/habits/today": drinking["/habits/today"].map((h) => (h.habit.kind === "steps" ? { ...h, progress: 12480, done: true } : h)) }, [text("Hábitos")]],
+  "pasos-meta-home": [{ ...drinking, "/steps": [{ date: today, steps: 12480 }] }, [down(600)]],
+  "pasos-home": [drinking, [down(600)]],
   "descanso-semana": [planned, [label("Planificar la semana")]],
   "descanso-hoy": [{ ...drinking, "/today": { ...todayData, routine_id: null, routine_name: null, exercises: [] } }, [label(/Abrir el día/)]],
   "descanso-hoy-hecho": [{ ...history, ...drinking }, [label(/Abrir el día/), text("Ver ejercicios")]],
