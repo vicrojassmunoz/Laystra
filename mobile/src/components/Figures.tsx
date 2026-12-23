@@ -40,6 +40,11 @@ const MEDALLIONS: Record<Figure, { light: ImageSourcePropType; dark: ImageSource
   },
 };
 
+const EMPTY = {
+  light: require("../../assets/figuras/medallon-vacio-claro.png"),
+  dark: require("../../assets/figuras/medallon-vacio-oscuro.png"),
+};
+
 const SCENES: Record<Figure, { source: ImageSourcePropType; ratio: number; ground: string }> = {
   heracles: {
     source: require("../../assets/figuras/escena-heracles.png"),
@@ -92,17 +97,15 @@ const useStyles = makeStyles(() => ({
     borderBottomWidth: 3,
   },
   fill: { width: "100%", height: "100%" },
-  // Solo la silueta importa: el PNG es una Λ opaca que se tiñe con tintColor.
-  lambda: { opacity: 0.55 },
 }));
 
-// Busto en su marco octogonal. dimmed = preparado, aún sin hacer.
-export function Medallion({ figure, size, dimmed = false }: { figure: Figure; size: number; dimmed?: boolean }) {
+// Busto en su marco octogonal. Apagado: preparado sin hacer, o no elegido.
+export function Medallion({ figure, size, opacity = 1 }: { figure: Figure; size: number; opacity?: number }) {
   const { isDark } = useTheme();
   return (
     <Image
       source={MEDALLIONS[figure][isDark ? "dark" : "light"]}
-      style={{ width: size, height: size, opacity: dimmed ? 0.38 : 1 }}
+      style={{ width: size, height: size, opacity }}
       accessible={false}
     />
   );
@@ -131,15 +134,8 @@ export function Letter({ size }: { size: number }) {
   );
 }
 
-// Un día sin nada. No usa la letra del icono: en pequeño parece un visto.
-export function Lambda({ size }: { size: number }) {
-  const styles = useStyles();
-  const { colors } = useTheme();
-  return (
-    <Image
-      source={require("../../assets/figuras/lambda.png")}
-      style={[styles.lambda, { width: size, height: size, tintColor: colors.tint }]}
-      accessible={false}
-    />
-  );
+// Un día sin entreno: la letra en el mismo marco que las figuras.
+export function EmptyMedallion({ size }: { size: number }) {
+  const { isDark } = useTheme();
+  return <Image source={EMPTY[isDark ? "dark" : "light"]} style={{ width: size, height: size }} accessible={false} />;
 }

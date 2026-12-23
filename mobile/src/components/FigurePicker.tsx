@@ -56,7 +56,7 @@ export default function FigurePicker({
                 accessibilityLabel={name}
                 boxStyle={[styles.option, marked ? styles.marked : styles.unmarked]}
               >
-                <Medallion figure={figure} size={64} dimmed={!marked} />
+                <Medallion figure={figure} size={64} opacity={marked ? 1 : 0.38} />
                 <Txt variant="footnote" weight={marked ? "700" : undefined}>
                   {name}
                 </Txt>
