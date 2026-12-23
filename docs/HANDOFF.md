@@ -11,7 +11,7 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` c8ccd3e (2026-12-23: Home por piezas e icono del casco, 1.3.0), en el build 1.3.0; el backend no cambió |
+| Último estado | `main` 253156b (2026-12-23: pantallas con figuras y sin filetes), por EAS Update sobre el build 1.3.0; el backend no cambió |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
 | App instalada | Build EAS `preview` `552b388a` (1.3.0, anunciado el 2026-12-23; sustituye a `92f810ce`, 1.2.0). Los EAS Update nuevos solo llegan a la 1.3.0. Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
@@ -42,6 +42,12 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 ## La vasija (2026-12-23)
 
 Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](../DESIGN.md)), figura elegible por rutina, pantalla de cierre, icono y arranque. Home son piezas que se hunden al pulsar y el icono es el casco del guerrero sobre hueso (1.3.0). Los guiones que generan figuras e icono están en `tools/figuras/`. **Publicado; faltan las pruebas en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `routines.figure`; copia previa: `laystra-2026-12-23-previa-figura.db`. Las capturas del README siguen siendo las del diseño anterior.
+
+## Pantallas con figuras, sin filetes (2026-12-23)
+
+Análisis (atleta y carrera), Agua (ánforas), Hoy, Hábitos, Semana, Progreso (jabalí y rama de laurel) e Historial (calendario y entrenos como vasijas). El descanso es Heracles recostado. Solo JS e imágenes. **Publicado por EAS Update sin haberlo probado en el iPhone: hay animaciones nuevas y muchas imágenes teñidas ([PRUEBAS.md](PRUEBAS.md)).** Si algo falla, republicar la actualización anterior: `npx eas-cli update:republish --channel preview` y elegirla.
+
+Siguen con filetes: Rutinas, Eventos, Perfil, Sesión (y la edición de Historial, que comparte formulario), el cierre y los selectores.
 
 ## Hallazgos de la revisión sin arreglar
 
