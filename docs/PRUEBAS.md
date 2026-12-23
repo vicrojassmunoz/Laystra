@@ -31,7 +31,13 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 ## Home (2026-12-23)
 - [ ] Tocar hoy o un día futuro abre su hoja; elegir rutina cambia la semana (y el título si es hoy)
 - [ ] El friso se ve entero y cada cuadro abre su sección
-- [ ] Las barras de agua, pasos y hábitos se llenan
+- [ ] Las piezas se hunden al pulsarlas, sin tirones
+- [ ] La pieza del día abre Hoy; el lápiz y el marco de la semana abren Semana
+- [ ] Desactivar agua o pasos en Hábitos los quita de Home
+- [ ] Pasos y un evento con fecha se leen bien en su pieza
+
+## Icono del casco (build 1.3.0)
+- [ ] Se ve bien en la pantalla de inicio, en claro, oscuro y tintado
 
 ## Sesión y cierre (build 1.2.0)
 - [ ] Quitar un ejercicio con reps desde los tres puntos: el aviso sale sobre la hoja; cancelar vuelve a ella

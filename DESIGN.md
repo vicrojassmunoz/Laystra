@@ -2,7 +2,7 @@
 
 Lectura obligatoria antes de tocar la interfaz. Decidido con el dueño el 2026-12-22. El producto está en [PRODUCT.md](PRODUCT.md).
 
-**Estado:** toda la app lo usa. El icono y la pantalla de arranque están en `app.json`; van en el build 1.2.0.
+**Estado:** toda la app lo usa. El icono y la pantalla de arranque están en `app.json`; el casco va en el build 1.3.0.
 
 ## Idea
 Laystra se ve como una vasija griega: figuras de cerámica ática real, planas, en negro y dorado. Referencia: el juego *Apotheon*. Al abrirla debe dar épica, orgullo y ganas de entrenar.
@@ -84,7 +84,8 @@ Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobil
 - **Friso** (`Frieze`): cierra Home. Cuatro piezas separadas, en damero negro y dorado, cada una con el nombre de la sección arriba y su figura apoyada en el borde: Rutinas (guerrero con su casco), Historial (Aquiles y Áyax), Análisis (Atenea) y Progreso (atleta con halteras, las pesas griegas). Solo en Home.
 - **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy e Historial, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
 - **Día vacío** (`EmptyMedallion`): el cero griego de los papiros astronómicos, que marcaba un hueco vacío: un anillo pequeño con una barra larga encima. En el mismo marco, fondo y aire que las figuras.
-- **La letra** (`Letter`): la lambda ática del icono, con forma de L. En el icono, la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
+- **El icono**: el casco del guerrero, en tinta sobre el hueso del modo claro (`#E9DCBF`), con aire alrededor y sin marco. Igual en claro y oscuro. Fuente: `mobile/assets/casco.svg`.
+- **La letra** (`Letter`): la lambda ática, con forma de L. En la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
 - Preparado pero sin hacer: el mismo medallón con opacidad 0,62. No elegido, en el selector: 0,38.
 

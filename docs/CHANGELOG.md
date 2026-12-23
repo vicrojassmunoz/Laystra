@@ -4,6 +4,15 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## Sin publicar — Home por piezas e icono nuevo (1.3.0)
+
+- Home: lo que se toca es una pieza que se hunde; el día abre Hoy, la semana va en una sola pieza y los datos de hoy, de dos en dos.
+- Los días vacíos llevan el cero de los papiros griegos.
+- Agua y pasos desaparecen de Home al desactivarlos en Hábitos.
+- Icono: el casco del guerrero sobre hueso.
+
+---
+
 ## 2026-12-23 — La vasija (1.2.0)
 
 - Toda la app en negro y dorado, con figuras de cerámica griega y letra propia.
