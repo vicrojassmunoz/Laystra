@@ -60,6 +60,7 @@ Componentes en `mobile/src/components/ui/`.
 - **Campo** (`TextField`): fondo `surface` y línea inferior.
 - **Casilla** (`OctagonMark`): octógono hueco si está por hacer, relleno si está hecho. Con el número en las series de Sesión; vacía en hábitos y eventos. También marca la opción elegida en una lista.
 - **Progreso** (`ProgressBar`): contorno `tint` y relleno dorado, en ambos modos.
+- **Agua** (`Amphora`): el ánfora panatenaica se llena de dorado hasta su parte del objetivo. Es el progreso del agua en toda la app (232 pt en Agua, 88 en sus días y en Hoy, 68 en Home, 64 en Hábitos) y de nada más.
 - **Etiqueta** (`Tag`): contorno; la de récord, dorado macizo con tinta.
 - **Gráfica** (`BarChart`): barras `tint`; el récord, dorado con contorno en claro y marfil en oscuro.
 - **Hoja inferior**: fondo `bg` con filete `tint` de 3 pt arriba y velo de tinta al 60 %.
@@ -116,7 +117,7 @@ De arriba abajo: "Laystra" y el avatar (abre Perfil), pieza del día (abre Hoy),
 
 La semana cuenta lo hecho: un día pasado sin entrenar queda con el cero, sin marca de fallo. Hoy va subrayado. Es una sola pieza de barniz negro: el sello del lápiz y el marco abren Semana; tocar un día por hacer abre su hoja (`DaySheet`) sin salir de Home; uno pasado o hecho, Semana.
 
-Con entreno, la pieza del día lleva la fecha encima del nombre. Los datos van de dos en dos: agua y pasos con su barra, hábitos con una casilla por hábito, y el próximo evento. Agua y pasos salen solo si su hábito está activo.
+Con entreno, la pieza del día lleva la fecha encima del nombre. Los datos van de dos en dos: agua con su ánfora, pasos con su barra, hábitos con una casilla por hábito, y el próximo evento. Agua y pasos salen solo si su hábito está activo.
 
 ## Sesión
 Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
@@ -131,7 +132,7 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 
 - **La escena**: barniz negro de lado a lado en los dos modos, pegado a la cabecera, con los kilos de 7 días (56 pt) y el atleta entero (`Athlete`), de pie sobre la línea dorada del suelo. En su cuerpo, dorado es lo entrenado en 7 días y bronce lo que no; las pesas, en marfil.
 - **Los músculos**: su leyenda, en dos columnas, de más a menos kilos. Octógono relleno, entrenado; hueco, no. Tocar uno lo enciende en marfil en el cuerpo. Cardio no está en el cuerpo y no se toca.
-- **Ocho semanas**: un ánfora panatenaica por semana (`Amphora`), el premio que se daba lleno de aceite. El nivel es proporcional a los kilos y la mejor semana llega a la boca; sin entrenos, está vacía.
+- **Ocho semanas**: una carrera (`WeekRace`). Una calle por semana y un corredor de la escena de Home, tan lejos como los kilos; la mejor semana llega a la meta. Sin entrenos no hay corredor.
 - **Los récords**: panel dorado que cierra la pantalla, con Nike en medallón, el último en grande y los demás debajo. Sin récords no está.
 
 ## Cierre
@@ -149,7 +150,7 @@ En Análisis cierran la pantalla sobre dorado, con Nike, los de los últimos 30 
 Solo confirma un cambio; nunca adorna. Reanimated en el hilo de UI, curva `cubic-bezier(0.23, 1, 0.32, 1)`, sin ease-in. Valores en `motion/motion.ts`.
 
 - Pulsar (`PressableScale`): escala 0,97 y opacidad 0,8 en 120 ms. Con Reducir movimiento, solo opacidad.
-- Barras de progreso: el ancho, en 380 ms.
+- Barras de progreso: el ancho, en 380 ms. El ánfora del agua: el nivel, igual.
 - Barra de Sesión al pausar: el color, en 200 ms. Aviso flotante de sesión: entra en 180 ms y sale en 120 ms.
 - Detalle desplegado: fundido de 120 ms, sin animar la altura.
 - Hápticos, uno por acción: `tick` al cambiar de opción, `light` al añadir agua o empezar y pausar, `medium` al terminar, `success` al guardar, cumplir o acabar el descanso.

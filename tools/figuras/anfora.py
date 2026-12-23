@@ -1,4 +1,4 @@
-# Las semanas de Análisis: el ánfora panatenaica, en contorno y con su interior aparte
+# El agua: el ánfora panatenaica, en contorno y con su interior aparte
 # para llenarlo hasta el nivel que toque. Máscaras blancas: la app les da color.
 import os,sys
 from PIL import Image,ImageChops,ImageFilter

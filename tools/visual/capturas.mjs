@@ -91,6 +91,21 @@ const analytics = {
   },
 };
 
+// Una semana de agua, con hoy a medias.
+const habitsToday = await get(`/habits/today?date=${today}`);
+const drinking = {
+  "/water": {
+    date: today,
+    goal_ml: 3000,
+    total_ml: 1750,
+    entries: [
+      { id: 1, date: today, ml: 1000, container_name: "Botella grande" },
+      { id: 2, date: today, ml: 750, container_name: null },
+    ],
+  },
+  "/water/history": [1750, 3000, 2250, 0, 2750, 3250, 1500].map((total_ml, i) => ({ date: daysAgo(i), total_ml })),
+  "/habits/today": habitsToday.map((h) => (h.habit.kind === "water" ? { ...h, progress: 1750, target: 3000 } : h)),
+};
 const HOME = {
   "01-home-sin-plan": [{}, []],
   "02-home-preparado": [planned, []],
@@ -124,6 +139,11 @@ const REST = {
   "11b-sesion-opciones": [{}, [label(`Empezar ${pull.name}`), label("Opciones de Dominadas")]],
   "11c-sesion-final": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9", "8"]), down(6000)]],
   "11d-cierre": [previous, [label(`Empezar ${pull.name}`), train, text("Completar")]],
+  "anfora-home": [drinking, [(p) => p.getByText("Agua", { exact: true }).scrollIntoViewIfNeeded()]],
+  "anfora-agua": [drinking, [text("Agua")]],
+  "anfora-agua-abajo": [drinking, [text("Agua"), down(900)]],
+  "anfora-hoy": [{ ...planned, ...drinking }, [label(/Abrir el día/), down(3000)]],
+  "anfora-habitos": [drinking, [text("Hábitos")]],
   "12-agua": [{}, [text("Agua")]],
   "13-agua-ajustar": [{}, [text("Agua"), text("Ajustar")]],
   "14-historial": [history, [text("Historial")]],

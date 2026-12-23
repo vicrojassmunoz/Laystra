@@ -16,7 +16,7 @@ import { Card, SectionHeader } from "../components/ui/Card";
 import Icon from "../components/ui/Icon";
 import FadeInView from "../components/ui/FadeInView";
 import PressableScale from "../components/ui/PressableScale";
-import ProgressBar from "../components/ui/ProgressBar";
+import Amphora from "../components/Amphora";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
@@ -64,7 +64,7 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: 2,
   },
   toggle: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: TOUCH },
-  waterTop: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+  waterTop: { flexDirection: "row", alignItems: "center", gap: space.lg },
 }));
 
 // Hoy = resumen del día. Loguear (series, sensaciones, cronómetro) vive en
@@ -342,8 +342,9 @@ export default function HoyScreen() {
         >
           <Card>
             {water ? (
-              <>
-                <View style={styles.waterTop}>
+              <View style={styles.waterTop}>
+                <Amphora level={waterProgress} height={88} />
+                <View>
                   <Txt variant="title3" numeric>
                     {formatMl(water.total_ml)}
                   </Txt>
@@ -351,10 +352,7 @@ export default function HoyScreen() {
                     de {formatMl(water.goal_ml)}
                   </Txt>
                 </View>
-                <ProgressBar
-                  value={waterProgress}
-                />
-              </>
+              </View>
             ) : (
               <Txt variant="subhead" tone="secondary">
                 Agua no disponible ahora mismo.

@@ -3,9 +3,9 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { fetchAnalyticsSummary } from "../api/analytics";
-import Amphora from "../components/Amphora";
 import { Athlete, onBody } from "../components/Athlete";
 import { Medallion } from "../components/Figures";
+import WeekRace from "../components/WeekRace";
 import OctagonMark from "../components/ui/OctagonMark";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
@@ -13,7 +13,7 @@ import { haptic } from "../motion/motion";
 import { makeStyles, pigment, space } from "../theme/theme";
 import { AnalyticsSummary, RecentPr } from "../types/analytics";
 import { MUSCLE_GROUP_ORDER } from "../utils/exercisePicker";
-import { agoLabel, dateLabel, dayLabel, formatSetLine, formatVolume, num } from "../utils/format";
+import { agoLabel, dayLabel, formatSetLine, formatVolume, num } from "../utils/format";
 
 type State =
   | { status: "loading" }
@@ -60,8 +60,6 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   chosen: { backgroundColor: colors.surface },
   muscleText: { flex: 1 },
-  jars: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -space.xs, rowGap: space.xl },
-  jar: { width: "25%", paddingHorizontal: space.xs, justifyContent: "flex-end", gap: space.xs },
   // Los récords cierran la pantalla sobre dorado, como los cuadros del friso.
   records: {
     marginHorizontal: -space.xxl,
@@ -137,7 +135,6 @@ export default function AnalisisScreen() {
   const previous = weeks[weeks.length - 2]?.tonnage ?? 0;
   const change =
     previous > 0 && data.week_tonnage > 0 ? Math.round((data.week_tonnage / previous - 1) * 100) : null;
-  const maxWeek = Math.max(0, ...weeks.map((w) => w.tonnage));
   // Con una sola semana con datos no hay nada que comparar.
   const showWeeks = weeks.filter((w) => w.tonnage > 0).length > 1;
 
@@ -197,22 +194,7 @@ export default function AnalisisScreen() {
           <Txt variant="title2" accessibilityRole="header">
             Ocho semanas
           </Txt>
-          <View style={styles.jars}>
-            {weeks.map((week) => (
-              <View key={week.start} style={styles.jar} accessible>
-                {/* Llena hasta la boca, la semana de más kilos. */}
-                <Amphora level={week.tonnage / maxWeek} height={88} />
-                <View>
-                  <Txt weight="700" numeric>
-                    {week.tonnage > 0 ? formatVolume(week.tonnage) : week.workouts > 0 ? "Sin peso" : "Nada"}
-                  </Txt>
-                  <Txt variant="caption" tone="secondary">
-                    {week === current ? "Ahora" : dateLabel(week.start)}
-                  </Txt>
-                </View>
-              </View>
-            ))}
-          </View>
+          <WeekRace weeks={weeks} />
         </View>
       ) : null}
 

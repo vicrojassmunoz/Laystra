@@ -15,10 +15,10 @@ import {
   updateWaterContainer,
   updateWaterGoal,
 } from "../api/water";
+import Amphora from "../components/Amphora";
 import Button from "../components/ui/Button";
 import { Card, Section, SectionHeader } from "../components/ui/Card";
 import Chip from "../components/ui/Chip";
-import ProgressBar from "../components/ui/ProgressBar";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
@@ -55,14 +55,13 @@ function weekdayLabel(iso: string): string {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  totalRow: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
+  today: { flexDirection: "row", alignItems: "center", gap: space.xxl },
+  todayText: { flex: 1 },
   inline: { flexDirection: "row", alignItems: "center", gap: space.sm },
   grow: { flex: 1 },
   valueWithAction: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  historyRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 28 },
-  historyDay: { width: 52 },
-  historyTrack: { flex: 1 },
-  historyValue: { width: 64, textAlign: "right" },
+  history: { flexDirection: "row", flexWrap: "wrap", rowGap: space.xl },
+  historyDay: { width: "25%", gap: space.xs },
   editRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
   sheet: {
@@ -279,20 +278,22 @@ export default function AguaScreen() {
   return (
     <Screen>
       <Card rule={false}>
-        <View style={styles.totalRow}>
-          <Txt variant="largeTitle" numeric>
-            {formatMl(day.total_ml)}
-          </Txt>
-          <Txt variant="callout" tone="secondary" numeric>
-            de {formatMl(day.goal_ml)}
-          </Txt>
-        </View>
-        <ProgressBar value={progress} height={18} />
-        {reached ? (
-                      <Txt variant="subhead" tone="success" weight="600">
-              Objetivo cumplido
+        <View style={styles.today}>
+          <Amphora level={progress} height={232} />
+          <View style={styles.todayText}>
+            <Txt variant="largeTitle" numeric>
+              {formatMl(day.total_ml)}
             </Txt>
-        ) : null}
+            <Txt variant="callout" tone="secondary" numeric>
+              de {formatMl(day.goal_ml)}
+            </Txt>
+            {reached ? (
+              <Txt variant="subhead" tone="success" weight="600">
+                Objetivo cumplido
+              </Txt>
+            ) : null}
+          </View>
+        </View>
 
         {goalDraft === null ? (
           <View style={{ alignSelf: "flex-start" }}>
@@ -419,26 +420,25 @@ export default function AguaScreen() {
 
       <View>
         <SectionHeader>{`Últimos ${HISTORY_DAYS} días`}</SectionHeader>
-        <Card>
-          {history.map((h) => {
+        <View style={styles.history}>
+          {/* La API da el día de hoy primero; se leen de izquierda a derecha, hoy al final. */}
+          {[...history].reverse().map((h) => {
             const pct = day.goal_ml > 0 ? h.total_ml / day.goal_ml : 0;
             return (
-              <View key={h.date} style={styles.historyRow}>
-                <Txt variant="subhead" tone="secondary" style={styles.historyDay}>
-                  {weekdayLabel(h.date)} {h.date.slice(8)}
-                </Txt>
-                <View style={styles.historyTrack}>
-                  <ProgressBar
-                    value={pct}
-                  />
+              <View key={h.date} style={styles.historyDay}>
+                <Amphora level={pct} height={88} />
+                <View>
+                  <Txt variant="subhead" weight="700" numeric>
+                    {formatMl(h.total_ml)}
+                  </Txt>
+                  <Txt variant="caption" tone="secondary">
+                    {weekdayLabel(h.date)} {Number(h.date.slice(8))}
+                  </Txt>
                 </View>
-                <Txt variant="subhead" numeric style={styles.historyValue}>
-                  {formatMl(h.total_ml)}
-                </Txt>
               </View>
             );
           })}
-        </Card>
+        </View>
       </View>
 
       <View>

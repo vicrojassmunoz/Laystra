@@ -19,6 +19,7 @@ import SessionClock from "../components/SessionClock";
 import UpdateBanner from "../components/UpdateBanner";
 import OctagonMark from "../components/ui/OctagonMark";
 import PressableScale from "../components/ui/PressableScale";
+import Amphora from "../components/Amphora";
 import ProgressBar from "../components/ui/ProgressBar";
 import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Seal from "../components/ui/Seal";
@@ -119,7 +120,10 @@ const useStyles = makeStyles(({ colors }) => ({
   // Dos por fila; si queda una suelta, la ocupa entera.
   stat: { flexBasis: "45%", flexGrow: 1 },
   statFace: { padding: space.md, minHeight: 104, justifyContent: "space-between", gap: space.sm },
+  statFigure: { position: "absolute", right: space.md, top: 0, bottom: 0, justifyContent: "center" },
   statFoot: { gap: space.sm },
+  // El ancho del ánfora: "de 3 L" baja de línea antes que pisarla.
+  besideFigure: { paddingRight: 46 },
   statValue: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.xs },
   add: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   marks: { flexDirection: "row", gap: space.xs },
@@ -141,6 +145,7 @@ function Stat({
   goal,
   accessibilityLabel,
   onPress,
+  figure,
   children,
 }: {
   title: string;
@@ -148,6 +153,8 @@ function Stat({
   goal?: string;
   accessibilityLabel?: string;
   onPress?: () => void;
+  // A la derecha, a toda la altura: el ánfora del agua.
+  figure?: ReactNode;
   children?: ReactNode;
 }) {
   const styles = useStyles();
@@ -158,10 +165,11 @@ function Stat({
       style={styles.stat}
       faceStyle={styles.statFace}
     >
+      {figure ? <View style={styles.statFigure}>{figure}</View> : null}
       <Txt weight="700" numberOfLines={2}>
         {title}
       </Txt>
-      <View style={styles.statFoot}>
+      <View style={[styles.statFoot, figure ? styles.besideFigure : null]}>
         {value ? (
           <View style={styles.statValue}>
             <Txt variant="title2" numeric>
@@ -509,9 +517,8 @@ export default function HomeScreen() {
               value={water ? formatMl(water.total_ml) : undefined}
               goal={water ? `de ${formatMl(water.goal_ml)}` : undefined}
               onPress={() => navigation.navigate("Agua")}
-            >
-              {water ? <ProgressBar value={ratio(water.total_ml, water.goal_ml)} height={12} /> : null}
-            </Stat>
+              figure={water ? <Amphora level={ratio(water.total_ml, water.goal_ml)} height={68} /> : null}
+            />
           ) : null}
           {!tracks("steps") ? null : steps.permission === "granted" ? (
             <Stat title="Pasos del iPhone" value={formatSteps(steps.today ?? 0)} goal={`de ${formatSteps(stepsGoal)}`}>

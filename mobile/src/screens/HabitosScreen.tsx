@@ -17,6 +17,7 @@ import { Card, SectionHeader } from "../components/ui/Card";
 import CreateButton from "../components/ui/CreateButton";
 import Chip from "../components/ui/Chip";
 import OctagonMark from "../components/ui/OctagonMark";
+import Amphora from "../components/Amphora";
 import ProgressBar from "../components/ui/ProgressBar";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
@@ -290,6 +291,8 @@ export default function HabitosScreen() {
             >
               <OctagonMark filled={item.done} size={32} />
             </Pressable>
+          ) : habit.kind === "water" ? (
+            <Amphora level={ratio} height={64} />
           ) : null}
           <View style={{ flex: 1, gap: 2 }}>
             <Txt variant="headline">{habit.name}</Txt>
@@ -322,7 +325,7 @@ export default function HabitosScreen() {
           ) : null}
           <Button title="Editar" variant="plain" size="compact" onPress={() => startEdit(habit)} />
         </View>
-        {habit.kind !== "check" ? (
+        {habit.kind !== "check" && habit.kind !== "water" ? (
           <ProgressBar
             value={ratio}
           />
