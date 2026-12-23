@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { STATE_MS, transition } from "../motion/motion";
@@ -30,7 +30,6 @@ type Props = {
   onStop: () => void;
   // "Siguiente: X" ya formateado por quien conoce el formulario; null = nada pendiente.
   nextLabel: string | null;
-  tip: string | null;
 };
 
 export function formatClock(totalSeconds: number): string {
@@ -46,25 +45,33 @@ export function formatClock(totalSeconds: number): string {
 const useStyles = makeStyles(({ colors }) => ({
   bar: {
     backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.separator,
-    paddingHorizontal: space.lg,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.tint,
+    paddingHorizontal: space.xxl,
     paddingVertical: space.md,
     gap: space.sm,
   },
   barPaused: { backgroundColor: colors.warningSoft },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  clocks: { flexDirection: "row", gap: space.xl },
+  topRow: {
+    flexDirection: "row",
+    // En pantallas estrechas o con letra grande, los botones bajan de línea.
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: space.xs,
+    rowGap: space.md,
+  },
+  restLabel: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  clocks: { flexDirection: "row", gap: space.md },
   buttons: { flexDirection: "row", alignItems: "center", gap: space.sm },
   restRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   restAdjust: { flexDirection: "row", gap: space.sm },
-  restPresets: { flexDirection: "row", gap: space.sm },
-  tipRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  restPresets: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
 }));
 
 // Barra de asistencia en sesión: cronómetro de sesión, cuenta atrás de descanso
 // (±15 s / saltar; la alarma en segundo plano es una notificación local que
-// programa SessionContext), siguiente ejercicio y un tip estático. El
+// programa SessionContext), y siguiente ejercicio. El
 // tick de 1 s vive aquí dentro para no re-renderizar toda la pantalla Sesión.
 export default function SessionBar({
   startedAt,
@@ -78,10 +85,12 @@ export default function SessionBar({
   onComplete,
   onStop,
   nextLabel,
-  tip,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
+  // Los tiempos de descanso salen al tocar el reloj de descanso.
+  const [choosingRest, setChoosingRest] = useState(false);
+  const canSetRest = startedAt !== null && lastSetAt !== null;
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -111,16 +120,28 @@ export default function SessionBar({
             <Txt variant="caption" tone="secondary" weight="600">
               Sesión
             </Txt>
-            <Txt variant="title2" numeric tone={paused ? "warning" : "label"}>
+            <Txt variant="title3" numeric tone={paused ? "warning" : "label"}>
               {startedAt === null ? "--:--" : formatClock((clockNow - startedAt) / 1000)}
             </Txt>
           </View>
-          <View>
-            <Txt variant="caption" tone="secondary" weight="600">
-              Descanso
-            </Txt>
+          <Pressable
+            onPress={() => setChoosingRest((open) => !open)}
+            disabled={!canSetRest}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityHint="Elegir cuánto dura"
+            accessibilityState={{ expanded: canSetRest && choosingRest, disabled: !canSetRest }}
+          >
+            <View style={styles.restLabel}>
+              <Txt variant="caption" tone="secondary" weight="600">
+                Descanso
+              </Txt>
+              {canSetRest ? (
+                <Icon name={choosingRest ? "collapse" : "expand"} size={10} color={colors.labelSecondary} />
+              ) : null}
+            </View>
             <Txt
-              variant="title2"
+              variant="title3"
               numeric
               tone={paused ? "warning" : restDone ? "success" : "label"}
               accessibilityLabel={
@@ -133,7 +154,7 @@ export default function SessionBar({
             >
               {restRemaining === null ? "--:--" : formatClock(restRemaining)}
             </Txt>
-          </View>
+          </Pressable>
         </View>
         <View style={styles.buttons}>
           <Button
@@ -145,7 +166,7 @@ export default function SessionBar({
             disabled={startedAt === null}
             onPress={onTogglePause}
           />
-          <Button title="Completar" icon="check" variant="filled" size="compact" onPress={onComplete} />
+          <Button title="Completar" variant="filled" size="compact" onPress={onComplete} />
           <Button
             title="Terminar sesión sin guardar"
             icon="stop"
@@ -182,7 +203,7 @@ export default function SessionBar({
           />
         </View>
       ) : null}
-      {startedAt !== null && lastSetAt !== null ? (
+      {canSetRest && choosingRest ? (
         // Cuentan desde la última serie: valen aunque el descanso ya haya terminado.
         <View style={styles.restPresets}>
           {REST_OPTIONS.map((seconds) => (
@@ -190,28 +211,23 @@ export default function SessionBar({
               key={seconds}
               label={formatClock(seconds).replace(/^0/, "")}
               selected={restSeconds === seconds}
-              onPress={() => onRestDuration(seconds)}
+              onPress={() => {
+                onRestDuration(seconds);
+                setChoosingRest(false);
+              }}
             />
           ))}
         </View>
       ) : null}
       {startedAt === null ? (
         <Txt variant="footnote" tone="secondary">
-          Sesión preparada: el cronómetro empieza al completar tu primera serie.
+          El cronómetro empieza al apuntar tu primera serie.
         </Txt>
       ) : null}
       {nextLabel ? (
         <Txt variant="callout" weight="600">
           {nextLabel}
         </Txt>
-      ) : null}
-      {tip ? (
-        <View style={styles.tipRow}>
-          <Icon name="tip" size={15} color={colors.labelSecondary} />
-          <Txt variant="footnote" tone="secondary" style={{ flex: 1 }}>
-            {tip}
-          </Txt>
-        </View>
       ) : null}
     </Animated.View>
   );

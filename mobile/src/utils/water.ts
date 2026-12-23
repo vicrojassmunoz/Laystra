@@ -1,11 +1,12 @@
+import { num } from "./format";
+
 // Por encima de esta cantidad en una sola entrada se pide confirmación
 // (suele ser un typo: 1500 en vez de 150, o un recipiente mal ajustado).
 export const LARGE_WATER_ENTRY_ML = 1500;
 
 export function formatMl(ml: number): string {
   if (ml >= 1000) {
-    const liters = ml / 1000;
-    return `${Number.isInteger(liters) ? liters : liters.toFixed(2).replace(/0$/, "")} L`;
+    return `${num(ml / 1000)} L`;
   }
   return `${ml} ml`;
 }

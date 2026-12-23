@@ -2,16 +2,16 @@ import { useState } from "react";
 import { Image, View } from "react-native";
 
 import { makeStyles, useTheme } from "../../theme/theme";
-import Icon from "../ui/Icon";
+import { Letter } from "../Figures";
 import Txt from "../ui/Txt";
 
 const useStyles = makeStyles(({ colors }) => ({
   circle: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.tintSoft,
-    overflow: "hidden",
+    backgroundColor: colors.surface,
   },
+  overlay: { position: "absolute" },
 }));
 
 function initialsOf(name: string): string {
@@ -22,12 +22,13 @@ function initialsOf(name: string): string {
   return (first + second).toUpperCase();
 }
 
-// Foto de perfil redonda. Sin foto (o si la imagen falla al cargar) cae a las
-// iniciales del nombre y, sin nombre, a un icono de persona.
+// Foto de perfil en marco octogonal. Sin foto (o si la imagen falla al cargar) cae
+// a las iniciales del nombre y, sin nombre, a la Λ. RN no recorta en polígono: las
+// esquinas se tapan con un PNG del color del fondo.
 export default function Avatar({
   uri,
   name,
-  size = 88,
+  size = 112,
 }: {
   uri: string | null;
   name: string;
@@ -41,7 +42,7 @@ export default function Avatar({
 
   return (
     <View
-      style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }]}
+      style={[styles.circle, { width: size, height: size }]}
       accessibilityLabel={showImage ? "Foto de perfil" : "Sin foto de perfil"}
     >
       {showImage ? (
@@ -55,8 +56,18 @@ export default function Avatar({
           {initials}
         </Txt>
       ) : (
-        <Icon name="profile" size={size * 0.5} color={colors.tint} />
+        <Letter size={size * 0.5} />
       )}
+      <Image
+        source={require("../../../assets/figuras/octogono-esquinas.png")}
+        style={[styles.overlay, { width: size, height: size, tintColor: colors.bg }]}
+        accessible={false}
+      />
+      <Image
+        source={require("../../../assets/figuras/octogono-marco.png")}
+        style={[styles.overlay, { width: size, height: size, tintColor: colors.tint }]}
+        accessible={false}
+      />
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { RouteProp, useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -6,7 +6,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -30,27 +29,28 @@ import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import SessionBar from "../components/SessionBar";
 import SupersetBlock, { SetDraft } from "../components/SupersetBlock";
-import { WeightUnitChips } from "../components/WeightUnitChips";
+import ExerciseMenu from "../components/ExerciseMenu";
 import { ExerciseDraft, FormTarget, useSession } from "../session/SessionContext";
 import { findNextSet } from "../liveActivity/content";
 import { haptic } from "../motion/motion";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { SCRIM, TOUCH, makeStyles, sheetSurface, space, useTheme } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
-import { RootStackParamList } from "../types/navigation";
 import { Routine, RoutineExerciseCreate } from "../types/routine";
 import { WorkoutSetCreate } from "../types/workout";
 import { applySetPatch } from "../utils/autofill";
 import { keepsStartDay, sessionEnd } from "../utils/sessionDay";
 import { secondaryHint } from "../utils/exercisePicker";
 import { parseDecimalInput } from "../utils/number";
-import { BestMark, NO_PR, PrFlags, computePrFlags } from "../utils/pr";
+import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags } from "../utils/pr";
 import { restBefore } from "../utils/rest";
-import { tipFor } from "../utils/sessionTips";
+import { Closing, closingRecords } from "../utils/closing";
+import { workoutFigure } from "../utils/figure";
+import { workoutStats } from "../utils/workoutSummary";
 import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../utils/superset";
-import { convertWeight, toKg } from "../utils/weightUnit";
+import { convertWeight } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
 import { useOnNewDay } from "../utils/useOnNewDay";
-import { lastWorkingWeight, setLabels } from "../utils/warmup";
+import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 
 type State =
   | { status: "loading" }
@@ -77,8 +77,7 @@ type State =
 // TextInput enfocado para otra serie distinta.
 function buildDraft(
   exercises: TodayExercise[],
-  nextId: () => number,
-  bwKg: number | null = null
+  nextId: () => number
 ): ExerciseDraft[] {
   const drafts = exercises.map((exercise) => ({
     exercise,
@@ -225,7 +224,7 @@ function headerRoutineName(formTarget: FormTarget | null, data: TodayResponse): 
 }
 
 const PICKER_TITLES = {
-  target: "¿Qué quieres loguear?",
+  target: "¿Qué vas a entrenar?",
   exercises: "Elige ejercicios",
   add: "Añadir ejercicio",
   "free-superset": "Elige ejercicios para la super-serie",
@@ -238,8 +237,6 @@ export default function SesionScreen() {
   const hasDataRef = useRef(false);
 
   const navigation = useNavigation();
-  const route = useRoute<RouteProp<RootStackParamList, "Sesion">>();
-  const quickParam = route.params?.quick === true;
   const styles = useStyles();
   const { colors } = useTheme();
   // Sesión + borrador viven en el provider (SessionContext): al salir de esta
@@ -247,6 +244,8 @@ export default function SesionScreen() {
   // siguen ahí hasta "Terminar sesión".
   const {
     hydrated,
+    choice,
+    clearChoice,
     startedAt: sessionStartedAt,
     startSession,
     lastSetAt,
@@ -290,6 +289,13 @@ export default function SesionScreen() {
   const [saving, setSaving] = useState(false);
   // Además del estado: un segundo toque puede llegar antes de que React repinte.
   const savingRef = useRef(false);
+  // Cierre del último entreno guardado sin terminar la sesión.
+  const lastClosingRef = useRef<Closing | null>(null);
+
+  // Mientras se guarda no se puede salir: la respuesta abre el cierre o la hoja de rutina.
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !saving, headerBackVisible: !saving });
+  }, [navigation, saving]);
   // "Guardar como rutina" (tras un entreno libre guardado). `routinePrompt` es la
   // hoja con el nombre; `onClose` (solo al terminar la sesión) continúa el cierre
   // tanto si se guarda como si se declina.
@@ -358,9 +364,6 @@ export default function SesionScreen() {
   // objetivo). Mientras esta clave no cambie, el formulario no se reconstruye en
   // cada focus -- si no, volver de "Historial" a "Hoy" borraría lo ya escrito (o,
   // peor, invitaría a re-guardar un entreno ya guardado como si fuera nuevo).
-  // Invalida /progress en vuelo: un PUT de unidad no debe dejar que un load()
-  // anterior pise bestWeights ya convertidos.
-  const progressEpochRef = useRef(0);
   // Contador compartido para los ids de fila de serie (ver comentario en
   // buildDraft). Empieza en 1 y nunca se resetea entre reconstrucciones del
   // draft -- no hace falta, solo importa que cada id sea único dentro de la
@@ -382,6 +385,7 @@ export default function SesionScreen() {
   // rebotaba entre Hoy y una Sesión ya vacía. Así el stack queda Home → Hoy.
   function finishSession() {
     haptic.medium();
+    lastClosingRef.current = null;
     stopSession();
     navigation.reset({ index: 1, routes: [{ name: "Home" }, { name: "Hoy" }] });
   }
@@ -389,14 +393,20 @@ export default function SesionScreen() {
   // "Completar": guarda lo que llevas y termina la sesión. Si el entreno está a
   // medias (p. ej. solo hiciste la mitad del pecho) avisa y guarda SOLO las series
   // con reps; si no hay nada hecho, ofrece terminar sin guardar.
-  function handleComplete() {
+  // another: en vez de terminar, abre el selector para encadenar otro entreno.
+  function handleComplete(another = false) {
     if (state.status !== "ready" || savingRef.current) {
       return;
     }
 
     // Ya guardado (o descartado): solo queda cerrar la sesión.
     if (submitted || skipped || !formTarget) {
-      finishSession();
+      const closing = lastClosingRef.current;
+      if (submitted && closing) {
+        showClosing(closing);
+      } else {
+        finishSession();
+      }
       return;
     }
 
@@ -421,19 +431,25 @@ export default function SesionScreen() {
     if (filled < total) {
       showAlert(
         "Entreno incompleto",
-        `Has hecho ${filled} de ${total} series (${exercisesTouched} de ${exercisesTotal} ejercicios). Se guardará solo lo que llevas y la sesión terminará.`,
+        `Has hecho ${filled} de ${total} series (${exercisesTouched} de ${exercisesTotal} ejercicios). Se guardará solo lo que llevas${another ? "" : " y la sesión terminará"}.`,
         [
           { text: "Seguir entrenando", style: "cancel" },
           {
-            text: "Guardar y terminar",
-            onPress: () => handleSave({ partial: true, finishAfter: true }),
+            text: another ? "Guardar" : "Guardar y terminar",
+            onPress: () => handleSave({ partial: true, finishAfter: !another }),
           },
         ]
       );
       return;
     }
 
-    handleSave({ finishAfter: true });
+    handleSave({ finishAfter: !another });
+  }
+
+  function showClosing(closing: Closing) {
+    lastClosingRef.current = null;
+    stopSession();
+    navigation.reset({ index: 1, routes: [{ name: "Home" }, { name: "Cierre", params: closing }] });
   }
 
   function handleStopSession() {
@@ -543,57 +559,6 @@ export default function SesionScreen() {
           latestBodyWeight: bodyMetrics[0]?.weight ?? null,
           bestWeights: new Map(),
         });
-
-        // Precarga el mejor peso histórico de cada ejercicio del día (para el
-        // badge de PR al loguear una serie) llamando a /progress una vez por
-        // ejercicio, en paralelo y SIN bloquear el setState de arriba. Si
-        // alguna llamada falla, no tira abajo la pantalla -- ese ejercicio
-        // simplemente se queda sin badge de PR.
-        const progressEpoch = ++progressEpochRef.current;
-        const ids = data.exercises.map((exercise) => exercise.exercise_id);
-        (ids.length > 0 ? fetchProgressMany(ids).catch(() => []) : Promise.resolve([])).then((progresses) => {
-          if (progressEpoch !== progressEpochRef.current) {
-            return;
-          }
-          const bestWeights = new Map<number, BestMark>();
-          for (const progress of progresses) {
-            if (progress.points.length === 0) {
-              continue;
-            }
-            const best = progress.points.reduce((winner, point) =>
-              toKg(point.best_weight, point.unit ?? "kg") >
-              toKg(winner.best_weight, winner.unit ?? "kg")
-                ? point
-                : winner
-            );
-            // Mejor serie por volumen (peso×reps, kg). null si el backend no
-            // manda el campo (versión vieja) -- entonces no hay PR de volumen.
-            const volumes = progress.points
-              .map((point) => point.best_set_volume_kg)
-              .filter((v): v is number => typeof v === "number");
-            bestWeights.set(progress.exercise_id, {
-              weight: best.best_weight,
-              unit: best.unit ?? "kg",
-              volumeKg: volumes.length > 0 ? Math.max(...volumes) : null,
-            });
-          }
-
-          // Segundo setState, solo para bestWeights, aplicado sobre el estado
-          // "ready" ya construido (updater function, no un objeto nuevo desde
-          // cero) -- si para cuando /progress termina el estado ya avanzó a
-          // otro día/rutina (p.ej. un refocus disparó otro load() de por
-          // medio), no pisa esos datos más nuevos con un bestWeights que ya
-          // no les corresponde. No toca `data`/`routines`/`exercises`, así
-          // que la firma que usa el useEffect de más abajo para decidir si
-          // reconstruir el formulario no cambia y el draft no se resetea.
-          setState((prev) =>
-            prev.status === "ready" &&
-            prev.data.date === data.date &&
-            prev.data.routine_id === data.routine_id
-              ? { ...prev, bestWeights }
-              : prev
-          );
-        });
       })
       .catch((error: Error) => {
         // Si ya había datos visibles, los dejamos y simplemente no se refrescan
@@ -643,11 +608,12 @@ export default function SesionScreen() {
       ),
     ].join("|");
 
-    // Un único camino decide qué formulario toca: sesión rápida (Hoy navega con
-    // { quick: true }) o rutina de hoy. El param se limpia para que no se repita.
-    const quick = quickParam;
-    if (quick) {
-      navigation.setParams({ quick: undefined });
+    // Un único camino decide qué formulario toca: el elegido al abrir la sesión
+    // (libre o una rutina) o el de hoy. La elección se consume una vez.
+    const quick = choice !== null && choice.routineId === null;
+    const chosen = state.routines.find((r) => r.id === choice?.routineId);
+    if (choice !== null) {
+      clearChoice();
     }
     const hasWork = formRows.some((r) =>
       r.sets.some((s) => s.reps.trim() !== "" || s.weight.trim() !== "")
@@ -695,6 +661,14 @@ export default function SesionScreen() {
       return;
     }
 
+    if (chosen && !keepWork) {
+      if (keyChanged) {
+        setSavedSummaries([]);
+      }
+      chooseRoutineForAnother(chosen);
+      return;
+    }
+
     if (!keyChanged || keepWork) {
       // Mismo día, misma rutina: conserva lo que haya en pantalla, tanto si
       // el usuario sigue rellenando como si ya se guardó (submitted=true).
@@ -706,14 +680,44 @@ export default function SesionScreen() {
       routineName: state.data.routine_name,
       exercises: state.data.exercises,
     });
-    setFormRows(buildDraft(state.data.exercises, nextSetId, state.latestBodyWeight));
+    setFormRows(buildDraft(state.data.exercises, nextSetId));
     setFormError(null);
     setSubmitted(false);
     setSkipped(false);
     setSavedSummaries([]);
     resetSession();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, hydrated, quickParam]);
+  }, [state, hydrated, choice]);
+
+  // Mejores marcas de los ejercicios del formulario (no solo los de hoy), para
+  // señalar récords. No bloquea la pantalla: si falla, no hay etiqueta de récord.
+  const today = state.status === "ready" ? state.data : null;
+  const markIds = [...new Set(formRows.map((row) => row.exercise.exercise_id))]
+    .sort((a, b) => a - b)
+    .join(",");
+  useEffect(() => {
+    if (today === null || markIds === "" || submitted) {
+      return;
+    }
+    // Con un entreno ya guardado en esta sesión, las marcas de antes no valen.
+    if (savedSummaries.length > 0) {
+      setState((prev) => (prev.status === "ready" ? { ...prev, bestWeights: new Map() } : prev));
+    }
+    // Descarta la respuesta si entretanto cambian los datos o los ejercicios.
+    let stale = false;
+    fetchProgressMany(markIds.split(",").map(Number))
+      .then((progresses) => {
+        if (!stale) {
+          const bestWeights = bestMarks(progresses);
+          setState((prev) => (prev.status === "ready" ? { ...prev, bestWeights } : prev));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today, markIds, submitted]);
 
   function updateSet(exerciseIndex: number, setIndex: number, patch: Partial<SetDraft>) {
     // Asistencia en sesión: cualquier edición cuenta como actividad (reprograma
@@ -722,6 +726,7 @@ export default function SesionScreen() {
     if (!submitted) {
       touch();
     }
+    setFormError(null);
     const prevReps = formRows[exerciseIndex]?.sets[setIndex]?.reps ?? "";
     if (patch.reps !== undefined && prevReps.trim() === "" && patch.reps.trim() !== "") {
       // Primera serie completada de una sesión "preparada": aquí arranca el
@@ -850,7 +855,7 @@ export default function SesionScreen() {
     const exercises = routineToExercises(routine, exerciseById);
 
     setFormTarget({ routineId: routine.id, routineName: routine.name, exercises });
-    setFormRows(buildDraft(exercises, nextSetId, state.latestBodyWeight));
+    setFormRows(buildDraft(exercises, nextSetId));
     setFormError(null);
     setSubmitted(false);
     setSkipped(false);
@@ -879,7 +884,7 @@ export default function SesionScreen() {
     };
     touch();
     // formRows es la fuente de verdad del formulario: formTarget.exercises no se toca.
-    setFormRows((prev) => [...prev, ...buildDraft([item], nextSetId, state.latestBodyWeight)]);
+    setFormRows((prev) => [...prev, ...buildDraft([item], nextSetId)]);
     setPickerStep(null);
   }
 
@@ -1018,7 +1023,7 @@ export default function SesionScreen() {
     const exercises = freeExercisesToDraftExercises(selected, groupByExerciseId);
 
     setFormTarget({ routineId: null, routineName: null, exercises });
-    setFormRows(buildDraft(exercises, nextSetId, state.latestBodyWeight));
+    setFormRows(buildDraft(exercises, nextSetId));
     setFormError(null);
     setSubmitted(false);
     setSkipped(false);
@@ -1124,7 +1129,7 @@ export default function SesionScreen() {
   }
 
   // partial: ignora las series sin reps en vez de dar error (guardar a medias).
-  // finishAfter: tras guardar con éxito, cierra la sesión y vuelve a Hoy.
+  // finishAfter: tras guardar con éxito, cierra la sesión y enseña el cierre.
   function handleSave(opts: { partial?: boolean; finishAfter?: boolean } = {}) {
     if (state.status !== "ready" || !formTarget || savingRef.current) {
       return;
@@ -1256,12 +1261,23 @@ export default function SesionScreen() {
         setExpandedAfterSave(new Set());
         lastSubmittedSnapshotRef.current = { formTarget, formRows, notes: trimmedNotes };
 
+        const { sets: setCount, volumeKg } = workoutStats(workout);
+        const closing: Closing = {
+          workoutId: workout.id,
+          routineId: formTarget.routineId,
+          title: formTarget.routineName ?? "Entreno libre",
+          figure: workoutFigure(formTarget.routineId, state.routines),
+          date: workout.date,
+          sets: setCount,
+          volumeKg,
+          durationSeconds,
+          pending: workout.pending ?? false,
+          records: closingRecords(rows, state.bestWeights, state.latestBodyWeight),
+        };
+
         if (opts.finishAfter) {
           // El háptico de éxito ya sonó; cierra la sesión sin el "medio" de Terminar.
-          const close = () => {
-            stopSession();
-            navigation.reset({ index: 1, routes: [{ name: "Home" }, { name: "Hoy" }] });
-          };
+          const close = () => showClosing(closing);
           // Sin conexión no se puede crear la rutina: se cierra sin preguntar.
           if (wasFree && !workout.pending && routineExercises.length > 0) {
             // Entreno libre: antes de cerrar, ofrece guardarlo como rutina
@@ -1273,6 +1289,8 @@ export default function SesionScreen() {
         } else {
           // Guardar sin terminar: que no suene el aviso de descanso de la última serie.
           skipRest();
+          lastClosingRef.current = closing;
+          handleLogAnother();
         }
       })
       .catch((error: Error) => {
@@ -1302,7 +1320,6 @@ export default function SesionScreen() {
   // Siguiente ejercicio pendiente: el primero (en el orden del formulario) con
   // alguna serie sin reps. Super-series cuentan por ejercicio de la ronda.
   let nextExerciseLabel: string | null = null;
-  let nextExerciseTip: string | null = null;
   if (state.status === "ready" && formRows.length > 0) {
     const pending = findNextSet(formRows);
 
@@ -1313,12 +1330,8 @@ export default function SesionScreen() {
       }${
         inSuperset ? " (super-serie)" : ""
       }`;
-      const muscle = state.exercises.find(
-        (e) => e.id === pending.row.exercise.exercise_id
-      )?.muscle_group_primary;
-      nextExerciseTip = tipFor(muscle, pending.row.exercise.exercise_id);
     } else if (formRows.some((r) => r.sets.length > 0)) {
-      nextExerciseLabel = "Todo rellenado ✅ — guarda el entreno";
+      nextExerciseLabel = "Todo hecho. Completa el entreno.";
     }
   }
 
@@ -1350,18 +1363,25 @@ export default function SesionScreen() {
                 resumeSession();
               }
             }}
-            onComplete={handleComplete}
+            onComplete={() => handleComplete()}
             onStop={handleStopSession}
             nextLabel={!skipped && !submitted ? nextExerciseLabel : null}
-            tip={!skipped && !submitted ? nextExerciseTip : null}
           />
+          {/* Bajo la barra fija: "Completar" se pulsa desde cualquier punto de la lista. */}
+          {formError && (
+            <View style={styles.formError} accessibilityRole="alert">
+              <Txt variant="subhead" tone="danger">
+                {formError}
+              </Txt>
+            </View>
+          )}
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <OfflineBanner />
-            <Txt variant="title2">{headerRoutineName(formTarget, state.data)}</Txt>
+            <Txt variant="title1">{headerRoutineName(formTarget, state.data)}</Txt>
 
             {state.data.exercises.length === 0 && formRows.length === 0 && (
               <Txt variant="subhead" tone="secondary">
-                No hay rutina asignada para hoy. Aprovecha para descansar.
+                Hoy no toca ninguna rutina.
               </Txt>
             )}
 
@@ -1403,7 +1423,7 @@ export default function SesionScreen() {
             {skipped && (
               <Card>
                 <Txt variant="subhead" tone="secondary">
-                  No vas a loguear ningún entreno ahora mismo.
+                  Entreno descartado.
                 </Txt>
                 <Button
                   title="Elegir un entreno"
@@ -1430,48 +1450,43 @@ export default function SesionScreen() {
                     // banca pesado + press banca ligero), así que exercise_id
                     // solo no es una key única -- se combina con la posición.
                     <Card key={rKey}>
-                      <Pressable
-                        onPress={() => toggleAfterSave(collapseKey)}
-                        disabled={!submitted}
-                        accessibilityRole={submitted ? "button" : undefined}
-                        accessibilityState={submitted ? { expanded: !collapsed } : undefined}
-                        style={styles.cardHeader}
-                      >
-                        <Txt variant="headline" style={{ flex: 1 }}>
-                          {row.exercise.exercise_name}
-                        </Txt>
-                        {submitted ? (
-                          <Icon
-                            name={collapsed ? "expand" : "collapse"}
-                            size={14}
-                            color={colors.labelSecondary}
+                      <View style={styles.cardHeader}>
+                        <Pressable
+                          onPress={() => toggleAfterSave(collapseKey)}
+                          disabled={!submitted}
+                          accessibilityRole={submitted ? "button" : undefined}
+                          accessibilityState={submitted ? { expanded: !collapsed } : undefined}
+                          style={styles.cardTitle}
+                        >
+                          <Txt variant="title3" style={{ flex: 1 }}>
+                            {row.exercise.exercise_name}
+                          </Txt>
+                          {submitted ? (
+                            <Icon
+                              name={collapsed ? "expand" : "collapse"}
+                              size={14}
+                              color={colors.labelSecondary}
+                            />
+                          ) : null}
+                        </Pressable>
+                        {!collapsed ? (
+                          <ExerciseMenu
+                            name={row.exercise.exercise_name}
+                            unit={row.exercise.unit}
+                            onChangeUnit={(unit) => changeRowUnit(exerciseIndex, unit)}
+                            onRemove={() => removeExercise(exerciseIndex)}
+                            disabled={submitted || saving}
                           />
                         ) : null}
-                      </Pressable>
+                      </View>
 
                       {!collapsed && (
                         <>
-                          {/* En entreno libre no hay rutina que fije target_sets --
-                              se le pone 1 de relleno (ver freeExercisesToDraftExercises)
-                              pero no significa nada real, así que no tiene sentido
-                              mostrarlo. */}
-                          {formTarget?.routineId !== null && (
-                            <Txt variant="footnote" tone="secondary" style={{ marginTop: -space.xs }}>
-                              Objetivo: {row.exercise.target_sets} serie
-                              {row.exercise.target_sets === 1 ? "" : "s"}
-                            </Txt>
-                          )}
-
-                          <WeightUnitChips
-                            value={row.exercise.unit}
-                            onChange={(unit) => changeRowUnit(exerciseIndex, unit)}
-                            disabled={submitted || saving}
-                          />
-
                           {row.sets.map((setDraft, setIndex) => (
                             <SetRow
                               key={setDraft.id}
                               label={setLabels(row.sets)[setIndex]}
+                              mark={setMarks(row.sets)[setIndex]}
                               warmup={setDraft.warmup}
                               onToggleWarmup={() =>
                                 updateSet(exerciseIndex, setIndex, { warmup: !setDraft.warmup })
@@ -1506,15 +1521,6 @@ export default function SesionScreen() {
                               fullWidth
                               disabled={saving}
                               onPress={() => addSet(exerciseIndex)}
-                            />
-                          )}
-                          {!submitted && (
-                            <Button
-                              title="Quitar ejercicio"
-                              variant="plain"
-                              size="compact"
-                              disabled={saving}
-                              onPress={() => removeExercise(exerciseIndex)}
                             />
                           )}
                         </>
@@ -1570,7 +1576,7 @@ export default function SesionScreen() {
 
             {!skipped && formRows.length > 0 && (!submitted || notes.trim() !== "") && (
               <Card>
-                <Txt variant="headline">Sensaciones</Txt>
+                <Txt variant="title3">Sensaciones</Txt>
                 <TextField
                   multiline
                   placeholder="¿Cómo te sentiste? (opcional)"
@@ -1582,11 +1588,6 @@ export default function SesionScreen() {
               </Card>
             )}
 
-            {formError && (
-              <Txt variant="subhead" tone="danger" style={{ textAlign: "center" }}>
-                {formError}
-              </Txt>
-            )}
 
             {!skipped && formRows.length > 0 && (
               <View style={styles.actions}>
@@ -1604,7 +1605,6 @@ export default function SesionScreen() {
                         title="Guardar como rutina"
                         variant="tinted"
                         size="large"
-                        icon="routines"
                         fullWidth
                         onPress={() => openRoutinePrompt(buildRoutineExercises(formRows))}
                       />
@@ -1615,7 +1615,7 @@ export default function SesionScreen() {
                       </Txt>
                     ) : null}
                     <Button
-                      title="Loguear otro entreno"
+                      title="Hacer otro entreno"
                       variant="filled"
                       size="large"
                       fullWidth
@@ -1625,11 +1625,18 @@ export default function SesionScreen() {
                 ) : (
                   <>
                     <Button
-                      title={saving ? "Guardando..." : "Guardar entreno"}
+                      title={saving ? "Guardando..." : "Completar entreno"}
                       variant="filled"
                       size="large"
                       fullWidth
-                      onPress={() => handleSave()}
+                      onPress={() => handleComplete()}
+                      disabled={saving}
+                    />
+                    <Button
+                      title="Guardar y hacer otro"
+                      variant="tinted"
+                      fullWidth
+                      onPress={() => handleComplete(true)}
                       disabled={saving}
                     />
                     {/* "Cancelar" (volver a lo último guardado) solo tiene
@@ -1647,8 +1654,8 @@ export default function SesionScreen() {
                       />
                     ) : (
                       <Button
-                        title="Quitar entreno de hoy"
-                        variant="destructive"
+                        title="Descartar entreno"
+                        variant="plainDestructive"
                         fullWidth
                         onPress={handleSkipToday}
                         disabled={saving}
@@ -1791,7 +1798,7 @@ export default function SesionScreen() {
                 keyboardVerticalOffset={0}
               >
                 <Pressable accessible={false} style={[styles.modalCard, { gap: space.md }]} onPress={() => {}}>
-                  <Txt variant="title3" style={{ textAlign: "center" }}>
+                  <Txt variant="title3">
                     Guardar como rutina
                   </Txt>
                   <Txt variant="subhead" tone="secondary">
@@ -1844,16 +1851,24 @@ const useStyles = makeStyles(({ colors }) => ({
     flex: 1,
     backgroundColor: colors.bg,
   },
+  formError: {
+    paddingHorizontal: space.xxl,
+    paddingVertical: space.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.danger,
+  },
   content: {
-    padding: space.lg,
+    paddingHorizontal: space.xxl,
+    paddingTop: space.lg,
     paddingBottom: space.xxxl * 2,
-    gap: space.lg,
+    gap: space.xxl,
   },
   summaryRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
   },
+  cardTitle: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: TOUCH },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -1865,7 +1880,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: SCRIM,
     justifyContent: "flex-end",
   },
   // Ver comentario equivalente en RoutinesScreen.tsx: el tope de altura debe
@@ -1878,10 +1893,8 @@ const useStyles = makeStyles(({ colors }) => ({
     maxHeight: "92%",
   },
   modalCard: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: 20,
+    ...sheetSurface(colors),
+    padding: space.xxl,
     flexShrink: 1,
   },
   list: {

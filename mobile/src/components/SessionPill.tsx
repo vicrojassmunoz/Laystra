@@ -1,11 +1,9 @@
-import { View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useSession } from "../session/SessionContext";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space } from "../theme/theme";
 import SessionClock from "./SessionClock";
-import Icon from "./ui/Icon";
 import Txt from "./ui/Txt";
 import PressableScale from "./ui/PressableScale";
 
@@ -14,7 +12,6 @@ const useStyles = makeStyles(({ colors }) => ({
     position: "absolute",
     right: space.md,
     zIndex: 1000,
-    elevation: 8,
   },
   pill: {
     flexDirection: "row",
@@ -22,20 +19,14 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: space.sm,
     minHeight: 36,
     paddingHorizontal: space.md,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.separator,
-    shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    backgroundColor: colors.bg,
+    borderWidth: 1.5,
+    borderColor: colors.tint,
   },
-  dot: { width: 8, height: 8, borderRadius: 4 },
 }));
 
 // Indicador flotante "tu sesión sigue en marcha", visible en todas las pantallas
-// salvo en la propia sesión. Toque = volver a ella.
+// salvo en la propia sesión y en Home, que ya la muestra. Toque = volver a ella.
 export default function SessionPill({
   currentRoute,
   onPress,
@@ -44,11 +35,10 @@ export default function SessionPill({
   onPress: () => void;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const { active, startedAt, pausedAt } = useSession();
   const insets = useSafeAreaInsets();
 
-  if (!active || currentRoute === "Sesion") {
+  if (!active || currentRoute === "Sesion" || currentRoute === "Home") {
     return null;
   }
 
@@ -76,16 +66,9 @@ export default function SessionPill({
         hitSlop={8}
         boxStyle={styles.pill}
       >
-        <View
-          style={[
-            styles.dot,
-            { backgroundColor: preparing ? colors.labelTertiary : paused ? colors.warning : colors.success },
-          ]}
-        />
-        <Icon name="train" size={16} color={colors.tint} />
         {preparing ? (
-          <Txt variant="subhead" tone="secondary">
-            Preparada
+          <Txt variant="subhead" weight="700">
+            Sesión preparada
           </Txt>
         ) : (
           <SessionClock

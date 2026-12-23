@@ -6,11 +6,14 @@ import { fetchRoutines } from "../api/routines";
 import { fetchSchedule, updateScheduleDay } from "../api/schedule";
 import Button from "../components/ui/Button";
 import { Section } from "../components/ui/Card";
-import Icon from "../components/ui/Icon";
+import OctagonMark from "../components/ui/OctagonMark";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
+import { Lambda, Medallion } from "../components/Figures";
+import Tag from "../components/ui/Tag";
 import Txt from "../components/ui/Txt";
-import { makeStyles, radius, space, useTheme } from "../theme/theme";
+import { figureFor } from "../utils/figure";
+import { makeStyles, SCRIM, sheetSurface, space } from "../theme/theme";
 import { Routine } from "../types/routine";
 import { ScheduleEntry } from "../types/schedule";
 
@@ -22,35 +25,19 @@ type State =
   | { status: "ready"; schedule: ScheduleEntry[]; routines: Routine[] };
 
 const useStyles = makeStyles(({ colors }) => ({
-  value: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  todayTag: {
-    paddingVertical: 2,
-    paddingHorizontal: space.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.tintSoft,
-  },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  figure: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
+  backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: space.xl,
+    ...sheetSurface(colors),
+    padding: space.xxl,
     paddingBottom: space.xxxl,
     gap: space.md,
     maxHeight: "85%",
-  },
-  grabber: {
-    alignSelf: "center",
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.labelTertiary,
   },
 }));
 
 export default function ScheduleScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
   const [openDay, setOpenDay] = useState<number | null>(null);
@@ -129,10 +116,6 @@ export default function ScheduleScreen() {
 
   return (
     <Screen>
-      <Txt variant="subhead" tone="secondary">
-        Toca un día para asignarle una rutina o dejarlo de descanso.
-      </Txt>
-
       <Section>
         {sorted.map((entry) => {
           const routine = routines.find((r) => r.id === entry.routine_id);
@@ -140,27 +123,18 @@ export default function ScheduleScreen() {
           return (
             <Row
               key={entry.day}
-              title={DAY_LABELS[entry.day]}
-              titleTone="label"
-              subtitle={
-                routine
-                  ? `${routine.exercises.length} ejercicio${routine.exercises.length === 1 ? "" : "s"}`
-                  : undefined
-              }
-              value={
-                <View style={styles.value}>
-                  {isToday ? (
-                    <View style={styles.todayTag}>
-                      <Txt variant="caption" tone="tint" weight="700">
-                        Hoy
-                      </Txt>
-                    </View>
-                  ) : null}
-                  <Txt variant="body" tone={routine ? "label" : "secondary"}>
-                    {routine?.name ?? "Descanso"}
-                  </Txt>
+              leading={
+                <View style={styles.figure}>
+                  {routine ? <Medallion figure={figureFor(routine)} size={52} /> : <Lambda size={16} />}
                 </View>
               }
+              title={DAY_LABELS[entry.day]}
+              subtitle={
+                routine
+                  ? `${routine.name}, ${routine.exercises.length} ejercicio${routine.exercises.length === 1 ? "" : "s"}`
+                  : "Descanso"
+              }
+              value={isToday ? <Tag>Hoy</Tag> : undefined}
               onPress={() => openDayModal(entry.day)}
             />
           );
@@ -170,18 +144,16 @@ export default function ScheduleScreen() {
       <Modal visible={openDay !== null} transparent animationType="slide" onRequestClose={closeDayModal}>
         <Pressable accessible={false} style={styles.backdrop} onPress={closeDayModal}>
           <Pressable accessible={false} style={styles.sheet} onPress={() => {}}>
-            <View style={styles.grabber} />
-            <Txt variant="title3" style={{ textAlign: "center" }}>
+            <Txt variant="title3">
               {openDay !== null ? DAY_LABELS[openDay] : ""}
             </Txt>
 
             <Section>
               <Row
                 title="Descanso"
-                chevron={false}
                 value={
                   openEntry && openEntry.routine_id === null ? (
-                    <Icon name="check" size={20} color={colors.tint} />
+                    <OctagonMark filled size={20} />
                   ) : undefined
                 }
                 onPress={updating ? undefined : () => openDay !== null && handleSelect(openDay, null)}
@@ -189,12 +161,12 @@ export default function ScheduleScreen() {
               {routines.map((routine) => (
                 <Row
                   key={routine.id}
+                  leading={<Medallion figure={figureFor(routine)} size={52} />}
                   title={routine.name}
                   subtitle={`${routine.exercises.length} ejercicio${routine.exercises.length === 1 ? "" : "s"}`}
-                  chevron={false}
                   value={
                     openEntry && openEntry.routine_id === routine.id ? (
-                      <Icon name="check" size={20} color={colors.tint} />
+                      <OctagonMark filled size={20} />
                     ) : undefined
                   }
                   onPress={

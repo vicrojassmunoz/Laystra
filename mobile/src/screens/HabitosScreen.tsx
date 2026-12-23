@@ -14,20 +14,22 @@ import { todayIsoDate } from "../api/today";
 import PickerField from "../components/PickerField";
 import Button from "../components/ui/Button";
 import { Card, SectionHeader } from "../components/ui/Card";
+import CreateButton from "../components/ui/CreateButton";
 import Chip from "../components/ui/Chip";
-import Icon from "../components/ui/Icon";
+import OctagonMark from "../components/ui/OctagonMark";
 import ProgressBar from "../components/ui/ProgressBar";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space } from "../theme/theme";
 import { Habit, HabitKind, HabitProgress } from "../types/habit";
 import { showAlert } from "../utils/alert";
 import { useOnNewDay } from "../utils/useOnNewDay";
 import { ensureReminderPermission, syncHabitReminders } from "../utils/habitReminders";
 import { parseDecimalInput } from "../utils/number";
 import { STEPS_GOAL, formatSteps } from "../utils/steps";
+import { num } from "../utils/format";
 import { formatMl } from "../utils/water";
 
 type State =
@@ -38,7 +40,7 @@ type State =
 const KIND_LABEL: Record<HabitKind, string> = {
   water: "Agua",
   steps: "Pasos",
-  check: "Check",
+  check: "Sí o no",
   count: "Contador",
 };
 
@@ -46,12 +48,12 @@ function progressText(item: HabitProgress): string {
   const { habit, progress, target } = item;
   switch (habit.kind) {
     case "water":
-      return target ? `${formatMl(progress)} / ${formatMl(target)}` : formatMl(progress);
+      return target ? `${formatMl(progress)} de ${formatMl(target)}` : formatMl(progress);
     case "steps":
-      return `${formatSteps(Math.round(progress))} / ${formatSteps(target ?? STEPS_GOAL)}`;
+      return `${formatSteps(Math.round(progress))} de ${formatSteps(target ?? STEPS_GOAL)}`;
     case "count": {
       const unit = habit.unit ? ` ${habit.unit}` : "";
-      return target ? `${progress} / ${target}${unit}` : `${progress}${unit}`;
+      return target ? `${num(progress)} de ${num(target)}${unit}` : `${num(progress)}${unit}`;
     }
     case "check":
       return item.done ? "Hecho" : "Pendiente";
@@ -76,7 +78,6 @@ function payloadOf(h: Habit, patch: Partial<Habit> = {}) {
 // check y count se registran aquí.
 export default function HabitosScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -287,11 +288,7 @@ export default function HabitosScreen() {
               accessibilityLabel={`Marcar ${habit.name}`}
               style={styles.toggle}
             >
-              <Icon
-                name={item.done ? "check" : "circle"}
-                size={26}
-                color={item.done ? colors.success : colors.labelTertiary}
-              />
+              <OctagonMark filled={item.done} size={32} />
             </Pressable>
           ) : null}
           <View style={{ flex: 1, gap: 2 }}>
@@ -328,7 +325,6 @@ export default function HabitosScreen() {
         {habit.kind !== "check" ? (
           <ProgressBar
             value={ratio}
-            tone={habit.kind === "water" ? "water" : item.done ? "success" : "tint"}
           />
         ) : null}
       </Card>
@@ -337,17 +333,8 @@ export default function HabitosScreen() {
 
   return (
     <Screen>
-      {!formOpen ? (
-        <Button
-          title="Nuevo hábito"
-          icon="plus"
-          variant="filled"
-          size="large"
-          fullWidth
-          onPress={() => setCreating(true)}
-        />
-      ) : (
-        <Card>
+      {formOpen ? (
+        <Card rule={false}>
           <Txt variant="title3">{editing ? "Editar hábito" : "Nuevo hábito"}</Txt>
           <TextField
             placeholder="Nombre (p. ej. Creatina)"
@@ -362,7 +349,7 @@ export default function HabitosScreen() {
             </Txt>
           ) : (
             <View style={styles.chips}>
-              <Chip label="Check" selected={kind === "check"} onPress={() => setKind("check")} />
+              <Chip label="Sí o no" selected={kind === "check"} onPress={() => setKind("check")} />
               <Chip label="Contador" selected={kind === "count"} onPress={() => setKind("count")} />
             </View>
           )}
@@ -421,7 +408,7 @@ export default function HabitosScreen() {
             </>
           ) : null}
         </Card>
-      )}
+      ) : null}
 
       {actionError ? (
         <Txt variant="subhead" tone="danger">
@@ -430,22 +417,27 @@ export default function HabitosScreen() {
       ) : null}
 
       {today.length === 0 && !formOpen ? (
-        <Card>
-          <Txt variant="headline">No hay hábitos activos</Txt>
+        <Card rule={false}>
+          <Txt variant="title3">No hay hábitos activos</Txt>
           <Txt variant="subhead" tone="secondary">
             Crea uno (creatina, estiramientos...) y ponle un recordatorio si quieres.
           </Txt>
         </Card>
       ) : null}
 
-      {today.length > 0 ? (
+      {/* Con el formulario abierto no se enseña la lista: se edita sin buscarlo. */}
+      {!formOpen && today.length > 0 ? (
         <View style={{ gap: space.md }}>
           <SectionHeader>Hoy</SectionHeader>
           {today.map(renderItem)}
         </View>
       ) : null}
 
-      {inactive.length > 0 ? (
+      {!formOpen ? (
+        <CreateButton title="Nuevo hábito" empty={today.length === 0} onPress={() => setCreating(true)} />
+      ) : null}
+
+      {!formOpen && inactive.length > 0 ? (
         <View style={{ gap: space.md }}>
           <SectionHeader>{`Desactivados (${inactive.length})`}</SectionHeader>
           {inactive.map((h) => (

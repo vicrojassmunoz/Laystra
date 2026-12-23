@@ -9,6 +9,7 @@ import { fetchWaterDay } from "../api/water";
 import { fetchWorkouts } from "../api/workouts";
 import { orNull } from "../offline/net";
 import { useOfflineStatus } from "../offline/status";
+import { Medallion } from "../components/Figures";
 import SessionClock from "../components/SessionClock";
 import Button from "../components/ui/Button";
 import { Card, SectionHeader } from "../components/ui/Card";
@@ -20,12 +21,14 @@ import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
 import { INACTIVITY_LABEL, useSession } from "../session/SessionContext";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space, useTheme, TOUCH } from "../theme/theme";
 import { Exercise } from "../types/exercise";
 import { Routine } from "../types/routine";
 import { WaterDay } from "../types/water";
 import { Workout } from "../types/workout";
 import { formatDuration } from "../utils/duration";
+import { workoutFigure } from "../utils/figure";
+import { num } from "../utils/format";
 import { formatMl } from "../utils/water";
 import { summarizeByExercise, workoutStats } from "../utils/workoutSummary";
 
@@ -52,9 +55,7 @@ function longDate(iso: string): string {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  statusRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  workoutHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  workoutHead: { flexDirection: "row", alignItems: "center", gap: space.md },
   exerciseBlock: {
     paddingTop: space.md,
     marginTop: space.md,
@@ -62,8 +63,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderTopColor: colors.separator,
     gap: 2,
   },
-  toggle: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 36 },
-  notes: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+  toggle: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: TOUCH },
   waterTop: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
 }));
 
@@ -152,8 +152,8 @@ export default function HoyScreen() {
       return;
     }
     haptic.light();
-    prepareSession();
-    navigation.navigate("Sesion", { quick: true });
+    prepareSession({ routineId: null });
+    navigation.navigate("Sesion");
   }
 
   if (state.status === "loading") {
@@ -183,31 +183,15 @@ export default function HoyScreen() {
         {longDate(today.date)}
       </Txt>
 
-      <Card>
+      <Card rule={false}>
         {active ? (
           <>
-            <View style={styles.statusRow}>
-              <View
-                style={[
-                  styles.dot,
-                  {
-                    backgroundColor:
-                      startedAt === null
-                        ? colors.labelTertiary
-                        : paused
-                          ? colors.warning
-                          : colors.success,
-                  },
-                ]}
-              />
-              <Txt
-                variant="subhead"
-                tone={startedAt === null ? "secondary" : paused ? "warning" : "success"}
-                weight="600"
-              >
-                {startedAt === null ? "Sesión preparada" : paused ? "Sesión en pausa" : "Sesión en curso"}
-              </Txt>
-            </View>
+            <Txt
+              variant="title3"
+              tone={startedAt === null ? "label" : paused ? "warning" : "label"}
+            >
+              {startedAt === null ? "Sesión preparada" : paused ? "Sesión en pausa" : "Sesión en curso"}
+            </Txt>
             {startedAt === null ? (
               <Txt variant="subhead" tone="secondary">
                 El cronómetro empieza cuando completes tu primera serie.
@@ -225,7 +209,6 @@ export default function HoyScreen() {
                 title="Volver a la sesión"
                 variant="filled"
                 size="large"
-                icon="train"
                 fullWidth
                 onPress={openSession}
               />
@@ -239,20 +222,21 @@ export default function HoyScreen() {
           </>
         ) : (
           <>
-            <Txt variant="title3">
-              {today.routine_name ? `Toca: ${today.routine_name}` : "Día de descanso"}
+            <Txt variant="title1">
+              {today.routine_name ? today.routine_name : "Día de descanso"}
             </Txt>
-            <Txt variant="subhead" tone="secondary">
-              {today.exercises.length > 0
-                ? `${today.exercises.length} ejercicio${today.exercises.length === 1 ? "" : "s"} planificados`
-                : "Puedes entrenar igualmente: empieza la sesión o lanza una sesión rápida sin rutina."}
-            </Txt>
+            {today.exercises.length > 0 ? (
+              <Txt variant="subhead" tone="secondary">
+                {today.exercises.length === 1
+                  ? "1 ejercicio planificado"
+                  : `${today.exercises.length} ejercicios planificados`}
+              </Txt>
+            ) : null}
             <View style={{ marginTop: space.sm, gap: space.sm }}>
               <Button
                 title="Empezar sesión"
                 variant="filled"
                 size="large"
-                icon="play"
                 fullWidth
                 disabled={!hydrated}
                 onPress={openSession}
@@ -261,7 +245,6 @@ export default function HoyScreen() {
                 title="Sesión rápida"
                 variant="tinted"
                 size="large"
-                icon="quick"
                 fullWidth
                 disabled={!hydrated}
                 onPress={openQuickSession}
@@ -292,7 +275,7 @@ export default function HoyScreen() {
               return (
                 <Card key={workout.id}>
                   <View style={styles.workoutHead}>
-                    <Icon name="check" size={20} color={colors.success} />
+                    <Medallion figure={workoutFigure(workout.routine_id, routines)} size={56} />
                     <Txt variant="headline" style={{ flex: 1 }}>
                       {name}
                       {workout.id < 0 ? " · pendiente de subir" : ""}
@@ -300,18 +283,15 @@ export default function HoyScreen() {
                   </View>
                   <Txt variant="subhead" tone="secondary" numeric>
                     {stats.exercises} ejercicio{stats.exercises === 1 ? "" : "s"} · {stats.sets} serie
-                    {stats.sets === 1 ? "" : "s"} · {Math.round(stats.volumeKg)} kg de volumen
+                    {stats.sets === 1 ? "" : "s"} · {num(stats.volumeKg, 0)} kg de volumen
                     {formatDuration(workout.duration_seconds)
                       ? ` · ${formatDuration(workout.duration_seconds)}`
                       : ""}
                   </Txt>
                   {workout.notes ? (
-                    <View style={styles.notes}>
-                      <Icon name="note" size={16} color={colors.labelSecondary} />
-                      <Txt variant="subhead" tone="secondary" style={{ flex: 1 }}>
+                    <Txt variant="subhead" tone="secondary">
                         {workout.notes}
                       </Txt>
-                    </View>
                   ) : null}
 
                   <Pressable
@@ -344,8 +324,8 @@ export default function HoyScreen() {
               );
             })}
             {workouts.length > 1 ? (
-              <Txt variant="footnote" tone="secondary" style={{ paddingHorizontal: space.lg }}>
-                Total hoy: {Math.round(totalVolumeKg)} kg de volumen
+              <Txt variant="footnote" tone="secondary" >
+                Total hoy: {num(totalVolumeKg, 0)} kg de volumen
               </Txt>
             ) : null}
           </View>
@@ -373,7 +353,6 @@ export default function HoyScreen() {
                 </View>
                 <ProgressBar
                   value={waterProgress}
-                  tone={water.total_ml >= water.goal_ml ? "success" : "water"}
                 />
               </>
             ) : (

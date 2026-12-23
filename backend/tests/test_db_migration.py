@@ -214,3 +214,17 @@ def test_add_missing_columns_skips_nonexistent_table(tmp_path, monkeypatch):
     with engine.connect() as conn:
         columns = {row[1] for row in conn.execute(text("PRAGMA table_info(workout_sets)"))}
         assert "superset_group" in columns
+
+
+def test_add_missing_columns_adds_routine_figure_without_losing_rows(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    with engine.connect() as conn:
+        conn.execute(text("CREATE TABLE routines (id INTEGER PRIMARY KEY, name TEXT NOT NULL)"))
+        conn.execute(text("INSERT INTO routines VALUES (3, 'Pull')"))
+        conn.commit()
+
+    _add_missing_columns(target_engine=engine)
+    _add_missing_columns(target_engine=engine)
+
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT id, name, figure FROM routines")).fetchall() == [(3, "Pull", None)]

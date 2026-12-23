@@ -23,6 +23,7 @@ def create_routine(payload: RoutineCreate, db: Session = Depends(get_db)) -> mod
 
     routine = models.Routine(
         name=payload.name,
+        figure=payload.figure,
         exercises=[models.RoutineExercise(**item.model_dump()) for item in payload.exercises],
     )
     db.add(routine)
@@ -53,6 +54,8 @@ def update_routine(
     validate_superset_groups(payload.exercises)
 
     routine.name = payload.name
+    if "figure" in payload.model_fields_set:
+        routine.figure = payload.figure
     routine.exercises = [models.RoutineExercise(**item.model_dump()) for item in payload.exercises]
     db.commit()
     db.refresh(routine)

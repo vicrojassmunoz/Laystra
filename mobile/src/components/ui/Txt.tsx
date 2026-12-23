@@ -1,6 +1,6 @@
 import { StyleProp, Text, TextProps, TextStyle } from "react-native";
 
-import { TypeVariant, type, useTheme } from "../../theme/theme";
+import { TypeVariant, type, useTheme, fonts } from "../../theme/theme";
 
 export type Tone =
   | "label"
@@ -10,9 +10,7 @@ export type Tone =
   | "onTint"
   | "danger"
   | "success"
-  | "warning"
-  | "water"
-  | "gold";
+  | "warning";
 
 type Props = TextProps & {
   variant?: TypeVariant;
@@ -22,6 +20,9 @@ type Props = TextProps & {
   weight?: TextStyle["fontWeight"];
   style?: StyleProp<TextStyle>;
 };
+
+// Tamaños de título: con fuentes propias usan la de carácter.
+const DISPLAY = new Set<TypeVariant>(["largeTitle", "title1", "title2", "title3"]);
 
 // Texto con los estilos de iOS (type) y colores semánticos del tema. Todo texto
 // nuevo de la app pasa por aquí para que Modo Oscuro y la jerarquía sean coherentes.
@@ -43,6 +44,14 @@ export default function Txt({
           ? colors.labelTertiary
           : colors[tone];
 
+  // Con fuentes propias el peso va en la familia, no en fontWeight.
+  const heavy = Number(weight ?? type[variant].fontWeight) >= 600;
+  const family: TextStyle = {
+    fontFamily: DISPLAY.has(variant) ? fonts.display : heavy ? fonts.bodyBold : fonts.body,
+    fontWeight: "normal",
+    letterSpacing: 0,
+  };
+
   return (
     <Text
       {...rest}
@@ -50,6 +59,7 @@ export default function Txt({
         type[variant],
         { color },
         weight ? { fontWeight: weight } : null,
+        family,
         numeric ? { fontVariant: ["tabular-nums"] } : null,
         style,
       ]}

@@ -204,6 +204,9 @@ if (NOTIFICATIONS_SUPPORTED) {
   });
 }
 
+// Qué entreno se pidió al abrir la sesión: una rutina, o libre (null).
+export type SessionChoice = { routineId: number | null };
+
 type SessionValue = {
   // true cuando ya se intentó restaurar el borrador guardado. Hasta entonces la
   // pantalla Sesión no debe reconstruir el formulario (machacaría lo restaurado).
@@ -240,7 +243,12 @@ type SessionValue = {
   notificationsDenied: boolean;
   // Abre la sesión SIN cronómetro (estado "preparada"): se pueden elegir ejercicios
   // y el tiempo no cuenta hasta startSession().
-  prepareSession: () => void;
+  // choice = entreno elegido; sin él, Sesión carga el de hoy.
+  prepareSession: (choice?: SessionChoice) => void;
+  // Elección aún sin cargar. Vive aquí y no en la navegación para no perderse si se
+  // sale de Sesión antes de que lleguen los datos. Sesión la borra al usarla.
+  choice: SessionChoice | null;
+  clearChoice: () => void;
   // Arranca el cronómetro (se llama al completar la primera serie). Abre la sesión si no lo estaba.
   startSession: () => void;
   // Termina la sesión y descarta el borrador (el que ya se guardó está a salvo en el backend).
@@ -301,6 +309,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [notificationsDenied, setNotificationsDenied] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
+  const [choice, setChoice] = useState<SessionChoice | null>(null);
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
   const [formRows, setFormRows] = useState<ExerciseDraft[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
@@ -546,8 +555,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // El permiso se pide aquí (viene de un toque explícito), no al teclear la primera
   // serie: así el diálogo de iOS no se cruza con el teclado.
-  const prepareSession = useCallback(() => {
+  const prepareSession = useCallback((next?: SessionChoice) => {
     setPrepared(true);
+    setChoice(next ?? null);
     if (!NOTIFICATIONS_SUPPORTED) {
       return;
     }
@@ -563,6 +573,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
     })();
   }, []);
+
+  const clearChoice = useCallback(() => setChoice(null), []);
 
   const startSession = useCallback(() => {
     // activeRef = cronómetro en marcha; una sesión preparada (prepared) aún no lo está.
@@ -637,6 +649,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     setStartedAt(null);
     setPrepared(false);
+    setChoice(null);
     setPausedAt(null);
     setLastSetAt(null);
     segmentStartRef.current = null;
@@ -835,6 +848,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setRestDuration,
       notificationsDenied,
       prepareSession,
+      choice,
+      clearChoice,
       startSession,
       stopSession,
       touch,
@@ -879,6 +894,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setRestDuration,
       notificationsDenied,
       prepareSession,
+      choice,
+      clearChoice,
       startSession,
       stopSession,
       touch,

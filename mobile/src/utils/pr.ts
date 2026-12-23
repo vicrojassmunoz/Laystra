@@ -1,3 +1,4 @@
+import { ProgressResponse } from "../types/progress";
 import { parseDecimalInput } from "./number";
 import { toKg } from "./weightUnit";
 
@@ -10,6 +11,29 @@ export type BestMark = {
   unit: string;
   volumeKg: number | null;
 };
+
+export function bestMarks(progresses: ProgressResponse[]): Map<number, BestMark> {
+  const marks = new Map<number, BestMark>();
+  for (const { exercise_id, points } of progresses) {
+    if (points.length === 0) {
+      continue;
+    }
+    const best = points.reduce((winner, point) =>
+      toKg(point.best_weight, point.unit ?? "kg") > toKg(winner.best_weight, winner.unit ?? "kg")
+        ? point
+        : winner
+    );
+    const volumes = points
+      .map((point) => point.best_set_volume_kg)
+      .filter((v): v is number => typeof v === "number");
+    marks.set(exercise_id, {
+      weight: best.best_weight,
+      unit: best.unit ?? "kg",
+      volumeKg: volumes.length > 0 ? Math.max(...volumes) : null,
+    });
+  }
+  return marks;
+}
 
 export type PrFlags = {
   weight: boolean;

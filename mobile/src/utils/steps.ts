@@ -3,6 +3,7 @@ import { Pedometer } from "expo-sensors";
 import { putSteps } from "../api/steps";
 import { HabitProgress } from "../types/habit";
 import { isoOf } from "./date";
+import { num } from "./format";
 
 // Meta por defecto; la real es el `target` del hábito `steps` (ver stepsGoalFrom).
 export const STEPS_GOAL = 8000;
@@ -16,7 +17,7 @@ export function stepsGoalFrom(items: HabitProgress[] | null): number {
 const SYNC_DAYS_BACK = 7;
 
 export function formatSteps(n: number): string {
-  return n.toLocaleString("es-ES");
+  return num(n, 0);
 }
 
 export type StepsPermission = "granted" | "denied" | "undetermined" | "unavailable";

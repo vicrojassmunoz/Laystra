@@ -18,14 +18,13 @@ import {
 import Button from "../components/ui/Button";
 import { Card, Section, SectionHeader } from "../components/ui/Card";
 import Chip from "../components/ui/Chip";
-import Icon from "../components/ui/Icon";
 import ProgressBar from "../components/ui/ProgressBar";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
-import { makeStyles, radius, space, useTheme } from "../theme/theme";
+import { makeStyles, SCRIM, sheetSurface, space } from "../theme/theme";
 import { WaterContainer, WaterDay, WaterDayTotal } from "../types/water";
 import { showAlert } from "../utils/alert";
 import { parseDecimalInput } from "../utils/number";
@@ -60,45 +59,25 @@ const useStyles = makeStyles(({ colors }) => ({
   inline: { flexDirection: "row", alignItems: "center", gap: space.sm },
   grow: { flex: 1 },
   valueWithAction: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  reached: { flexDirection: "row", alignItems: "center", gap: space.sm },
   historyRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 28 },
   historyDay: { width: 52 },
   historyTrack: { flex: 1 },
   historyValue: { width: 64, textAlign: "right" },
   editRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: space.xl,
+    ...sheetSurface(colors),
+    padding: space.xxl,
     paddingBottom: space.xxxl,
     gap: space.md,
-  },
-  grabber: {
-    alignSelf: "center",
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.labelTertiary,
-    marginBottom: space.xs,
   },
   chips: { flexDirection: "row", justifyContent: "center", gap: space.sm },
   stepper: { flexDirection: "row", justifyContent: "center", gap: space.md },
   sheetActions: { flexDirection: "row", gap: space.md, marginTop: space.sm },
-  warnBox: {
-    flexDirection: "row",
-    gap: space.sm,
-    alignItems: "center",
-    backgroundColor: colors.warningSoft,
-    borderRadius: radius.control,
-    padding: space.md,
-  },
 }));
 
 export default function AguaScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -237,7 +216,7 @@ export default function AguaScreen() {
       // avisa. Lo ya registrado no cambia (cada entrada guarda sus propios ml).
       showAlert(
         "Cambiar capacidad",
-        `"${container.name}" pasará de ${container.ml} ml a ${ml} ml. Solo afecta a lo que añadas desde ahora; el agua ya registrada no cambia.`,
+        `"${container.name}" pasará de ${formatMl(container.ml)} a ${formatMl(ml)}. Solo afecta a lo que añadas desde ahora; el agua ya registrada no cambia.`,
         [
           { text: "Cancelar", style: "cancel" },
           { text: "Cambiar", onPress: () => void save() },
@@ -299,7 +278,7 @@ export default function AguaScreen() {
 
   return (
     <Screen>
-      <Card>
+      <Card rule={false}>
         <View style={styles.totalRow}>
           <Txt variant="largeTitle" numeric>
             {formatMl(day.total_ml)}
@@ -308,14 +287,11 @@ export default function AguaScreen() {
             de {formatMl(day.goal_ml)}
           </Txt>
         </View>
-        <ProgressBar value={progress} tone={reached ? "success" : "water"} height={10} />
+        <ProgressBar value={progress} height={18} />
         {reached ? (
-          <View style={styles.reached}>
-            <Icon name="check" size={18} color={colors.success} />
-            <Txt variant="subhead" tone="success" weight="600">
+                      <Txt variant="subhead" tone="success" weight="600">
               Objetivo cumplido
             </Txt>
-          </View>
         ) : null}
 
         {goalDraft === null ? (
@@ -360,10 +336,8 @@ export default function AguaScreen() {
             // es HTML inválido en web y un blanco táctil ambiguo en el móvil).
             <Row
               key={container.id}
-              icon="water"
-              iconTone="water"
               title={container.name}
-              subtitle={`${container.ml} ml`}
+              subtitle={formatMl(container.ml)}
               value={
                 <View style={styles.valueWithAction}>
                   <Button
@@ -388,7 +362,7 @@ export default function AguaScreen() {
       </View>
 
       <Card>
-        <Txt variant="headline">Otra cantidad</Txt>
+        <Txt variant="title3">Otra cantidad</Txt>
         <View style={styles.inline}>
           <TextField
             style={styles.grow}
@@ -415,7 +389,7 @@ export default function AguaScreen() {
             {day.entries.map((entry) => (
               <Row
                 key={entry.id}
-                title={`${entry.ml} ml`}
+                title={formatMl(entry.ml)}
                 subtitle={entry.container_name ?? undefined}
                 value={
                   <Button
@@ -456,8 +430,6 @@ export default function AguaScreen() {
                 <View style={styles.historyTrack}>
                   <ProgressBar
                     value={pct}
-                    tone={h.total_ml >= day.goal_ml ? "success" : "water"}
-                    height={6}
                   />
                 </View>
                 <Txt variant="subhead" numeric style={styles.historyValue}>
@@ -552,7 +524,6 @@ export default function AguaScreen() {
       <Button
         title="Exportar CSV"
         variant="plain"
-        icon="note"
         onPress={() => void handleExport()}
         disabled={busy}
       />
@@ -567,12 +538,11 @@ export default function AguaScreen() {
           <Pressable accessible={false} style={styles.sheet} onPress={() => {}}>
             {adjust ? (
               <>
-                <View style={styles.grabber} />
-                <Txt variant="headline" style={{ textAlign: "center" }}>
+                <Txt variant="title3" style={{ textAlign: "center" }}>
                   Añadir {adjust.container.name}
                 </Txt>
                 <Txt variant="largeTitle" numeric style={{ textAlign: "center" }}>
-                  {adjust.ml} ml
+                  {formatMl(adjust.ml)}
                 </Txt>
 
                 <View style={styles.chips}>
@@ -606,12 +576,9 @@ export default function AguaScreen() {
                 </View>
 
                 {adjust.ml !== adjust.container.ml ? (
-                  <View style={styles.warnBox}>
-                    <Icon name="info" size={18} color={colors.warning} />
-                    <Txt variant="subhead" tone="warning" style={{ flex: 1 }}>
-                      Ajustado: {adjust.ml} ml en vez de los {adjust.container.ml} ml del recipiente.
+                  <Txt variant="subhead" tone="warning">
+                      Ajustado: {formatMl(adjust.ml)} en vez de {formatMl(adjust.container.ml)}.
                     </Txt>
-                  </View>
                 ) : null}
 
                 <View style={styles.sheetActions}>

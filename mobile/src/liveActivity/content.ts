@@ -69,8 +69,8 @@ export function buildActivityContent(input: Input): ActivityContent | null {
   } else if (saved) {
     title = "Entreno guardado";
   } else if (rows.some((r) => r.sets.length > 0)) {
-    title = "Todo rellenado";
-    detail = "Guarda el entreno";
+    title = "Todo hecho";
+    detail = "Completa el entreno";
   }
 
   const resting = !paused && restEndAt !== null && restEndAt > now;

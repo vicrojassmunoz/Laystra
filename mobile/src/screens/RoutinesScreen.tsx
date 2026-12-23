@@ -17,18 +17,23 @@ import ExercisePickerList from "../components/ExercisePickerList";
 import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
 import Button from "../components/ui/Button";
+import CreateButton from "../components/ui/CreateButton";
 import FadeInView from "../components/ui/FadeInView";
 import { Card } from "../components/ui/Card";
 import Icon from "../components/ui/Icon";
 import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
+import FigurePicker from "../components/FigurePicker";
+import { Medallion } from "../components/Figures";
+import Tag from "../components/ui/Tag";
 import Txt from "../components/ui/Txt";
 import { Exercise } from "../types/exercise";
 import { Routine, RoutineExercise, RoutineExerciseCreate } from "../types/routine";
+import { Figure, chosenFigure, figureFor, figureFromName } from "../utils/figure";
 import { secondaryHint } from "../utils/exercisePicker";
 import { groupBySuperset } from "../utils/superset";
 import { showAlert } from "../utils/alert";
-import { makeStyles, radius, space, useTheme } from "../theme/theme";
+import { makeStyles, space, useTheme } from "../theme/theme";
 
 type State =
   | { status: "loading" }
@@ -55,6 +60,8 @@ export default function RoutinesScreen() {
   const hasDataRef = useRef(false);
 
   const [name, setName] = useState("");
+  // null = automática, según el nombre.
+  const [figure, setFigure] = useState<Figure | null>(null);
   const nextRowIdRef = useRef(1);
   const [rows, setRows] = useState<DraftRow[]>([makeEmptyRow(0)]);
   const [saving, setSaving] = useState(false);
@@ -249,6 +256,7 @@ export default function RoutinesScreen() {
     setEditingId(null);
     setCreating(false);
     setName("");
+    setFigure(null);
     nextRowIdRef.current = 1;
     nextGroupIdRef.current = 1;
     setRows([makeEmptyRow(0)]);
@@ -261,6 +269,7 @@ export default function RoutinesScreen() {
   // aunque tocara "Editar" en una tarjeta muy arriba.
   function startEdit(routine: Routine) {
     const sortedExercises = routine.exercises.slice().sort((a, b) => a.order - b.order);
+    setFigure(chosenFigure(routine));
     const newRows: DraftRow[] = sortedExercises.map((re, index) => ({
       id: index,
       exerciseId: re.exercise_id,
@@ -354,7 +363,7 @@ export default function RoutinesScreen() {
 
     setSaving(true);
     try {
-      const payload = { name: name.trim(), exercises };
+      const payload = { name: name.trim(), figure, exercises };
       if (editingId !== null) {
         await updateRoutine(editingId, payload);
       } else {
@@ -440,20 +449,9 @@ export default function RoutinesScreen() {
           keyboardShouldPersistTaps="handled"
         >
 
-          {!formOpen ? (
-            <Button
-              title="Nueva rutina"
-              icon="plus"
-              variant="filled"
-              size="large"
-              fullWidth
-              onPress={() => setCreating(true)}
-            />
-          ) : null}
-
           {routines.length === 0 && !formOpen ? (
-            <Card>
-              <Txt variant="headline">Todavía no hay rutinas</Txt>
+            <Card rule={false}>
+              <Txt variant="title3">Todavía no hay rutinas</Txt>
               <Txt variant="subhead" tone="secondary">
                 Crea una rutina con sus ejercicios y series, y luego asígnala a un día en Semana.
               </Txt>
@@ -468,7 +466,7 @@ export default function RoutinesScreen() {
 
           {routines
             .filter((routine) => routine.id !== editingId)
-            .map((routine) => {
+            .map((routine, index) => {
             const isOpen = expandedIds.has(routine.id);
             const totalSets = routine.exercises.reduce((sum, re) => sum + re.target_sets, 0);
             const exerciseLine = (re: RoutineExercise) => {
@@ -486,17 +484,18 @@ export default function RoutinesScreen() {
             };
 
             return (
-              <Card key={routine.id}>
+              <Card key={routine.id} rule={index > 0}>
                 <Pressable
                   onPress={() => toggleExpanded(routine.id)}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: isOpen }}
                   style={styles.cardHeader}
                 >
+                  <Medallion figure={figureFor(routine)} size={72} />
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Txt variant="headline">{routine.name}</Txt>
+                    <Txt variant="title3">{routine.name}</Txt>
                     <Txt variant="subhead" tone="secondary" numeric>
-                      {routine.exercises.length} ejercicio{routine.exercises.length === 1 ? "" : "s"} ·{" "}
+                      {routine.exercises.length} ejercicio{routine.exercises.length === 1 ? "" : "s"},{" "}
                       {totalSets} series
                     </Txt>
                   </View>
@@ -519,11 +518,7 @@ export default function RoutinesScreen() {
                         }
                         return (
                           <View key={`group-${entry.groupId}`} style={styles.groupBlock}>
-                            <View style={styles.tag}>
-                              <Txt variant="caption" tone="tint" weight="700">
-                                Super-serie
-                              </Txt>
-                            </View>
+                            <Tag>Super-serie</Tag>
                             {entry.items.map((re) => exerciseLine(re))}
                           </View>
                         );
@@ -550,8 +545,16 @@ export default function RoutinesScreen() {
             );
             })}
 
+          {!formOpen ? (
+            <CreateButton
+              title="Nueva rutina"
+              empty={routines.length === 0}
+              onPress={() => setCreating(true)}
+            />
+          ) : null}
+
           {formOpen ? (
-            <Card>
+            <Card rule={false}>
               <Txt variant="title3">{editingId !== null ? "Editar rutina" : "Nueva rutina"}</Txt>
 
               <TextField
@@ -559,6 +562,14 @@ export default function RoutinesScreen() {
                 value={name}
                 onChangeText={setName}
                 accessibilityLabel="Nombre de la rutina"
+              />
+
+              <FigurePicker
+                value={figure}
+                automatic={
+                  editingId !== null ? figureFor({ id: editingId, name }) : figureFromName(name)
+                }
+                onChange={setFigure}
               />
 
               {groupBySuperset(rows, (row) => row.supersetGroup).map((entry) => {
@@ -569,11 +580,7 @@ export default function RoutinesScreen() {
                 return (
                   <View key={`group-${entry.groupId}`} style={styles.groupBlock}>
                     <View style={styles.groupHeader}>
-                      <View style={styles.tag}>
-                        <Txt variant="caption" tone="tint" weight="700">
-                          Super-serie
-                        </Txt>
-                      </View>
+                      <Tag>Super-serie</Tag>
                       <Button
                         title="Quitar bloque"
                         variant="plainDestructive"
@@ -678,25 +685,18 @@ export default function RoutinesScreen() {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  cardHeader: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
   exerciseList: { gap: space.sm, paddingTop: space.xs },
   exLine: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
   // Los miembros de una super-serie van sangrados con una línea fina a la izquierda.
   groupBlock: {
     gap: space.sm,
     paddingLeft: space.md,
-    borderLeftWidth: 1,
-    borderLeftColor: colors.separator,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.tint,
   },
   groupHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  tag: {
-    alignSelf: "flex-start",
-    paddingVertical: 3,
-    paddingHorizontal: space.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.tintSoft,
-  },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.sm },
+  actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.lg },
   draftRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   pickerField: {
     flex: 1,
@@ -706,9 +706,9 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: "center",
     gap: space.sm,
     paddingHorizontal: space.md,
-    borderRadius: radius.control,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceInset,
+    borderBottomWidth: 1.5,
+    borderBottomColor: colors.labelTertiary,
+    backgroundColor: colors.surface,
   },
   setsField: { width: 76, textAlign: "center" },
   removeButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
@@ -718,8 +718,9 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.bg,
   },
   content: {
-    padding: space.lg,
+    paddingHorizontal: space.xxl,
+    paddingTop: space.lg,
     paddingBottom: space.xxxl * 2,
-    gap: space.lg,
+    gap: space.xxl,
   },
 }));

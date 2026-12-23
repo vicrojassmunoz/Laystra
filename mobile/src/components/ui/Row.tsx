@@ -1,64 +1,39 @@
 import { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
-import { TOUCH, makeStyles, space, useTheme } from "../../theme/theme";
-import Icon, { IconName } from "./Icon";
+import { makeStyles, space } from "../../theme/theme";
 import Txt, { Tone } from "./Txt";
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(() => ({
   row: {
-    minHeight: TOUCH,
-    paddingVertical: 11,
-    paddingHorizontal: space.lg,
+    minHeight: 50,
+    paddingVertical: space.sm,
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
   },
-  pressed: { backgroundColor: colors.fill },
-  text: { flex: 1, gap: 1 },
-  trailing: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  pressed: { opacity: 0.6 },
+  text: { flex: 1, minWidth: 96, gap: 1 },
+  value: { flexShrink: 1, textAlign: "right" },
 }));
 
 type Props = {
   title: string;
   subtitle?: string;
-  icon?: IconName;
-  iconTone?: Tone;
-  // Texto o nodo a la derecha (valor, badge...).
+  // A la izquierda: el medallón de un entreno.
+  leading?: ReactNode;
+  // Texto o nodo a la derecha (valor, botón...).
   value?: ReactNode;
   onPress?: () => void;
-  // Por defecto, una fila tocable muestra chevron.
-  chevron?: boolean;
   titleTone?: Tone;
 };
 
-// Fila de lista agrupada (≥44 pt). Con onPress es un botón con estado pulsado.
-export default function Row({
-  title,
-  subtitle,
-  icon,
-  iconTone = "tint",
-  value,
-  onPress,
-  chevron,
-  titleTone = "label",
-}: Props) {
+// Fila de lista (≥50 pt): texto a la izquierda y dato en negrita a la derecha.
+export default function Row({ title, subtitle, leading, value, onPress, titleTone = "label" }: Props) {
   const styles = useStyles();
-  const { colors } = useTheme();
-  const showChevron = chevron ?? onPress !== undefined;
-
-  const toneColor = (tone: Tone) =>
-    tone === "label"
-      ? colors.label
-      : tone === "secondary"
-        ? colors.labelSecondary
-        : tone === "tertiary"
-          ? colors.labelTertiary
-          : colors[tone];
-
   const content = (
     <>
-      {icon ? <Icon name={icon} size={22} color={toneColor(iconTone)} /> : null}
+      {leading}
       <View style={styles.text}>
         <Txt variant="body" tone={titleTone}>
           {title}
@@ -69,18 +44,13 @@ export default function Row({
           </Txt>
         ) : null}
       </View>
-      {value !== undefined || showChevron ? (
-        <View style={styles.trailing}>
-          {typeof value === "string" || typeof value === "number" ? (
-            <Txt variant="body" tone="secondary" numeric>
-              {value}
-            </Txt>
-          ) : (
-            value
-          )}
-          {showChevron ? <Icon name="chevron" size={14} color={colors.labelTertiary} /> : null}
-        </View>
-      ) : null}
+      {typeof value === "string" || typeof value === "number" ? (
+        <Txt variant="body" weight="700" numeric style={styles.value}>
+          {value}
+        </Txt>
+      ) : (
+        value
+      )}
     </>
   );
 

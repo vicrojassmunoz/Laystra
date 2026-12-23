@@ -1,5 +1,5 @@
 import { haptic } from "../../motion/motion";
-import { TOUCH, makeStyles, radius, space, useTheme } from "../../theme/theme";
+import { TOUCH, makeStyles, space, useTheme } from "../../theme/theme";
 import PressableScale from "./PressableScale";
 import Txt from "./Txt";
 
@@ -7,13 +7,13 @@ const useStyles = makeStyles(({ colors }) => ({
   chip: {
     minHeight: 36,
     minWidth: TOUCH,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    borderWidth: 1.5,
+    borderColor: colors.separator,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.fill,
   },
-  selected: { backgroundColor: colors.tint },
+  selected: { backgroundColor: colors.tint, borderColor: colors.tint },
   disabled: { opacity: 0.4 },
 }));
 

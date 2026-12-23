@@ -21,10 +21,10 @@ import type { ActivityContent } from "./content";
 function SessionLayout(props: ActivityContent, environment: LiveActivityEnvironment) {
   "widget";
   const dark = environment.colorScheme === "dark";
-  const accent = dark ? "#3FD0BF" : "#09695F";
-  const success = dark ? "#32D74B" : "#146C2E";
+  const accent = dark ? "#C9973F" : "#6B4A0E";
+  const success = dark ? "#9DB86A" : "#2F5522";
   // La isla siempre es negra.
-  const islandAccent = "#3FD0BF";
+  const islandAccent = "#C9973F";
 
   // Con la app suspendida nadie puede actualizarla: al llegar a la hora de fin iOS
   // la marca como caducada (isStale) y se vuelve a dibujar.

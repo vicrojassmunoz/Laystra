@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from "react-native";
 
-import { makeStyles, space } from "../../theme/theme";
+import { SCRIM, makeStyles, sheetSurface, space } from "../../theme/theme";
 import SheetHeader from "../SheetHeader";
 import Button from "./Button";
 
@@ -71,17 +71,15 @@ export function SheetActions({ onCancel, done }: ActionsProps) {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
   // El tope de altura va aquí y no en la tarjeta: un maxHeight en % solo se
   // resuelve si el padre tiene altura definida (el fondo, con flex: 1).
   // 92%: con el teclado abierto se resta su altura, y con menos no quedaba
   // sitio para los resultados del buscador.
   avoider: { maxHeight: "92%" },
   card: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: space.xl,
+    ...sheetSurface(colors),
+    padding: space.xxl,
     flexShrink: 1,
   },
   actions: { flexDirection: "row", gap: space.md, marginTop: space.md },

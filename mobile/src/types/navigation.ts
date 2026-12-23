@@ -1,10 +1,14 @@
+import type { Closing } from "../utils/closing";
+
 // Stack raíz único: Home es el hub; el resto se empuja con back nativo.
 // Ya no hay Tab.Navigator (ROADMAP #10).
 export type RootStackParamList = {
   Home: undefined;
   Hoy: undefined;
-  // quick: abrir directamente el selector de ejercicios (Sesión rápida, sin rutina).
-  Sesion: { quick?: boolean } | undefined;
+  // Qué entreno abrir va en SessionContext (prepareSession), no en params.
+  Sesion: undefined;
+  // Resumen al completar una sesión.
+  Cierre: Closing;
   Rutinas: undefined;
   Semana: undefined;
   Historial: undefined;

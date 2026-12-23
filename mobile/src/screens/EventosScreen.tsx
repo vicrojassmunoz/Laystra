@@ -6,15 +6,17 @@ import { createGoal, deleteGoal, fetchGoals, updateGoal } from "../api/goals";
 import { todayIsoDate } from "../api/today";
 import PickerField from "../components/PickerField";
 import Button from "../components/ui/Button";
+import CreateButton from "../components/ui/CreateButton";
 import { Card, SectionHeader } from "../components/ui/Card";
-import Icon from "../components/ui/Icon";
+import OctagonMark from "../components/ui/OctagonMark";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
-import { makeStyles, space, useTheme } from "../theme/theme";
+import { makeStyles, space } from "../theme/theme";
 import { Goal } from "../types/goal";
 import { showAlert } from "../utils/alert";
+import { dateLabel, num } from "../utils/format";
 import { countdownLabel, daysUntil } from "../utils/events";
 import { parseDecimalInput } from "../utils/number";
 
@@ -29,7 +31,6 @@ type State =
 // updateGoal que editar texto/objetivo -- ver toggleDone.
 export default function EventosScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
 
@@ -214,11 +215,7 @@ export default function EventosScreen() {
             accessibilityLabel={goal.done ? "Marcar como pendiente" : "Marcar como completado"}
             style={styles.toggle}
           >
-            <Icon
-              name={goal.done ? "check" : "circle"}
-              size={26}
-              color={goal.done ? colors.success : colors.labelTertiary}
-            />
+            <OctagonMark filled={goal.done} size={32} />
           </Pressable>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt
@@ -230,7 +227,7 @@ export default function EventosScreen() {
             </Txt>
             {goal.target_value !== null ? (
               <Txt variant="subhead" tone="secondary" numeric>
-                Valor objetivo: {goal.target_value}
+                Objetivo: {num(goal.target_value)}
               </Txt>
             ) : null}
             {goal.target_date !== null && days !== null ? (
@@ -239,7 +236,7 @@ export default function EventosScreen() {
                 tone={days < 0 && !goal.done ? "danger" : "secondary"}
                 numeric
               >
-                {goal.target_date} · {goal.done ? "completado" : countdownLabel(days)}
+                {dateLabel(goal.target_date)} · {goal.done ? "completado" : countdownLabel(days)}
               </Txt>
             ) : null}
           </View>
@@ -251,19 +248,8 @@ export default function EventosScreen() {
 
   return (
     <Screen>
-      {!formOpen ? (
-        <Button
-          title="Nuevo evento"
-          icon="plus"
-          variant="filled"
-          size="large"
-          fullWidth
-          onPress={() => setCreating(true)}
-        />
-      ) : null}
-
       {formOpen ? (
-        <Card>
+        <Card rule={false}>
           <Txt variant="title3">{editingId !== null ? "Editar evento" : "Nuevo evento"}</Txt>
           <TextField
             placeholder="Título del evento"
@@ -323,22 +309,27 @@ export default function EventosScreen() {
       ) : null}
 
       {goals.length === 0 && !formOpen ? (
-        <Card>
-          <Txt variant="headline">Todavía no hay eventos</Txt>
+        <Card rule={false}>
+          <Txt variant="title3">Todavía no hay eventos</Txt>
           <Txt variant="subhead" tone="secondary">
             Apunta lo que viene (una competición, un peso para una fecha) y márcalo al cumplirlo.
           </Txt>
         </Card>
       ) : null}
 
-      {pending.length > 0 ? (
+      {/* Con el formulario abierto no se enseña la lista: se edita sin buscarlo. */}
+      {!formOpen && pending.length > 0 ? (
         <View style={{ gap: space.md }}>
           <SectionHeader>{`Pendientes (${pending.length})`}</SectionHeader>
           {pending.map(renderGoal)}
         </View>
       ) : null}
 
-      {done.length > 0 ? (
+      {!formOpen ? (
+        <CreateButton title="Nuevo evento" empty={goals.length === 0} onPress={() => setCreating(true)} />
+      ) : null}
+
+      {!formOpen && done.length > 0 ? (
         <View style={{ gap: space.md }}>
           <SectionHeader>{`Completados (${done.length})`}</SectionHeader>
           {done.map(renderGoal)}

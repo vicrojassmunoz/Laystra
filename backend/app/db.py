@@ -90,6 +90,7 @@ def _ensure_builtin_habit_index(target_engine: Engine | None = None) -> None:
 # arranque tanto en una DB nueva (create_all ya la crea con la columna) como
 # en una DB antigua que aún no la tiene.
 _COLUMNS_TO_ADD: dict[str, list[tuple[str, str]]] = {
+    "routines": [("figure", "TEXT")],
     "routine_exercises": [("superset_group", "INTEGER")],
     "workout_sets": [
         ("superset_group", "INTEGER"),
