@@ -5,11 +5,10 @@ import { Pressable, View } from "react-native";
 import { fetchExercises } from "../api/exercises";
 import { fetchProgress } from "../api/progress";
 import { fetchWorkouts } from "../api/workouts";
-import BarChart from "../components/BarChart";
 import BoarScene from "../components/BoarScene";
 import { Card } from "../components/ui/Card";
 import Tag from "../components/ui/Tag";
-import WeightSteps from "../components/WeightSteps";
+import LaurelBranch from "../components/LaurelBranch";
 import Icon from "../components/ui/Icon";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
@@ -49,7 +48,8 @@ const useStyles = makeStyles(({ colors }) => ({
   exercisePressed: { backgroundColor: colors.surface },
   exerciseText: { flex: 1, gap: 1 },
   exerciseBest: { alignItems: "flex-end", gap: space.xs },
-  sessions: { gap: space.xxl },
+  // Escena y rama son una sola vasija, sin arena en medio.
+  vase: { gap: 0 },
 }));
 
 // Progreso: primero tus ejercicios con datos (los más recientes arriba); al
@@ -131,12 +131,9 @@ export default function ProgressScreen() {
     const points = detail.status === "ready" ? detail.data.points : []; // de más antiguo a más reciente
     const kgOf = (p: ProgressPoint) => toKg(p.best_weight, p.unit ?? unit);
     const best = points.length > 0 ? points.reduce((w, p) => (kgOf(p) > kgOf(w) ? p : w)) : null;
-    // La primera sesión no bate nada: solo es récord si había otra antes.
-    const record = best === points[0] ? null : best;
-    const recent = points.slice(-16);
     return (
       // Con su propia key, el detalle abre arriba y no donde estaba la lista.
-      <Screen key="detalle" contentStyle={styles.content}>
+      <Screen key="detalle" contentStyle={[styles.content, best ? styles.vase : null]}>
         <BoarScene>
           <Pressable
             onPress={() => select(null)}
@@ -178,29 +175,8 @@ export default function ProgressScreen() {
           </Card>
         ) : null}
 
-        {/* Con menos de 3 sesiones no hay evolución que dibujar. */}
-        {best && points.length >= 3 ? (
-          <BarChart
-            bars={recent.map((p) => ({ value: kgOf(p), highlight: p === record }))}
-            maxLabel={formatWeight(best.best_weight, best.unit ?? unit)}
-            startLabel={dayLabel(recent[0].date)}
-            endLabel={dayLabel(recent[recent.length - 1].date)}
-            accessibilityLabel={`Gráfico de ${recent.length} sesiones. Mejor peso ${formatWeight(best.best_weight, best.unit ?? unit)}`}
-          />
-        ) : null}
-
         {best ? (
-          <View style={styles.sessions}>
-            <View>
-              <Txt variant="title2" accessibilityRole="header">
-                {`Sesiones (${points.length})`}
-              </Txt>
-              <Txt variant="subhead" tone="secondary">
-                Cada una, con sus reps en total
-              </Txt>
-            </View>
-            <WeightSteps points={points} unit={unit} record={record} />
-          </View>
+          <LaurelBranch key={selected.id} points={points} unit={unit} />
         ) : null}
       </Screen>
     );

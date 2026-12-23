@@ -30,7 +30,7 @@ Pigmentos de las escenas, iguales en claro y oscuro (`pigment`):
 | `onTint` | `#F6E8CC` | `#110E09` | Texto sobre `tint` o sobre el botón |
 
 - El dorado es plano. En claro nunca va como texto sobre arena: no se lee.
-- El bronce solo aparece dentro de las figuras y en el canto de las piezas doradas.
+- El bronce solo aparece dentro de las figuras y las piezas pintadas, y en el canto de las piezas doradas.
 - `success`, `danger` y `warning` solo comunican estado.
 
 ## Tipografía
@@ -84,8 +84,9 @@ Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobil
 
 - **Escena** (`Scene`): a todo el ancho, **una por pantalla** (aparte, el friso de Home), con filete dorado de 3 pt arriba y abajo.
 - **Friso** (`Frieze`): cierra Home. Cuatro piezas separadas, en damero negro y dorado, cada una con el nombre de la sección arriba y su figura apoyada en el borde: Rutinas (guerrero con su casco), Historial (Aquiles y Áyax), Análisis (Atenea) y Progreso (atleta con halteras, las pesas griegas). Solo en Home.
-- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy, 72 pt en el entreno abierto de Historial, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
+- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
 - **Descanso** (`RestMedallion`): Heracles recostado en el banquete, en bronce como lo no entrenado en Análisis, para que brillen los días de entreno. Marca los días sin entreno en Home y Semana, y el día de descanso en Hoy (72 pt).
+- **Cenefas** (`Ornament`): palmetas, greca y rayos del ánfora del jabalí, en tinta sobre dorado y de lado a lado. Separan las partes de una pantalla compuesta como una vasija: palmetas en el cuello, greca entre escenas, rayos al pie. No separan filas ni salen donde se apunta.
 - **El icono**: el casco del guerrero, en tinta sobre el hueso del modo claro (`#E9DCBF`), con aire alrededor y sin marco. Igual en claro y oscuro. Fuente: `mobile/assets/casco.svg`.
 - **La letra** (`Letter`): la lambda ática, con forma de L. En la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
@@ -139,13 +140,14 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 ## Progreso
 - **La escena** (`BoarScene`): panel dorado pegado a la cabecera, en los dos modos, con Heracles cargando el jabalí de Erimanto y el rey escondido en la tinaja. En la lista cuenta lo que más has subido, en proporción al primer día; en un ejercicio, tu mejor peso. Si nada ha subido, solo cuántos ejercicios hay.
 - **La lista**: el mejor peso en serif a la derecha y, si has subido, cuánto, en una etiqueta dorada debajo. El peso corporal no cuenta como subida.
-- **Un ejercicio**: su gráfica (desde 3 sesiones) y sus sesiones por escalones (`WeightSteps`): cada peso, el último arriba, con una ficha octogonal por sesión y sus reps dentro. Tocar una dice el día. El peso corporal es un solo escalón. Se abre siempre desde arriba.
+- **Un ejercicio** es una vasija entera: la escena con tu mejor peso, palmetas, las sesiones sobre barniz negro y los rayos del pie. Se abre siempre desde arriba.
+- **Las sesiones** (`LaurelBranch`): una rama de laurel que crece hacia la derecha, una hoja por sesión con sus reps. Se abre por la punta y se desliza hacia atrás. Marfil, la sesión elegida, que se cuenta arriba; dorado, las de su mismo peso; bronce, el resto. Una baya brota cada vez que se supera el peso. El peso corporal no da bayas.
 
 ## Historial
 - **El mes** (`MonthCalendar`): barniz negro de lado a lado en los dos modos, pegado a la cabecera, con sus entrenos y sus kilos. Cada día entrenado lleva el medallón de su rutina; los demás, su número, y los que faltan, más apagados. Hoy, subrayado en dorado. Con varios entrenos en un día, cuántos son.
 - Un mes cada vez: las flechas saltan a los que tienen entrenos. Así, al tocar un día el calendario no se mueve.
-- **El entreno**: el del día con marco marfil, entero debajo. Al entrar, el último.
-- **Las series** (`ExerciseSets`, también en Hoy): el peso en serif y una ficha octogonal por serie con sus reps, las mismas que se rellenan en Sesión. Hueca, calentamiento. Si ese día batió el peso de todos los anteriores, etiqueta "Récord" y las fichas de ese peso en dorado (marfil en oscuro). El peso corporal no hace récord aquí.
+- **El entreno**: el del día con marco marfil, pegado al calendario como el cuerpo de la vasija: greca, nombre y datos, su escena entera, greca y los ejercicios. Al entrar, el último.
+- **Los ejercicios** (`ExerciseBands`, también en Hoy): franjas negras y doradas alternas, con el peso a la derecha y los rayos al pie. Cada serie es el escudo de Atenea con sus reps de emblema, hombro con hombro como una falange. Campo marfil y "Récord" si ese día batió el peso de todos los anteriores; solo el aro, calentamiento. El peso corporal no hace récord aquí.
 
 ## Cierre
 Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".
@@ -166,7 +168,8 @@ Solo confirma un cambio; nunca adorna. Reanimated en el hilo de UI, curva `cubic
 - Barra de Sesión al pausar: el color, en 200 ms. Aviso flotante de sesión: entra en 180 ms y sale en 120 ms.
 - Detalle desplegado: fundido de 120 ms, sin animar la altura.
 - Hápticos, uno por acción: `tick` al cambiar de opción, `light` al añadir agua o empezar y pausar, `medium` al terminar, `success` al guardar, cumplir o acabar el descanso.
-- No se animan las figuras, las listas ni los cambios de pantalla (los pone iOS).
+- Al abrir un entreno, los escudos entran uno tras otro (260 ms, 45 ms entre ellos); al abrir un ejercicio brotan las últimas hojas de la rama (280 ms, 60 ms entre ellas). Son las dos excepciones: se miran con calma, no entre series.
+- No se animan las demás figuras, las listas ni los cambios de pantalla (los pone iOS).
 
 ## Accesibilidad
 Toque mínimo de 44 pt. Texto normal con contraste de 4,5:1 o más. Las figuras no se leen en VoiceOver; el control que las contiene lleva su etiqueta.

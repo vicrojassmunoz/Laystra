@@ -10,7 +10,7 @@ import { fetchWorkouts } from "../api/workouts";
 import { orNull } from "../offline/net";
 import { useOfflineStatus } from "../offline/status";
 import { Medallion, RestMedallion } from "../components/Figures";
-import ExerciseSets from "../components/ExerciseSets";
+import ExerciseBands from "../components/ExerciseBands";
 import SessionClock from "../components/SessionClock";
 import Button from "../components/ui/Button";
 import { Card, SectionHeader } from "../components/ui/Card";
@@ -309,10 +309,8 @@ export default function HoyScreen() {
                   </Pressable>
 
                   {isOpen ? (
-                    <FadeInView style={{ gap: space.xxl, marginTop: space.lg }}>
-                      {summarizeByExercise(workout.sets, exerciseById).map((exercise) => (
-                        <ExerciseSets key={exercise.exerciseId} exercise={exercise} />
-                      ))}
+                    <FadeInView>
+                      <ExerciseBands exercises={summarizeByExercise(workout.sets, exerciseById)} />
                     </FadeInView>
                   ) : null}
                 </Card>

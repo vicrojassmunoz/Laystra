@@ -17,10 +17,11 @@ import { deleteWorkout, exportWorkoutsCsv, fetchWorkouts, updateWorkout } from "
 import ExercisePickerList from "../components/ExercisePickerList";
 import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
-import ExerciseSets from "../components/ExerciseSets";
+import ExerciseBands from "../components/ExerciseBands";
 import MonthCalendar from "../components/MonthCalendar";
 import SupersetBlock from "../components/SupersetBlock";
-import { Medallion } from "../components/Figures";
+import { Scene, sceneGround } from "../components/Figures";
+import Ornament from "../components/Ornament";
 import SetRow from "../components/SetRow";
 import Button from "../components/ui/Button";
 import FadeInView from "../components/ui/FadeInView";
@@ -53,7 +54,7 @@ import {
   workoutStats,
 } from "../utils/workoutSummary";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
-import { makeStyles, space } from "../theme/theme";
+import { makeStyles, pigment, space } from "../theme/theme";
 
 type State =
   | { status: "loading" }
@@ -498,7 +499,8 @@ export default function HistorialScreen() {
                 const figure = workoutFigure(workout.routine_id, routines);
                 const isEditing = editingWorkoutId === workout.id;
                 const stats = workoutStats(workout);
-                const records = weightRecords(workout, workouts, exerciseById);
+                const ground = sceneGround(figure);
+                const text = ground === pigment.gold ? pigment.ink : pigment.ivory;
 
                 if (isEditing) {
                   // Edición: una tarjeta por ejercicio / super-serie (mismo formato
@@ -675,24 +677,33 @@ export default function HistorialScreen() {
 
                 return (
                   <FadeInView key={workout.id} style={styles.workout}>
-                    <View style={styles.cardHeader} accessible>
-                      <Medallion figure={figure} size={72} />
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Txt variant="title2">{routineName}</Txt>
-                        <Txt variant="subhead" tone="secondary" numeric>
-                          {[dayLabel(workout.date), formatDuration(workout.duration_seconds)].filter(Boolean).join(", ")}
-                        </Txt>
-                        <Txt variant="subhead" tone="secondary" numeric>
-                          {`${stats.sets} ${stats.sets === 1 ? "serie" : "series"}, ${formatVolume(stats.volumeKg)}`}
-                        </Txt>
-                      </View>
+                    <Ornament kind="meander" />
+                    <View style={[styles.title, { backgroundColor: ground }]} accessible>
+                      <Txt variant="title1" style={{ color: text }}>
+                        {routineName}
+                      </Txt>
+                      <Txt variant="subhead" numeric style={{ color: text }}>
+                        {[
+                          dayLabel(workout.date),
+                          formatDuration(workout.duration_seconds),
+                          `${stats.sets} ${stats.sets === 1 ? "serie" : "series"}`,
+                          formatVolume(stats.volumeKg),
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </Txt>
                     </View>
+                    <View style={styles.scene}>
+                      <Scene figure={figure} framed={false} />
+                    </View>
+                    <Ornament kind="meander" />
+                    <ExerciseBands
+                      exercises={summarizeByExercise(workout.sets, exerciseById)}
+                      records={weightRecords(workout, workouts, exerciseById)}
+                    />
 
-                    {workout.notes ? <Txt>{workout.notes}</Txt> : null}
+                    {workout.notes ? <Txt style={styles.notes}>{workout.notes}</Txt> : null}
 
-                        {summarizeByExercise(workout.sets, exerciseById).map((exercise) => (
-                          <ExerciseSets key={exercise.exerciseId} exercise={exercise} record={records.has(exercise.exerciseId)} />
-                        ))}
 
                         <View style={styles.actions}>
                           <Button
@@ -753,10 +764,13 @@ export default function HistorialScreen() {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  workout: { gap: space.xxl },
+  // Pegado al calendario: el entreno es el cuerpo de la vasija.
+  workout: { marginTop: -space.xxxl },
+  title: { marginHorizontal: -space.xxl, paddingHorizontal: space.xxl, paddingTop: space.lg, paddingBottom: space.sm },
+  scene: { marginHorizontal: -space.xxl },
+  notes: { marginTop: space.xl },
   empty: { paddingTop: space.lg },
-  cardHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.lg },
+  actions: { marginTop: space.xl, flexDirection: "row", justifyContent: "flex-end", gap: space.lg },
   editBlock: { gap: space.md },
   exerciseHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
   editHeader: { flexDirection: "row", alignItems: "baseline", gap: space.sm },

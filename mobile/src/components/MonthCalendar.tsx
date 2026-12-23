@@ -21,8 +21,6 @@ const useStyles = makeStyles(() => ({
     paddingBottom: space.lg,
     gap: space.sm,
     backgroundColor: pigment.ink,
-    borderBottomWidth: 3,
-    borderBottomColor: pigment.gold,
   },
   head: { flexDirection: "row", alignItems: "center" },
   title: { flex: 1, alignItems: "center" },

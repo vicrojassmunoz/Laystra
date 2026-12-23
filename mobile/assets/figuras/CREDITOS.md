@@ -27,6 +27,12 @@ Recortadas y limpiadas a partir de fotografías de cerámica ática. Se han sepa
 
 `heracles-jabali.png` (Progreso): Heracles entrega el jabalí de Erimanto al rey Euristeo, escondido en una tinaja. Ánfora ática del Grupo de Toronto 305, último cuarto del s. VI a. C. The Metropolitan Museum of Art, 06.1021.88. Dominio público. Se han quitado las figuras de los lados y completado el pie de la tinaja, que una de ellas tapaba. <https://www.metmuseum.org/art/collection/search/247254>
 
+## El laurel, el escudo y las cenefas
+
+- **Laurel** (`hoja-*.png`, `baya.png`): hidria de Hadra, s. III a. C. The Metropolitan Museum of Art, 90.9.24. Dominio público. Dos hojas y una baya de su rama, repetidas; se han tapado los desconchados y repasado un tallo. <https://www.metmuseum.org/art/collection/search/245555>
+- **Escudo** (`escudo-*.png`): el de la Atenea de la escena (Met 14.130.12), sin su emblema y redondeado.
+- **Cenefas** (`palmeta.png`, `greca.png`, `rayo.png`): de la misma ánfora del jabalí (Met 06.1021.88), una pieza de cada una, repetida.
+
 ## El descanso
 
 `medallon-descanso-*.png`: Heracles en un simposio, crátera de campana ática de figuras rojas del Pintor de Berlín, h. 500-490 a. C. Museo del Louvre, G 174. Fotografía de Bibi Saint-Pol (2007), dominio público. Se han tapado las grietas y completado el lecho donde falta la cerámica. <https://commons.wikimedia.org/wiki/File:Herakles_symposium_Louvre_G174.jpg>
