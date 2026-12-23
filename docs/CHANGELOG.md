@@ -12,6 +12,8 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 - Sesión más ligera: unidad y quitar ejercicio, en un menú; el error de un peso sin poner se ve arriba.
 - "Guardar y hacer otro" abre el selector; un segundo entreno seguido ya no marca récords falsos.
 - Icono y pantalla de arranque con la lambda del ánfora de Atenea.
+- "Buscar actualizaciones" en Perfil, también para builds nuevos.
+- Home: rutinas de cinco en cinco, semana que se planifica al tocar un día, barras de lo de hoy y friso de secciones.
 
 ---
 

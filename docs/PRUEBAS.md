@@ -28,6 +28,11 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 - [ ] Con código nuevo ofrece reiniciar, y al reiniciar cambia la fecha de la versión
 - [ ] Con un build nuevo, iOS pregunta si instalarlo sin abrir la web
 
+## Home (2026-12-23)
+- [ ] Tocar hoy o un día futuro abre su hoja; elegir rutina cambia la semana (y el título si es hoy)
+- [ ] El friso se ve entero y cada cuadro abre su sección
+- [ ] Las barras de agua, pasos y hábitos se llenan
+
 ## Sesión y cierre (build 1.2.0)
 - [ ] Quitar un ejercicio con reps desde los tres puntos: el aviso sale sobre la hoja; cancelar vuelve a ella
 - [ ] "Completar" con un peso sin poner enseña el error bajo la barra

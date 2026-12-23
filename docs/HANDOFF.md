@@ -11,7 +11,7 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` acb4c76 (2026-12-23: La vasija 1.2.0 y buscar actualizaciones), backend desplegado y publicado con EAS Update |
+| Último estado | `main` 5ef5e5b (2026-12-23: La vasija 1.2.0, buscar actualizaciones y Home nueva), backend desplegado y publicado con EAS Update |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
 | App instalada | Build EAS `preview` `92f810ce` (1.2.0, lanzado el 2026-12-23; sustituye a `3dcb2311`, 1.1.0). Los EAS Update nuevos solo llegan a la 1.2.0. Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
