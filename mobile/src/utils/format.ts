@@ -60,14 +60,6 @@ export function dayLabel(iso: string, now?: Date): string {
   return `${DAYS[parseIso(iso).getDay()]} ${dateLabel(iso, now)}`;
 }
 
-// "8–14 sept"; entre dos meses, "28 ago – 3 sept".
-export function rangeLabel(startIso: string, endIso: string, now?: Date): string {
-  const sameMonth = startIso.slice(0, 7) === endIso.slice(0, 7);
-  return sameMonth
-    ? `${parseIso(startIso).getDate()}–${dateLabel(endIso, now)}`
-    : `${dateLabel(startIso, now)} – ${dateLabel(endIso, now)}`;
-}
-
 // "hoy", "ayer", "hace 3 días"
 export function agoLabel(days: number): string {
   return days <= 0 ? "hoy" : days === 1 ? "ayer" : `hace ${days} días`;

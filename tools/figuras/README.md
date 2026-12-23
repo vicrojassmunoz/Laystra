@@ -8,6 +8,7 @@ Desde la raíz del repo, con `uv run --no-project --with pillow python tools/fig
 |---|---|---|
 | `medallones.py` | `mobile/assets/figuras` | Medallones y escenas de Aquiles, Áyax, Nike y Hermes |
 | `friso.py` | `mobile/assets/figuras` | Los cuatro cuadros del friso |
+| `atleta.py` | `mobile/assets/figuras` | El atleta de Análisis, cortado por músculos, y su pesa |
 | `vacio.py` | `mobile/assets/figuras` | El cero de los días vacíos |
 | `icono.py` | `mobile/assets` | El icono (trazado en `casco.py`) y `casco.svg` |
 | `letra_salida.py` | `mobile/assets` | La letra (trazado en `letra.py`): arranque, avatar y `marca.svg` |

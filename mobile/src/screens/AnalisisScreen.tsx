@@ -1,16 +1,18 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useRef, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { fetchAnalyticsSummary } from "../api/analytics";
-import { Scene } from "../components/Figures";
-import WeekPanel from "../components/WeekPanel";
+import { Athlete, Stone, onBody } from "../components/Athlete";
+import { EmptyMedallion, Medallion } from "../components/Figures";
+import OctagonMark from "../components/ui/OctagonMark";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
-import { makeStyles, space } from "../theme/theme";
+import { haptic } from "../motion/motion";
+import { makeStyles, pigment, space, useTheme } from "../theme/theme";
 import { AnalyticsSummary, RecentPr } from "../types/analytics";
 import { MUSCLE_GROUP_ORDER } from "../utils/exercisePicker";
-import { agoLabel, dayLabel, formatSetLine, formatVolume } from "../utils/format";
+import { agoLabel, dateLabel, dayLabel, formatSetLine, formatVolume, num } from "../utils/format";
 
 type State =
   | { status: "loading" }
@@ -25,21 +27,57 @@ function recordDetail(pr: RecentPr): string {
   return `${dayLabel(pr.date)} · ${kinds.filter(Boolean).join(" y ")}`;
 }
 
+function workoutsLabel(count: number): string {
+  return count === 0 ? "Sin entrenos" : `${count} ${count === 1 ? "entreno" : "entrenos"}`;
+}
+
 const useStyles = makeStyles(({ colors }) => ({
-  // El panel de la semana toca la cabecera.
+  // La escena toca la cabecera.
   content: { paddingTop: 0, gap: space.block },
-  bleed: { marginHorizontal: -space.xxl },
+  // Con récords, el panel dorado llega hasta el final.
+  closed: { paddingBottom: 0 },
   block: { gap: space.xl },
-  // Nombre y cifra van juntos: sin filetes, un dato en el borde opuesto se pierde.
-  muscleText: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm },
-  muscle: { gap: space.xs },
-  muscleBar: { height: 20, minWidth: 3, backgroundColor: colors.tint },
-  pairs: { flexDirection: "row", flexWrap: "wrap", rowGap: space.lg },
-  pair: { width: "50%", paddingRight: space.md },
+  // Barniz negro en los dos modos, y el atleta de pie sobre la línea dorada del suelo.
+  scene: {
+    marginHorizontal: -space.xxl,
+    paddingTop: space.lg,
+    backgroundColor: pigment.ink,
+    borderBottomWidth: 3,
+    borderBottomColor: pigment.gold,
+  },
+  sceneText: { paddingHorizontal: space.xxl },
+  figure: { color: pigment.ivory, fontSize: 56, lineHeight: 72 },
+  ivory: { color: pigment.ivory },
+  muscles: { flexDirection: "row", flexWrap: "wrap", marginTop: space.lg - space.block, marginHorizontal: -space.sm },
+  muscle: {
+    width: "50%",
+    minHeight: 60,
+    padding: space.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+  },
+  chosen: { backgroundColor: colors.surface },
+  muscleText: { flex: 1 },
+  stones: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -space.xs, rowGap: space.xl },
+  stone: { width: "25%", paddingHorizontal: space.xs, justifyContent: "flex-end", gap: space.xs },
+  // Los récords cierran la pantalla sobre dorado, como los cuadros del friso.
+  records: {
+    marginHorizontal: -space.xxl,
+    padding: space.xxl,
+    paddingBottom: space.block,
+    gap: space.xl,
+    backgroundColor: pigment.gold,
+  },
+  recordsHead: { flexDirection: "row", alignItems: "center", gap: space.md },
+  recordsTitle: { flex: 1, color: pigment.ink },
+  ink: { color: pigment.ink },
 }));
 
 export default function AnalisisScreen() {
   const styles = useStyles();
+  const { colors } = useTheme();
+  const [selected, setSelected] = useState<string | null>(null);
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
 
@@ -85,100 +123,138 @@ export default function AnalisisScreen() {
   const gapByLabel = new Map(
     data.days_since_trained.map((g) => [g.muscle_group, g.days_since_trained])
   );
-  const maxTonnage = Math.max(0, ...data.volume_by_muscle.map((v) => v.tonnage));
 
-  const muscles = MUSCLE_GROUP_ORDER.map((label) => ({
-    label,
-    tonnage: volumeByLabel.get(label) ?? 0,
-    days: gapByLabel.get(label) ?? null,
-  }));
-  // Se separa por fecha y no por kilos: una plancha entrena el core sin mover peso.
-  const trained = muscles
-    .filter((m) => m.days !== null && m.days < 7)
-    .sort((a, b) => b.tonnage - a.tonnage);
-  const resting = muscles
-    .filter((m) => m.days === null || m.days >= 7)
-    .sort((a, b) => (a.days ?? 1e6) - (b.days ?? 1e6));
+  // Entrenado se decide por fecha y no por kilos: una plancha trabaja el core sin mover peso.
+  // Primero lo que más kilos lleva; al final, lo que lleva más tiempo sin tocarse.
+  const muscles = MUSCLE_GROUP_ORDER.map((label) => {
+    const days = gapByLabel.get(label) ?? null;
+    return { label, days, tonnage: volumeByLabel.get(label) ?? 0, trained: days !== null && days < 7 };
+  }).sort((a, b) => b.tonnage - a.tonnage || (a.days ?? 1e6) - (b.days ?? 1e6));
+  const trained = new Set(muscles.filter((m) => m.trained).map((m) => m.label));
+
+  const weeks = data.weekly_tonnage ?? [];
+  const current = weeks[weeks.length - 1];
+  const previous = weeks[weeks.length - 2]?.tonnage ?? 0;
+  const change =
+    previous > 0 && data.week_tonnage > 0 ? Math.round((data.week_tonnage / previous - 1) * 100) : null;
+  const maxWeek = Math.max(0, ...weeks.map((w) => w.tonnage));
+  // Con una sola semana con datos no hay nada que comparar.
+  const showStones = weeks.filter((w) => w.tonnage > 0).length > 1;
 
   return (
-    <Screen contentStyle={styles.content}>
-      <WeekPanel total={data.week_tonnage} weeks={data.weekly_tonnage ?? []} />
-
-      {trained.length > 0 ? (
-        <View style={styles.block}>
-          <Txt variant="title2" accessibilityRole="header">
-            Músculos, últimos 7 días
+    <Screen contentStyle={[styles.content, latest ? styles.closed : null]}>
+      <View style={styles.scene}>
+        <View style={styles.sceneText} accessible>
+          <Txt variant="subhead" style={styles.ivory}>
+            {`Últimos 7 días${current ? `, ${workoutsLabel(current.workouts).toLowerCase()}` : ""}`}
           </Txt>
-          {trained.map(({ label, tonnage, days }) => (
-            <View key={label} style={styles.muscle} accessible>
+          <Txt variant="largeTitle" numeric maxFontSizeMultiplier={1.3} style={styles.figure}>
+            {formatVolume(data.week_tonnage)}
+          </Txt>
+          {change !== null ? (
+            <Txt variant="subhead" numeric style={styles.ivory}>
+              {`${change === 0 ? "Igual que" : `${num(Math.abs(change))} % ${change > 0 ? "más" : "menos"} que`} los 7 anteriores`}
+            </Txt>
+          ) : null}
+        </View>
+        <Athlete trained={trained} selected={selected} />
+      </View>
+
+      {/* La leyenda del atleta: octógono relleno, dorado en su cuerpo; hueco, bronce. */}
+      <View style={styles.muscles}>
+        {muscles.map(({ label, days, tonnage, trained: done }) => {
+          const chosen = selected === label;
+          return (
+            <Pressable
+              key={label}
+              disabled={!onBody(label)}
+              onPress={() => {
+                haptic.tick();
+                setSelected(chosen ? null : label);
+              }}
+              accessibilityRole={onBody(label) ? "button" : undefined}
+              accessibilityState={{ selected: chosen }}
+              style={[styles.muscle, chosen && styles.chosen]}
+            >
+              <OctagonMark filled={done} size={20} />
               <View style={styles.muscleText}>
-                <Txt>{label}</Txt>
-                <Txt weight="700" numeric>
-                  {tonnage > 0 ? formatVolume(tonnage) : "Sin peso"}
-                </Txt>
-                <Txt variant="footnote" tone="secondary">
-                  {agoLabel(days ?? 0)}
+                <Txt weight="700">{label}</Txt>
+                <Txt variant="footnote" tone="secondary" numeric>
+                  {days === null
+                    ? "Sin registros"
+                    : tonnage > 0
+                      ? `${formatVolume(tonnage)}, ${agoLabel(days)}`
+                      : agoLabel(days)}
                 </Txt>
               </View>
-              {tonnage > 0 ? (
-                <View style={[styles.muscleBar, { width: `${(tonnage / maxTonnage) * 100}%` }]} />
-              ) : null}
-            </View>
-          ))}
-        </View>
-      ) : null}
+            </Pressable>
+          );
+        })}
+      </View>
 
-      {resting.length > 0 ? (
+      {showStones ? (
         <View style={styles.block}>
           <Txt variant="title2" accessibilityRole="header">
-            Sin entrenar en 7 días
+            Ocho semanas
           </Txt>
-          <View style={styles.pairs}>
-            {resting.map(({ label, days }) => (
-              <View key={label} style={styles.pair} accessible>
-                <Txt weight="700">{label}</Txt>
-                <Txt variant="subhead" tone="secondary">
-                  {days === null ? "Sin registros" : agoLabel(days)}
-                </Txt>
+          <View style={styles.stones}>
+            {weeks.map((week) => (
+              <View key={week.start} style={styles.stone} accessible>
+                {week.tonnage > 0 ? (
+                  // Área proporcional a los kilos: el ancho va con la raíz.
+                  <Stone
+                    scale={Math.sqrt(week.tonnage / maxWeek)}
+                    color={colors.tint}
+                  />
+                ) : (
+                  <EmptyMedallion size={40} />
+                )}
+                <View>
+                  <Txt weight="700" numeric>
+                    {week.tonnage > 0 ? formatVolume(week.tonnage) : week.workouts > 0 ? "Sin peso" : "Nada"}
+                  </Txt>
+                  <Txt variant="caption" tone="secondary">
+                    {week === current ? "Ahora" : dateLabel(week.start)}
+                  </Txt>
+                </View>
               </View>
             ))}
           </View>
         </View>
       ) : null}
 
-      {/* La única figura de la pantalla, y solo cuando hay algo que celebrar. */}
       {latest ? (
-        <View style={styles.block}>
-          <View style={styles.bleed}>
-            <Scene figure="heracles" />
+        <View style={styles.records}>
+          <View style={styles.recordsHead}>
+            {/* Nike, la victoria: solo sale con un récord, como en el cierre. */}
+            <Medallion figure="nike" size={72} onInk />
+            <Txt variant="title2" accessibilityRole="header" style={styles.recordsTitle}>
+              Récords de los últimos 30 días
+            </Txt>
           </View>
-          <Txt variant="title2" accessibilityRole="header">
-            Récords de los últimos 30 días
-          </Txt>
           <View accessible>
-            <Txt>{latest.exercise_name}</Txt>
-            <Txt variant="largeTitle" numeric>
+            <Txt weight="700" style={styles.ink}>
+              {latest.exercise_name}
+            </Txt>
+            <Txt variant="largeTitle" numeric style={styles.ink}>
               {formatSetLine(latest.weight, latest.unit, latest.reps)}
             </Txt>
-            <Txt variant="subhead" tone="secondary">
+            <Txt variant="subhead" style={styles.ink}>
               {recordDetail(latest)}
             </Txt>
           </View>
           {olderRecords.map((pr) => (
             <View key={`${pr.exercise_id}-${pr.date}-${pr.weight}-${pr.reps}`} accessible>
-              <View style={styles.muscleText}>
-                <Txt>{pr.exercise_name}</Txt>
-                <Txt weight="700" numeric>
-                  {formatSetLine(pr.weight, pr.unit, pr.reps)}
-                </Txt>
-              </View>
-              <Txt variant="footnote" tone="secondary">
+              <Txt weight="700" numeric style={styles.ink}>
+                {`${pr.exercise_name}, ${formatSetLine(pr.weight, pr.unit, pr.reps)}`}
+              </Txt>
+              <Txt variant="footnote" style={styles.ink}>
                 {recordDetail(pr)}
               </Txt>
             </View>
           ))}
           {hiddenRecords > 0 ? (
-            <Txt variant="footnote" tone="secondary">
+            <Txt variant="footnote" style={styles.ink}>
               {`Y ${hiddenRecords} más en este periodo.`}
             </Txt>
           ) : null}

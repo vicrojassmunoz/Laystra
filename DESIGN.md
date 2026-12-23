@@ -127,11 +127,12 @@ Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
 - "Completar" es la acción principal, arriba y al final.
 
 ## Análisis
-Tres bloques sin filetes, separados por 40 pt (`space.block`), cada uno con su forma:
+Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a 40 pt (`space.block`).
 
-- **La semana** (`WeekPanel`): panel de barniz negro de lado a lado (en oscuro, `surface`), pegado a la cabecera. Una cifra de 56 pt y 8 barras de 7 días; la encendida es la que cuenta la cifra, y tocar otra cambia de semana.
-- **Músculos**: barra maciza de 20 pt, de más a menos kilos, con nombre y dato juntos encima. Los que llevan 7 días o más sin entrenar van aparte, en dos columnas.
-- **Récords**: Heracles, el último en grande y los demás en pequeño. Sin récords, el bloque no está.
+- **La escena**: barniz negro de lado a lado en los dos modos, pegado a la cabecera, con los kilos de 7 días (56 pt) y el atleta entero (`Athlete`), de pie sobre la línea dorada del suelo. En su cuerpo, dorado es lo entrenado en 7 días y bronce lo que no; las pesas, en marfil.
+- **Los músculos**: su leyenda, en dos columnas, de más a menos kilos. Octógono relleno, entrenado; hueco, no. Tocar uno lo enciende en marfil en el cuerpo. Cardio no está en el cuerpo y no se toca.
+- **Ocho semanas**: una haltera por semana (`Stone`), con el área proporcional a los kilos. La semana vacía lleva el cero.
+- **Los récords**: panel dorado que cierra la pantalla, con Nike en medallón, el último en grande y los demás debajo. Sin récords no está.
 
 ## Cierre
 Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".
@@ -142,14 +143,13 @@ Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y ti
 - Ni felicitaciones ni frases: el orgullo lo ponen la figura y la cifra.
 
 ## Récords
-Fuera de Home y del cierre, la única escena es la de Análisis, que enseña a Heracles laureado si hay récords en los últimos 30 días, y nada si no los hay. En Sesión, un récord es una etiqueta dorada bajo la serie. La primera sesión de un ejercicio no es récord: no bate nada.
+En Análisis cierran la pantalla sobre dorado, con Nike, los de los últimos 30 días; si no hay, nada. En Sesión, un récord es una etiqueta dorada bajo la serie. La primera sesión de un ejercicio no es récord: no bate nada.
 
 ## Movimiento
 Solo confirma un cambio; nunca adorna. Reanimated en el hilo de UI, curva `cubic-bezier(0.23, 1, 0.32, 1)`, sin ease-in. Valores en `motion/motion.ts`.
 
 - Pulsar (`PressableScale`): escala 0,97 y opacidad 0,8 en 120 ms. Con Reducir movimiento, solo opacidad.
 - Barras de progreso: el ancho, en 380 ms.
-- Barra elegida en Análisis: la opacidad, en 200 ms.
 - Barra de Sesión al pausar: el color, en 200 ms. Aviso flotante de sesión: entra en 180 ms y sale en 120 ms.
 - Detalle desplegado: fundido de 120 ms, sin animar la altura.
 - Hápticos, uno por acción: `tick` al cambiar de opción, `light` al añadir agua o empezar y pausar, `medium` al terminar, `success` al guardar, cumplir o acabar el descanso.

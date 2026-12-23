@@ -10,7 +10,7 @@ Recortadas y limpiadas a partir de fotografías de cerámica ática. Se han sepa
 - **Aquiles** y **Áyax**: ánfora firmada por Exequias, h. 540-530 a. C. Museos Vaticanos, 16757. Fotografía de Daderot, dominio público. <https://commons.wikimedia.org/wiki/File:Achilles_and_Ajax_playing_dice,_detail,_Attic_black-figured_amphora,_signed_by_Exekias_as_both_painter_and_potter,_540-530_BC,_inv._16757_-_Museo_Gregoriano_Etrusco_-_Vatican_Museums_-_DSC01051_(cropped).jpg>
 - **Nike**: lécito a la manera de Duris, h. 480-470 a. C. The Metropolitan Museum of Art, 25.78.1. Dominio público. <https://www.metmuseum.org/art/collection/search/251799>
 - **Hermes**: lécito del pintor de Titono, h. 480-470 a. C. The Metropolitan Museum of Art, 25.78.2. Dominio público. <https://www.metmuseum.org/art/collection/search/251800>
-- **Friso, Progreso** (atleta con halteras): vasija ática de figuras rojas. The Metropolitan Museum of Art, 41.162.154. Dominio público.
+- **Friso, Progreso**, y **Análisis** (atleta con halteras; en Análisis, cortado por músculos, y su pesa suelta, con el contorno completado donde lo tapan los dedos): vasija ática de figuras rojas. The Metropolitan Museum of Art, 41.162.154. Dominio público.
 - **Friso, Rutinas** (guerrero con su casco): crátera del pintor de Cleofrades. The Metropolitan Museum of Art, 08.258.58. Dominio público. Se han rellenado los desconchados.
 - **Friso, Historial y Análisis**: Aquiles y Áyax en su posición original, y Atenea; mismas vasijas que arriba.
 

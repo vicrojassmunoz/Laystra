@@ -66,8 +66,8 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Una lesión en rodilla avisa al añadir sentadilla; al desactivarla, no
 
 ## Análisis
-- [ ] Se ven la comparación con los 7 días anteriores, las barras de 8 semanas y los récords
-- [ ] Al tocar una barra cambian la cifra, las fechas y los entrenos, sin que salte la pantalla
+- [ ] Se ven la comparación con los 7 días anteriores, las pesas de 8 semanas y los récords
+- [ ] El atleta sale entero y bien teñido; al tocar un músculo se enciende en marfil y al repetir se apaga
 
 ## Tacto (arrastrado del 2026-11-02)
 - [ ] Hápticos, pulsación de botones y modo oscuro se sienten bien

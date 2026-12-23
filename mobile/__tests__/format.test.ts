@@ -1,4 +1,4 @@
-import { agoLabel, dateLabel, dayLabel, formatSetLine, formatVolume, formatWeight, num, rangeLabel, signed } from "../src/utils/format";
+import { agoLabel, dateLabel, dayLabel, formatSetLine, formatVolume, formatWeight, num, signed } from "../src/utils/format";
 import { formatMl } from "../src/utils/water";
 
 const NOW = new Date(2026, 11, 22);
@@ -25,10 +25,4 @@ test("fechas: el año solo si no es el actual", () => {
   expect(dayLabel("2026-09-14", NOW)).toBe("lun 14 sept");
   expect(dateLabel("2025-09-14", NOW)).toBe("14 sept 2025");
   expect([0, 1, 3].map(agoLabel)).toEqual(["hoy", "ayer", "hace 3 días"]);
-});
-
-test("rangos de fechas: el mes se repite solo si cambia", () => {
-  expect(rangeLabel("2026-12-08", "2026-12-14", NOW)).toBe("8–14 dic");
-  expect(rangeLabel("2026-08-28", "2026-09-03", NOW)).toBe("28 ago – 3 sept");
-  expect(rangeLabel("2025-12-28", "2026-01-03", NOW)).toBe("28 dic 2025 – 3 ene");
 });

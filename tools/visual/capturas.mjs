@@ -142,7 +142,7 @@ const REST = {
   "22-analisis": [analytics, [text("Análisis")]],
   "23-analisis-abajo": [analytics, [text("Análisis"), down(700)]],
   "23b-analisis-final": [analytics, [text("Análisis"), down(3000)]],
-  "23c-analisis-otra-semana": [analytics, [text("Análisis"), label(/10,9 t/)]],
+  "23c-analisis-musculo": [analytics, [text("Análisis"), text("Espalda")]],
   "24-semana": [planned, [label("Planificar la semana")]],
   "25-semana-elegir": [planned, [label("Planificar la semana"), text("Jueves")]],
   "26-eventos": [{}, [text("Eventos")]],
