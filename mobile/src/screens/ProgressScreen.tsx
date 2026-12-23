@@ -7,10 +7,10 @@ import { fetchProgress } from "../api/progress";
 import { fetchWorkouts } from "../api/workouts";
 import BarChart from "../components/BarChart";
 import BoarScene from "../components/BoarScene";
-import { Card, Section } from "../components/ui/Card";
+import { Card } from "../components/ui/Card";
 import Tag from "../components/ui/Tag";
+import WeightSteps from "../components/WeightSteps";
 import Icon from "../components/ui/Icon";
-import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
 import { makeStyles, pigment, space } from "../theme/theme";
@@ -49,7 +49,7 @@ const useStyles = makeStyles(({ colors }) => ({
   exercisePressed: { backgroundColor: colors.surface },
   exerciseText: { flex: 1, gap: 1 },
   exerciseBest: { alignItems: "flex-end", gap: space.xs },
-  bestValue: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  sessions: { gap: space.xxl },
 }));
 
 // Progreso: primero tus ejercicios con datos (los más recientes arriba); al
@@ -190,26 +190,17 @@ export default function ProgressScreen() {
         ) : null}
 
         {best ? (
-          <Section title={`Sesiones (${points.length})`} rule={false}>
-            {points
-              .slice()
-              .reverse()
-              .map((point) => (
-                <Row
-                  key={point.workout_id}
-                  title={dayLabel(point.date)}
-                  subtitle={`${point.total_reps} reps en total`}
-                  value={
-                    <View style={styles.bestValue}>
-                      {point === record ? <Tag record>Récord</Tag> : null}
-                      <Txt weight="700" numeric>
-                        {formatWeight(point.best_weight, point.unit ?? unit)}
-                      </Txt>
-                    </View>
-                  }
-                />
-              ))}
-          </Section>
+          <View style={styles.sessions}>
+            <View>
+              <Txt variant="title2" accessibilityRole="header">
+                {`Sesiones (${points.length})`}
+              </Txt>
+              <Txt variant="subhead" tone="secondary">
+                Cada una, con sus reps en total
+              </Txt>
+            </View>
+            <WeightSteps points={points} unit={unit} record={record} />
+          </View>
         ) : null}
       </Screen>
     );

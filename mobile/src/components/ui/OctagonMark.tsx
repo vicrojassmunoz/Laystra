@@ -1,6 +1,6 @@
 import { Image, View } from "react-native";
 
-import { makeStyles, useTheme } from "../../theme/theme";
+import { makeStyles, pigment, useTheme } from "../../theme/theme";
 import Txt from "./Txt";
 
 const FILLED = require("../../../assets/figuras/octogono.png");
@@ -16,20 +16,24 @@ const useStyles = makeStyles(() => ({
 export default function OctagonMark({
   label,
   filled,
+  record = false,
   size = 44,
 }: {
   label?: string;
   filled: boolean;
+  // Récord: cambia de pigmento como en la gráfica, dorado en claro y marfil en oscuro.
+  record?: boolean;
   size?: number;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const fill = !record ? colors.tint : isDark ? colors.label : pigment.gold;
   const box = { width: size, height: size };
   return (
     <View style={[styles.box, box]}>
       <Image
         source={filled ? FILLED : OUTLINE}
-        style={[styles.shape, box, { tintColor: colors.tint }]}
+        style={[styles.shape, box, { tintColor: fill }]}
         accessible={false}
       />
       {label ? (
@@ -39,7 +43,7 @@ export default function OctagonMark({
           numeric
           // La casilla no crece con la letra del sistema.
           maxFontSizeMultiplier={1.15}
-          style={{ textAlign: "center", color: filled ? colors.onTint : colors.label }}
+          style={{ textAlign: "center", color: record ? pigment.ink : filled ? colors.onTint : colors.label }}
         >
           {label}
         </Txt>

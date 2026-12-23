@@ -139,12 +139,13 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 ## Progreso
 - **La escena** (`BoarScene`): panel dorado pegado a la cabecera, en los dos modos, con Heracles cargando el jabalí de Erimanto y el rey escondido en la tinaja. En la lista cuenta lo que más has subido, en proporción al primer día; en un ejercicio, tu mejor peso. Si nada ha subido, solo cuántos ejercicios hay.
 - **La lista**: el mejor peso en serif a la derecha y, si has subido, cuánto, en una etiqueta dorada debajo. El peso corporal no cuenta como subida.
-- **Un ejercicio**: su gráfica (desde 3 sesiones) y sus sesiones, sin filetes. Se abre siempre desde arriba.
+- **Un ejercicio**: su gráfica (desde 3 sesiones) y sus sesiones por escalones (`WeightSteps`): cada peso, el último arriba, con una ficha octogonal por sesión y sus reps dentro. Tocar una dice el día. El peso corporal es un solo escalón. Se abre siempre desde arriba.
 
 ## Historial
 - **El mes** (`MonthCalendar`): barniz negro de lado a lado en los dos modos, pegado a la cabecera, con sus entrenos y sus kilos. Cada día entrenado lleva el medallón de su rutina; los demás, su número, y los que faltan, más apagados. Hoy, subrayado en dorado. Con varios entrenos en un día, cuántos son.
 - Un mes cada vez: las flechas saltan a los que tienen entrenos. Así, al tocar un día el calendario no se mueve.
 - **El entreno**: el del día con marco marfil, entero debajo. Al entrar, el último.
+- **Las series** (`ExerciseSets`, también en Hoy): el peso en serif y una ficha octogonal por serie con sus reps, las mismas que se rellenan en Sesión. Hueca, calentamiento. Si ese día batió el peso de todos los anteriores, etiqueta "Récord" y las fichas de ese peso en dorado (marfil en oscuro). El peso corporal no hace récord aquí.
 
 ## Cierre
 Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".

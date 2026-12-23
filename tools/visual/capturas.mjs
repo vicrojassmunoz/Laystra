@@ -77,7 +77,7 @@ const steady = Array.from({ length: 80 }, (_, n) => n)
   .map((n) => ({
     ...trained(daysAgo(n), n % 2 ? pull : push, 200 + n),
     duration_seconds: 3400 + n * 7,
-    sets: workouts[0].sets.map((s) => ({ ...s, weight: s.unit === "bw" ? s.weight : s.weight - Math.floor(n / 14) * 0.5 })),
+    sets: workouts[0].sets.map((s, i) => ({ ...s, is_warmup: i === 5, reps: s.reps - ((n + i) % 4), weight: s.unit === "bw" ? s.weight : s.weight - Math.floor((n + 1) / 14) * 0.5 })),
   }));
 const curl = (await get("/exercises")).find((e) => e.name === "Curl martillo");
 const busyMonths = {
@@ -175,6 +175,10 @@ const REST = {
   "historial-lleno": [busyMonths, [text("Historial")]],
   "historial-dia": [busyMonths, [text("Historial"), label(/^mar 1 dic/)]],
   "historial-mes": [busyMonths, [text("Historial"), label("Mes anterior con entrenos")]],
+  "historial-abajo": [busyMonths, [text("Historial"), down(330)]],
+  "historial-record": [busyMonths, [text("Historial"), label(/^vie 11 dic/), down(330)]],
+  "progreso-toque": [busyMonths, [text("Progreso"), text("Curl martillo"), label(/^mar 15 dic/)]],
+  "progreso-abajo": [busyMonths, [text("Progreso"), text("Curl martillo"), down(420)]],
   "progreso-lleno": [busyMonths, [text("Progreso")]],
   "progreso-sube": [busyMonths, [text("Progreso"), text("Curl martillo")]],
   "14-historial": [history, [text("Historial")]],

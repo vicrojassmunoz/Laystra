@@ -1,4 +1,5 @@
 import { Exercise } from "../types/exercise";
+import { ProgressPoint } from "../types/progress";
 import { Workout } from "../types/workout";
 import { formatWeight } from "./format";
 import { toKg } from "./weightUnit";
@@ -58,4 +59,20 @@ export function topGain(overviews: Overview[]): Overview | null {
   return overviews
     .filter((o) => gainLabel(o) !== null && o.first.kg > 0)
     .reduce<Overview | null>((top, o) => (top && ratio(top) >= ratio(o) ? top : o), null);
+}
+
+export type WeightStep = { bodyweight: boolean; points: ProgressPoint[] };
+
+// Las sesiones (de más antigua a más reciente) en escalones de peso seguidos, el último
+// primero. El peso corporal es un solo escalón: lo que varía es la báscula.
+export function weightSteps(points: ProgressPoint[], unit: string): WeightStep[] {
+  const steps: (WeightStep & { key: string })[] = [];
+  for (const point of points) {
+    const own = point.unit ?? unit;
+    const key = own === "bw" ? own : `${point.best_weight} ${own}`;
+    const last = steps[steps.length - 1];
+    if (last?.key === key) last.points.push(point);
+    else steps.push({ key, bodyweight: own === "bw", points: [point] });
+  }
+  return steps.reverse();
 }

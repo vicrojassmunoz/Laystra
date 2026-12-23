@@ -1,7 +1,8 @@
 import { Exercise } from "../src/types/exercise";
 import { Workout } from "../src/types/workout";
 import { monthCells } from "../src/utils/calendar";
-import { buildOverviews, gainLabel, topGain } from "../src/utils/progress";
+import { weightRecords } from "../src/utils/workoutSummary";
+import { buildOverviews, gainLabel, topGain, weightSteps } from "../src/utils/progress";
 
 const exercise = (id: number, unit: string) => ({ id, name: `E${id}`, unit }) as Exercise;
 const workout = (id: number, date: string, sets: [number, number, boolean?][]) =>
@@ -41,4 +42,29 @@ test("el mes va de lunes a domingo, en semanas completas", () => {
   expect(cells.slice(0, 2)).toEqual([null, "2026-12-01"]);
   expect(cells).toHaveLength(35);
   expect(monthCells("2027-02")).toHaveLength(28); // lunes 1 a domingo 28
+});
+
+test("un escalón por peso seguido, el último primero; el peso corporal es uno solo", () => {
+  const point = (workout_id: number, best_weight: number, unit = "kg") => ({
+    date: "2026-12-01",
+    workout_id,
+    best_weight,
+    total_reps: 30,
+    unit,
+  });
+  const ids = (points: ReturnType<typeof point>[]) =>
+    weightSteps(points, "kg").map((s) => s.points.map((p) => p.workout_id));
+  expect(ids([point(1, 10), point(2, 10), point(3, 12), point(4, 10)])).toEqual([[4], [3], [1, 2]]);
+  expect(ids([point(1, 70, "bw"), point(2, 71, "bw")])).toEqual([[1, 2]]);
+});
+
+test("récord es superar el peso de los entrenos anteriores, no el primero ni el corporal", () => {
+  const byId = new Map([exercise(1, "kg"), exercise(3, "bw")].map((e) => [e.id, e]));
+  const first = workout(1, "2026-12-01", [[1, 100], [3, 70]]);
+  const second = workout(2, "2026-12-10", [[1, 110], [3, 72]]);
+  const third = workout(3, "2026-12-20", [[1, 110], [1, 150, true]]);
+  const all = [third, second, first];
+  expect([...weightRecords(first, all, byId)]).toEqual([]);
+  expect([...weightRecords(second, all, byId)]).toEqual([1]);
+  expect([...weightRecords(third, all, byId)]).toEqual([]);
 });

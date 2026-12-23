@@ -17,6 +17,7 @@ import { deleteWorkout, exportWorkoutsCsv, fetchWorkouts, updateWorkout } from "
 import ExercisePickerList from "../components/ExercisePickerList";
 import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
+import ExerciseSets from "../components/ExerciseSets";
 import MonthCalendar from "../components/MonthCalendar";
 import SupersetBlock from "../components/SupersetBlock";
 import { Medallion } from "../components/Figures";
@@ -48,6 +49,7 @@ import { showAlert } from "../utils/alert";
 import { shareCsv } from "../utils/shareCsv";
 import {
   summarizeByExercise,
+  weightRecords,
   workoutStats,
 } from "../utils/workoutSummary";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
@@ -496,6 +498,7 @@ export default function HistorialScreen() {
                 const figure = workoutFigure(workout.routine_id, routines);
                 const isEditing = editingWorkoutId === workout.id;
                 const stats = workoutStats(workout);
+                const records = weightRecords(workout, workouts, exerciseById);
 
                 if (isEditing) {
                   // Edición: una tarjeta por ejercicio / super-serie (mismo formato
@@ -688,14 +691,7 @@ export default function HistorialScreen() {
                     {workout.notes ? <Txt>{workout.notes}</Txt> : null}
 
                         {summarizeByExercise(workout.sets, exerciseById).map((exercise) => (
-                          <View key={exercise.exerciseId} style={styles.exerciseBlock}>
-                            <Txt variant="callout" weight="600">
-                              {exercise.name}
-                            </Txt>
-                            <Txt variant="subhead" tone="secondary" numeric>
-                              {exercise.line}
-                            </Txt>
-                          </View>
+                          <ExerciseSets key={exercise.exerciseId} exercise={exercise} record={records.has(exercise.exerciseId)} />
                         ))}
 
                         <View style={styles.actions}>
@@ -757,10 +753,9 @@ export default function HistorialScreen() {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  workout: { gap: space.xl },
+  workout: { gap: space.xxl },
   empty: { paddingTop: space.lg },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
-  exerciseBlock: { gap: 2 },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.lg },
   editBlock: { gap: space.md },
   exerciseHeader: { flexDirection: "row", alignItems: "center", gap: space.md },

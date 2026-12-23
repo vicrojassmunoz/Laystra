@@ -74,9 +74,11 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 ## Historial
 - [ ] El calendario enseña los días entrenados; tocar uno abre su entreno y las flechas cambian de mes
 - [ ] Editar y borrar un entreno desde el calendario; mientras se edita, no se puede cambiar de día
+- [ ] Cada serie es una ficha con sus reps, y un día de récord las lleva en dorado
 
 ## Progreso
 - [ ] La escena del jabalí sale entera; al abrir un ejercicio se ve desde arriba, y "Todos" vuelve a la lista
+- [ ] Tocar una ficha de una sesión dice su día y sus reps
 
 ## Análisis
 - [ ] Se ven la comparación con los 7 días anteriores, la carrera de 8 semanas y los récords

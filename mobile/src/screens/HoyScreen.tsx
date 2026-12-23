@@ -10,6 +10,7 @@ import { fetchWorkouts } from "../api/workouts";
 import { orNull } from "../offline/net";
 import { useOfflineStatus } from "../offline/status";
 import { Medallion, RestMedallion } from "../components/Figures";
+import ExerciseSets from "../components/ExerciseSets";
 import SessionClock from "../components/SessionClock";
 import Button from "../components/ui/Button";
 import { Card, SectionHeader } from "../components/ui/Card";
@@ -56,10 +57,6 @@ function longDate(iso: string): string {
 
 const useStyles = makeStyles(({ colors }) => ({
   workoutHead: { flexDirection: "row", alignItems: "center", gap: space.md },
-  exerciseBlock: {
-    marginTop: space.lg,
-    gap: 2,
-  },
   toggle: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: TOUCH },
   waterTop: { flexDirection: "row", alignItems: "center", gap: space.lg },
 }));
@@ -312,16 +309,9 @@ export default function HoyScreen() {
                   </Pressable>
 
                   {isOpen ? (
-                    <FadeInView>
+                    <FadeInView style={{ gap: space.xxl, marginTop: space.lg }}>
                       {summarizeByExercise(workout.sets, exerciseById).map((exercise) => (
-                        <View key={exercise.exerciseId} style={styles.exerciseBlock}>
-                          <Txt variant="callout" weight="600">
-                            {exercise.name}
-                          </Txt>
-                          <Txt variant="subhead" tone="secondary" numeric>
-                            {exercise.line}
-                          </Txt>
-                        </View>
+                        <ExerciseSets key={exercise.exerciseId} exercise={exercise} />
                       ))}
                     </FadeInView>
                   ) : null}

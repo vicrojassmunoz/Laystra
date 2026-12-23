@@ -125,7 +125,7 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 **Agua:** `AguaScreen` — toque en recipiente = añade su capacidad; "Ajustar" abre modal con ¼ ½ ¾ 1 y ±50 ml, y avisa si difiere de la capacidad; >1500 ml pide confirmación; editar la capacidad de un recipiente avisa (no reescribe lo registrado). CSV con `utils/shareCsv.ts`.
 
-**Historial:** `MonthCalendar` enseña un mes y abre debajo los entrenos del día elegido; mes y día salen de `chosenDate`, y si ese entreno ya no existe se abre el último. En edición, "Añadir ejercicio" abre el mismo picker (puede crear uno). `PUT /workouts/{id}` ya aceptaba sets extra. Botón "Exportar CSV" arriba: `exportWorkoutsCsv()` → `new File(Paths.cache, "laystra-workouts.csv")` + `Sharing.shareAsync`.
+**Historial:** `MonthCalendar` enseña un mes y abre debajo los entrenos del día elegido; mes y día salen de `chosenDate`, y si ese entreno ya no existe se abre el último. Las series las pinta `ExerciseSets` (también en Hoy) con `summarizeByExercise`, y el récord sale de `weightRecords`, calculado en el móvil. En edición, "Añadir ejercicio" abre el mismo picker (puede crear uno). `PUT /workouts/{id}` ya aceptaba sets extra. Botón "Exportar CSV" arriba: `exportWorkoutsCsv()` → `new File(Paths.cache, "laystra-workouts.csv")` + `Sharing.shareAsync`.
 
 **Unidades en UI:** `formatWeightUnit` (`src/utils/weightUnit.ts`) transforma `bw` en `PC`; kg/lb pasan sin cambios. Los textos con peso usan `utils/format.ts`. Tras `PUT /exercises/{id}` (`onUpdated`): Historial recarga workouts y convierte el borrador de edición; Progreso recarga `/progress`; Hoy convierte las series del draft y refresca el PR. `convertWeight` duplica `LB_TO_KG` del backend.
 
