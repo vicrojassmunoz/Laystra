@@ -2,7 +2,7 @@
 
 Lectura obligatoria antes de tocar la interfaz. Decidido con el dueño el 2026-12-22. El producto está en [PRODUCT.md](PRODUCT.md).
 
-**Estado:** toda la app lo usa. El icono y la pantalla de arranque están en `app.json`; se verán en el iPhone con el build 1.2.0.
+**Estado:** toda la app lo usa. El icono y la pantalla de arranque están en `app.json`; van en el build 1.2.0.
 
 ## Idea
 Laystra se ve como una vasija griega: figuras de cerámica ática real, planas, en negro y dorado. Referencia: el juego *Apotheon*. Al abrirla debe dar épica, orgullo y ganas de entrenar.

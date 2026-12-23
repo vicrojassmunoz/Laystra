@@ -1,21 +1,21 @@
-# Handoff — estado de Laystra (2026-12-22)
+# Handoff — estado de Laystra (2026-12-23)
 
 Documento para arrancar una sesión nueva (humana o de Claude) con todo el contexto. Léelo antes de planificar. Complementa: [PRODUCT.md](../PRODUCT.md) (quién usa la app y por qué), [DESIGN.md](../DESIGN.md) (sistema visual y de movimiento), [ROADMAP.md](ROADMAP.md) (ideas), [CHANGELOG.md](CHANGELOG.md) (qué se entregó y cuándo), `mobile/docs/ARCHITECTURE.md` y `backend/docs/ARCHITECTURE.md` (detalle técnico).
 
 ## En una frase
 
-Laystra es una app **personal** de progreso físico para iPhone (rutinas por día → sesión que registras en pocos toques → progreso). En producción está la **v3** (2026-11-07) sobre el rediseño "Native Calm": sesión rápida y persistida, descanso con alarma, hábitos, eventos, pasos, lesiones y perfil con foto.
+Laystra es una app **personal** de progreso físico para iPhone (rutinas por día → sesión que registras en pocos toques → progreso). En producción está la **v3** (2026-11-07) con el rediseño "La vasija" (2026-12-23): sesión rápida y persistida, descanso con alarma, hábitos, eventos, pasos, lesiones y perfil con foto.
 
 ## Dónde está cada cosa
 
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` a583ce3 (2026-12-22: series de calentamiento), backend desplegado y publicado con EAS Update |
+| Último estado | `main` 639d335 (2026-12-23: La vasija, 1.2.0), backend desplegado |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
-| App instalada | Build EAS `preview` `3dcb2311` (1.1.0, 2026-12-22) + EAS Update (último: 2026-12-22, series de calentamiento). Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
+| App instalada | Build EAS `preview` `92f810ce` (1.2.0, lanzado el 2026-12-23; sustituye a `3dcb2311`, 1.1.0). Los EAS Update nuevos solo llegan a la 1.2.0. Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
-| Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-22; el script rota a los 14 días) |
+| Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-23; el script rota a los 14 días) |
 
 ## v3 (2026-11-07)
 
@@ -38,6 +38,10 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 ## Series de calentamiento (2026-12-22)
 
 **Desplegado y publicado el 2026-12-22, sin probar en el iPhone.** Columna nueva `workout_sets.is_warmup`; copia previa: `laystra-2026-12-22-previa-calentamiento.db`. No cuentan para volumen, récords, progreso ni número de series.
+
+## La vasija (2026-12-23)
+
+Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](../DESIGN.md)), figura elegible por rutina, pantalla de cierre, icono y arranque. **Desplegado; sin probar en el iPhone.** Columna nueva `routines.figure`; copia previa: `laystra-2026-12-23-previa-figura.db`. Las capturas del README siguen siendo las del diseño anterior.
 
 ## Hallazgos de la revisión sin arreglar
 
@@ -100,7 +104,7 @@ mobile/src/
 
 ## Siguiente
 
-1. Comprobar en el iPhone que llega la actualización del 2026-12-22.
+1. Instalar el build 1.2.0 en el iPhone y ver icono y arranque.
 2. Terminar las pruebas de [PRUEBAS.md](PRUEBAS.md) en el iPhone.
 3. Decidir qué hacer con los hallazgos sin arreglar.
 4. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).

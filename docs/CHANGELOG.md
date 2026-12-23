@@ -4,6 +4,17 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## 2026-12-23 — La vasija (1.2.0)
+
+- Toda la app en negro y dorado, con figuras de cerámica griega y letra propia.
+- Cada rutina puede llevar una de ocho figuras.
+- Pantalla de cierre al completar el entreno, con kilos, comparación y récords.
+- Sesión más ligera: unidad y quitar ejercicio, en un menú; el error de un peso sin poner se ve arriba.
+- "Guardar y hacer otro" abre el selector; un segundo entreno seguido ya no marca récords falsos.
+- Icono y pantalla de arranque con la lambda del ánfora de Atenea.
+
+---
+
 ## 2026-12-22 — Revisión, selectores y README
 
 - Selectores de ejercicio de Sesión, Rutinas e Historial con la misma hoja y las mismas filas.
