@@ -13,8 +13,9 @@ const useStyles = makeStyles(({ colors }) => ({
   lane: { flexDirection: "row", alignItems: "center", height: RUNNER_HEIGHT + space.xs },
   date: { width: 60 },
   runner: { width: (RUNNER_HEIGHT * 213) / 294, height: RUNNER_HEIGHT, tintColor: colors.tint },
-  // Ancho fijo: la cifra no puede mover al corredor.
-  value: { width: 64, paddingLeft: space.sm },
+  // Columna fija al margen derecho: todas las calles miden lo mismo.
+  value: { width: 60, textAlign: "right" },
+  none: { flex: 1, textAlign: "right" },
 }));
 
 // Las semanas, a la carrera: una calle por semana, y el corredor tan lejos como los
@@ -36,13 +37,13 @@ export default function WeekRace({ weeks }: { weeks: WeekVolume[] }) {
               <>
                 <View style={{ flex: reach }} />
                 <Image source={RUNNER} style={styles.runner} accessible={false} />
+                <View style={{ flex: 1 - reach }} />
                 <Txt weight="700" numeric numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.value}>
                   {formatVolume(week.tonnage)}
                 </Txt>
-                <View style={{ flex: 1 - reach }} />
               </>
             ) : (
-              <Txt variant="subhead" tone="secondary">
+              <Txt variant="subhead" tone="secondary" style={styles.none}>
                 {week.workouts > 0 ? "Sin peso" : "Sin entrenos"}
               </Txt>
             )}

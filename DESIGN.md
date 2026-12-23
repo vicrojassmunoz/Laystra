@@ -132,7 +132,7 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 
 - **La escena**: barniz negro de lado a lado en los dos modos, pegado a la cabecera, con los kilos de 7 días (56 pt) y el atleta entero (`Athlete`), de pie sobre la línea dorada del suelo. En su cuerpo, dorado es lo entrenado en 7 días y bronce lo que no; las pesas, en marfil.
 - **Los músculos**: su leyenda, en dos columnas, de más a menos kilos. Octógono relleno, entrenado; hueco, no. Tocar uno lo enciende en marfil en el cuerpo. Cardio no está en el cuerpo y no se toca.
-- **Ocho semanas**: una carrera (`WeekRace`). Una calle por semana y un corredor de la escena de Home, tan lejos como los kilos; la mejor semana llega a la meta. Sin entrenos no hay corredor.
+- **Ocho semanas**: una carrera (`WeekRace`). Una calle por semana y un corredor de la escena de Home, tan lejos como los kilos; la mejor semana llega a la meta, junto a los pesos, que van en columna al margen derecho. Sin entrenos no hay corredor.
 - **Los récords**: panel dorado que cierra la pantalla, con Nike en medallón, el último en grande y los demás debajo. Sin récords no está.
 
 ## Cierre
