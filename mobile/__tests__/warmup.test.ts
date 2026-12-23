@@ -62,7 +62,10 @@ test("el resumen lo enseña aparte y no lo suma", () => {
     ],
   };
   expect(workoutStats(workout)).toEqual({ exercises: 1, sets: 1, volumeKg: 480 });
-  expect(summarizeByExercise(workout.sets, new Map())[0].line).toBe("Calent. 20 kg × 10\n60 kg × 8");
+  expect(summarizeByExercise(workout.sets, new Map())[0].runs).toEqual([
+    { weight: "20 kg", reps: [10], warmup: true, top: false },
+    { weight: "60 kg", reps: [8], warmup: false, top: true },
+  ]);
 });
 
 test("la siguiente serie distingue calentamiento de efectivas", () => {

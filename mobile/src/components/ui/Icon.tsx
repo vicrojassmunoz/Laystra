@@ -18,6 +18,7 @@ const ICONS = {
   steps: { sf: "figure.walk", ion: "walk-outline" },
   week: { sf: "calendar", ion: "calendar-outline" },
   chevron: { sf: "chevron.right", ion: "chevron-forward" },
+  back: { sf: "chevron.left", ion: "chevron-back" },
   play: { sf: "play.fill", ion: "play" },
   pause: { sf: "pause.fill", ion: "pause" },
   stop: { sf: "stop.fill", ion: "stop" },

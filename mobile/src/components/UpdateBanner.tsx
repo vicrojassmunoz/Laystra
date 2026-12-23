@@ -34,7 +34,7 @@ export default function UpdateBanner() {
   if (!isUpdatePending) return null;
 
   return (
-    <Card>
+    <Card rule={false}>
       <Txt variant="subhead" weight="600">
         Hay una versión nueva lista.
       </Txt>

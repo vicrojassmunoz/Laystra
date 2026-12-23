@@ -40,9 +40,9 @@ const MEDALLIONS: Record<Figure, { light: ImageSourcePropType; dark: ImageSource
   },
 };
 
-const EMPTY = {
-  light: require("../../assets/figuras/medallon-vacio-claro.png"),
-  dark: require("../../assets/figuras/medallon-vacio-oscuro.png"),
+const REST = {
+  light: require("../../assets/figuras/medallon-descanso-claro.png"),
+  dark: require("../../assets/figuras/medallon-descanso-oscuro.png"),
 };
 
 const SCENES: Record<Figure, { source: ImageSourcePropType; ratio: number; ground: string }> = {
@@ -96,6 +96,7 @@ const useStyles = makeStyles(() => ({
     borderTopWidth: 3,
     borderBottomWidth: 3,
   },
+  bare: { borderTopWidth: 0, borderBottomWidth: 0 },
   fill: { width: "100%", height: "100%" },
 }));
 
@@ -122,12 +123,15 @@ export function Medallion({
   );
 }
 
-// Escena a todo el ancho. Una por pantalla como mucho.
-export function Scene({ figure }: { figure: Figure }) {
+// El fondo sobre el que está pintada la escena.
+export const sceneGround = (figure: Figure): string => SCENES[figure].ground;
+
+// Escena a todo el ancho. Una por pantalla como mucho. framed=false si ya va entre cenefas.
+export function Scene({ figure, framed = true }: { figure: Figure; framed?: boolean }) {
   const styles = useStyles();
   const { source, ratio, ground } = SCENES[figure];
   return (
-    <View style={[styles.scene, { aspectRatio: ratio, backgroundColor: ground }]}>
+    <View style={[styles.scene, !framed && styles.bare, { aspectRatio: ratio, backgroundColor: ground }]}>
       <Image source={source} style={styles.fill} resizeMode="contain" accessible={false} />
     </View>
   );
@@ -145,8 +149,9 @@ export function Letter({ size }: { size: number }) {
   );
 }
 
-// Un día sin entreno: el cero de los papiros griegos, que marcaba un hueco vacío.
-export function EmptyMedallion({ size, onInk = false }: { size: number; onInk?: boolean }) {
+// Un día sin entreno: Heracles recostado en el banquete, en bronce para que brillen
+// los días entrenados.
+export function RestMedallion({ size, onInk = false }: { size: number; onInk?: boolean }) {
   const { isDark } = useTheme();
-  return <Image source={EMPTY[isDark || onInk ? "dark" : "light"]} style={{ width: size, height: size }} accessible={false} />;
+  return <Image source={REST[isDark || onInk ? "dark" : "light"]} style={{ width: size, height: size }} accessible={false} />;
 }

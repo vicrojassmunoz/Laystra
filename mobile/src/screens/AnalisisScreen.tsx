@@ -1,17 +1,17 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useRef, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { fetchAnalyticsSummary } from "../api/analytics";
-import BarChart from "../components/BarChart";
-import { Card, Section } from "../components/ui/Card";
-import { Scene } from "../components/Figures";
-import ProgressBar from "../components/ui/ProgressBar";
-import Row from "../components/ui/Row";
+import { Athlete, onBody } from "../components/Athlete";
+import { Medallion } from "../components/Figures";
+import WeekRace from "../components/WeekRace";
+import OctagonMark from "../components/ui/OctagonMark";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
-import { makeStyles, space } from "../theme/theme";
-import { AnalyticsSummary } from "../types/analytics";
+import { haptic } from "../motion/motion";
+import { makeStyles, pigment, space } from "../theme/theme";
+import { AnalyticsSummary, RecentPr } from "../types/analytics";
 import { MUSCLE_GROUP_ORDER } from "../utils/exercisePicker";
 import { agoLabel, dayLabel, formatSetLine, formatVolume, num } from "../utils/format";
 
@@ -22,16 +22,60 @@ type State =
 
 const MAX_RECORDS = 5;
 
-const useStyles = makeStyles(() => ({
-  scene: { marginHorizontal: -space.xxl },
-  muscle: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 50, paddingVertical: space.sm },
-  muscleLabel: { width: 96 },
-  muscleBar: { flex: 1 },
-  muscleValue: { minWidth: 56, textAlign: "right" },
+// "lun 14 sept · peso y volumen"
+function recordDetail(pr: RecentPr): string {
+  const kinds = [pr.is_weight_pr ? "peso" : null, pr.is_volume_pr ? "volumen" : null];
+  return `${dayLabel(pr.date)} · ${kinds.filter(Boolean).join(" y ")}`;
+}
+
+function workoutsLabel(count: number): string {
+  return count === 0 ? "Sin entrenos" : `${count} ${count === 1 ? "entreno" : "entrenos"}`;
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  // La escena toca la cabecera.
+  content: { paddingTop: 0, gap: space.block },
+  // Con récords, el panel dorado llega hasta el final.
+  closed: { paddingBottom: 0 },
+  block: { gap: space.xl },
+  // Barniz negro en los dos modos, y el atleta de pie sobre la línea dorada del suelo.
+  scene: {
+    marginHorizontal: -space.xxl,
+    paddingTop: space.lg,
+    backgroundColor: pigment.ink,
+    borderBottomWidth: 3,
+    borderBottomColor: pigment.gold,
+  },
+  sceneText: { paddingHorizontal: space.xxl },
+  figure: { color: pigment.ivory, fontSize: 56, lineHeight: 72 },
+  ivory: { color: pigment.ivory },
+  muscles: { flexDirection: "row", flexWrap: "wrap", marginTop: space.lg - space.block, marginHorizontal: -space.sm },
+  muscle: {
+    width: "50%",
+    minHeight: 60,
+    padding: space.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+  },
+  chosen: { backgroundColor: colors.surface },
+  muscleText: { flex: 1 },
+  // Los récords cierran la pantalla sobre dorado, como los cuadros del friso.
+  records: {
+    marginHorizontal: -space.xxl,
+    padding: space.xxl,
+    paddingBottom: space.block,
+    gap: space.xl,
+    backgroundColor: pigment.gold,
+  },
+  recordsHead: { flexDirection: "row", alignItems: "center", gap: space.md },
+  recordsTitle: { flex: 1, color: pigment.ink },
+  ink: { color: pigment.ink },
 }));
 
 export default function AnalisisScreen() {
   const styles = useStyles();
+  const [selected, setSelected] = useState<string | null>(null);
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
 
@@ -67,14 +111,9 @@ export default function AnalisisScreen() {
 
   const { data } = state;
 
-  const weeks = data.weekly_tonnage ?? [];
-  const previousTonnage = weeks.length > 1 ? weeks[weeks.length - 2].tonnage : 0;
-  const change =
-    previousTonnage > 0 ? Math.round((data.week_tonnage / previousTonnage - 1) * 100) : null;
-  const maxWeek = Math.max(0, ...weeks.map((w) => w.tonnage));
-  // Con una sola semana con datos no hay tendencia que enseñar.
-  const showTrend = weeks.filter((w) => w.tonnage > 0).length > 1;
-  const records = data.recent_prs;
+  const records = (data.recent_prs ?? []).slice(0, MAX_RECORDS);
+  const hiddenRecords = (data.recent_prs?.length ?? 0) - records.length;
+  const [latest, ...olderRecords] = records;
 
   // El backend devuelve las listas en el orden de MUSCLE_GROUPS; se indexa por
   // etiqueta y se recorre MUSCLE_GROUP_ORDER para no depender de ese orden.
@@ -82,110 +121,120 @@ export default function AnalisisScreen() {
   const gapByLabel = new Map(
     data.days_since_trained.map((g) => [g.muscle_group, g.days_since_trained])
   );
-  const maxTonnage = Math.max(0, ...data.volume_by_muscle.map((v) => v.tonnage));
 
-  // Un músculo, una fila: primero lo trabajado esta semana, de más a menos; después
-  // el resto, del más reciente al más antiguo (sin registros, al final).
-  const muscles = MUSCLE_GROUP_ORDER.map((label) => ({
-    label,
-    tonnage: volumeByLabel.get(label) ?? 0,
-    days: gapByLabel.get(label) ?? null,
-  })).sort((a, b) => b.tonnage - a.tonnage || (a.days ?? Infinity) - (b.days ?? Infinity) || 0);
+  // Entrenado se decide por fecha y no por kilos: una plancha trabaja el core sin mover peso.
+  // Primero lo que más kilos lleva; al final, lo que lleva más tiempo sin tocarse.
+  const muscles = MUSCLE_GROUP_ORDER.map((label) => {
+    const days = gapByLabel.get(label) ?? null;
+    return { label, days, tonnage: volumeByLabel.get(label) ?? 0, trained: days !== null && days < 7 };
+  }).sort((a, b) => b.tonnage - a.tonnage || (a.days ?? 1e6) - (b.days ?? 1e6));
+  const trained = new Set(muscles.filter((m) => m.trained).map((m) => m.label));
+
+  const weeks = data.weekly_tonnage ?? [];
+  const current = weeks[weeks.length - 1];
+  const previous = weeks[weeks.length - 2]?.tonnage ?? 0;
+  const change =
+    previous > 0 && data.week_tonnage > 0 ? Math.round((data.week_tonnage / previous - 1) * 100) : null;
+  // Con una sola semana con datos no hay nada que comparar.
+  const showWeeks = weeks.filter((w) => w.tonnage > 0).length > 1;
 
   return (
-    <Screen>
-      <Card rule={false}>
-        <Txt variant="title3" accessibilityRole="header">
-          Volumen esta semana
-        </Txt>
-        <Txt variant="largeTitle" numeric>
-          {formatVolume(data.week_tonnage)}
-        </Txt>
-        <Txt variant="subhead" tone="secondary">
-          Peso × repeticiones, últimos 7 días
-        </Txt>
-        {change !== null ? (
-          <Txt variant="subhead" numeric>
-            {change === 0 ? "Igual que" : `${num(Math.abs(change))} % ${change > 0 ? "más" : "menos"} que`} los 7
-            días anteriores
+    <Screen contentStyle={[styles.content, latest ? styles.closed : null]}>
+      <View style={styles.scene}>
+        <View style={styles.sceneText} accessible>
+          <Txt variant="subhead" style={styles.ivory}>
+            {`Últimos 7 días${current ? `, ${workoutsLabel(current.workouts).toLowerCase()}` : ""}`}
           </Txt>
-        ) : null}
-        {showTrend ? (
-          <BarChart
-            bars={weeks.map((w) => ({ value: w.tonnage }))}
-            height={88}
-            maxLabel={formatVolume(maxWeek)}
-            endLabel="Últimas 8 semanas"
-            accessibilityLabel={`Volumen de las últimas 8 semanas: ${weeks
-              .map((w) => formatVolume(w.tonnage))
-              .join(", ")}`}
-          />
-        ) : null}
-      </Card>
-
-      {/* La única figura de la pantalla, y solo cuando hay algo que celebrar. */}
-      {records && records.length > 0 ? (
-        <View style={styles.scene}>
-          <Scene figure="heracles" />
+          <Txt variant="largeTitle" numeric maxFontSizeMultiplier={1.3} style={styles.figure}>
+            {formatVolume(data.week_tonnage)}
+          </Txt>
+          {change !== null ? (
+            <Txt variant="subhead" numeric style={styles.ivory}>
+              {`${change === 0 ? "Igual que" : `${num(Math.abs(change))} % ${change > 0 ? "más" : "menos"} que`} los 7 anteriores`}
+            </Txt>
+          ) : null}
         </View>
-      ) : null}
-      {records ? (
-        <Section
-          title="Récords de los últimos 30 días"
-          footer={
-            records.length > MAX_RECORDS
-              ? `Y ${records.length - MAX_RECORDS} más en este periodo.`
-              : undefined
-          }
-        >
-          {records.length === 0 ? (
-            <Row title="Sin récords nuevos" titleTone="secondary" />
-          ) : (
-            records.slice(0, MAX_RECORDS).map((pr) => (
-              <Row
-                key={`${pr.exercise_id}-${pr.date}-${pr.weight}-${pr.reps}`}
-                title={pr.exercise_name}
-                subtitle={`${dayLabel(pr.date)} · ${[
-                  pr.is_weight_pr ? "peso" : null,
-                  pr.is_volume_pr ? "volumen" : null,
-                ]
-                  .filter(Boolean)
-                  .join(" y ")}`}
-                value={formatSetLine(pr.weight, pr.unit, pr.reps)}
-              />
-            ))
-          )}
-        </Section>
-      ) : null}
+        <Athlete trained={trained} selected={selected} />
+      </View>
 
-      <Section title="Por músculo, 7 días">
-        {muscles.map(({ label, tonnage, days }) => {
-          const last = days === null ? "Sin registros" : agoLabel(days);
-          return tonnage > 0 ? (
-            <View key={label} style={styles.muscle}>
-              <View style={styles.muscleLabel}>
-                <Txt>{label}</Txt>
-                <Txt variant="footnote" tone="secondary">
-                  {last}
+      {/* La leyenda del atleta: octógono relleno, dorado en su cuerpo; hueco, bronce. */}
+      <View style={styles.muscles}>
+        {muscles.map(({ label, days, tonnage, trained: done }) => {
+          const chosen = selected === label;
+          return (
+            <Pressable
+              key={label}
+              disabled={!onBody(label)}
+              onPress={() => {
+                haptic.tick();
+                setSelected(chosen ? null : label);
+              }}
+              accessibilityRole={onBody(label) ? "button" : undefined}
+              accessibilityState={{ selected: chosen }}
+              style={[styles.muscle, chosen && styles.chosen]}
+            >
+              <OctagonMark filled={done} size={20} />
+              <View style={styles.muscleText}>
+                <Txt weight="700">{label}</Txt>
+                <Txt variant="footnote" tone="secondary" numeric>
+                  {days === null
+                    ? "Sin registros"
+                    : tonnage > 0
+                      ? `${formatVolume(tonnage)}, ${agoLabel(days)}`
+                      : agoLabel(days)}
                 </Txt>
               </View>
-              <View style={styles.muscleBar}>
-                <ProgressBar value={maxTonnage > 0 ? tonnage / maxTonnage : 0} />
-              </View>
-              <Txt weight="700" numeric style={styles.muscleValue}>
-                {formatVolume(tonnage)}
-              </Txt>
-            </View>
-          ) : (
-            <View key={label} style={styles.muscle}>
-              <Txt style={styles.muscleBar}>{label}</Txt>
-              <Txt variant="subhead" tone="secondary">
-                {last}
-              </Txt>
-            </View>
+            </Pressable>
           );
         })}
-      </Section>
+      </View>
+
+      {showWeeks ? (
+        <View style={styles.block}>
+          <Txt variant="title2" accessibilityRole="header">
+            Ocho semanas
+          </Txt>
+          <WeekRace weeks={weeks} />
+        </View>
+      ) : null}
+
+      {latest ? (
+        <View style={styles.records}>
+          <View style={styles.recordsHead}>
+            {/* Nike, la victoria: solo sale con un récord, como en el cierre. */}
+            <Medallion figure="nike" size={72} onInk />
+            <Txt variant="title2" accessibilityRole="header" style={styles.recordsTitle}>
+              Récords de los últimos 30 días
+            </Txt>
+          </View>
+          <View accessible>
+            <Txt weight="700" style={styles.ink}>
+              {latest.exercise_name}
+            </Txt>
+            <Txt variant="largeTitle" numeric style={styles.ink}>
+              {formatSetLine(latest.weight, latest.unit, latest.reps)}
+            </Txt>
+            <Txt variant="subhead" style={styles.ink}>
+              {recordDetail(latest)}
+            </Txt>
+          </View>
+          {olderRecords.map((pr) => (
+            <View key={`${pr.exercise_id}-${pr.date}-${pr.weight}-${pr.reps}`} accessible>
+              <Txt weight="700" numeric style={styles.ink}>
+                {`${pr.exercise_name}, ${formatSetLine(pr.weight, pr.unit, pr.reps)}`}
+              </Txt>
+              <Txt variant="footnote" style={styles.ink}>
+                {recordDetail(pr)}
+              </Txt>
+            </View>
+          ))}
+          {hiddenRecords > 0 ? (
+            <Txt variant="footnote" style={styles.ink}>
+              {`Y ${hiddenRecords} más en este periodo.`}
+            </Txt>
+          ) : null}
+        </View>
+      ) : null}
     </Screen>
   );
 }

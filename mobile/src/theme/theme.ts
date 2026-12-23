@@ -80,7 +80,8 @@ export const type = {
 
 export type TypeVariant = keyof typeof type;
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
+// `block`: el aire entre bloques, que hace de separador (no hay filetes).
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, block: 40 } as const;
 // Hojas inferiores: velo detrás, y fondo con filete del color de acento.
 export const SCRIM = "rgba(17,14,9,0.6)";
 export const sheetSurface = (colors: Colors): ViewStyle => ({

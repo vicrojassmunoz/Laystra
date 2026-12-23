@@ -36,7 +36,7 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 | `RoutinesScreen` | `exercises`, `routines` |
 | `ScheduleScreen` | `schedule`, `routines` |
 | `HistorialScreen` | `exercises`, `routines`, `workouts` (`GET /workouts/export`) |
-| `ProgressScreen` | `exercises`, `progress` |
+| `ProgressScreen` | `exercises`, `workouts` (lista, con `utils/progress.ts`), `progress` (detalle) |
 | `EventosScreen` | `goals` |
 | `HabitosScreen` | `habits` (CRUD, `/habits/today`, `/habits/{id}/log`), y `syncHabitReminders` al guardar |
 | `UserScreen` (Perfil) | `bodyMetrics`, `workouts` (export CSV), `water` (export CSV); `InjuriesSection` → `injuries`; foto/nombre solo locales (`utils/profilePhoto.ts`); descanso por defecto solo local (`utils/restTimer.ts`) |
@@ -48,8 +48,8 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 - `src/screens/` — una pantalla por fichero; refetch con `useFocusEffect`
 - `src/api/` — un módulo por recurso REST; patrón `fetch` + `buildErrorMessage` (`http.ts`)
 - `src/types/` — tipos TS (excepto `TodayResponse`, que vive en `api/today.ts`). `types/exercise.ts` define `WeightUnit = "kg" | "lb" | "bw"`.
-- `src/components/` — `ExercisePickerList` (buscador, grupos, alta/edición de ejercicios; avisa de lesiones activas), `SupersetBlock` (`collapsed` en Hoy post-save), `MenuTile`, `PrBadge`, `SessionBar` / `SessionClock` / `SessionPill`, `SheetHeader` (cabecera de hoja modal: título + "Cerrar" siempre visible, fuera de cualquier `ScrollView`; la monta `ui/Sheet`), `BarChart` (Progreso y BodyProgress), `PickerField` (fecha/hora opcional: `datetimepicker` nativo, texto en web)
-- `src/components/profile/` — `Avatar` (foto redonda; cae a iniciales o icono si no hay foto o falla la carga), `BodyProgress` (inicio vs ahora, variación, tendencia 30 días y gráfica del peso), `InjuriesSection` (CRUD de lesiones en hoja modal)
+- `src/components/` — `ExercisePickerList` (buscador, grupos, alta/edición de ejercicios; avisa de lesiones activas), `SupersetBlock` (`collapsed` en Hoy post-save), `MenuTile`, `PrBadge`, `SessionBar` / `SessionClock` / `SessionPill`, `SheetHeader` (cabecera de hoja modal: título + "Cerrar" siempre visible, fuera de cualquier `ScrollView`; la monta `ui/Sheet`), `BarChart` (BodyProgress), `LaurelBranch` (sesiones de un ejercicio en Progreso), `Ornament` (cenefas), `PickerField` (fecha/hora opcional: `datetimepicker` nativo, texto en web)
+- `src/components/profile/` — `Avatar` (foto en octógono, también en la barra de Home; cae a iniciales o a la letra si no hay foto o falla la carga), `BodyProgress` (inicio vs ahora, variación, tendencia 30 días y gráfica del peso), `InjuriesSection` (CRUD de lesiones en hoja modal)
 - `src/utils/` — `number.ts` (leer la coma decimal), `format.ts` (escribir cifras, pesos y fechas), `exercisePicker.ts` (grupos musculares), `superset.ts`, `weightUnit.ts` (etiqueta de unidad), `date.ts` (`isoOf`, `todayIsoDate`), `duration.ts`, `events.ts`, `injuryMap.ts`, `useActiveInjuries.ts`, `profilePhoto.ts`, `steps.ts` + `useSteps.ts`, `habitReminders.ts` + `useHabitReminders.ts`, `restTimer.ts` (descanso por defecto), `rest.ts` (descanso real antes de cada serie), `editGroups.ts` (grupos editables de Historial, uno por ejercicio, super-serie y unidad; peso corporal para PC), `useOnNewDay.ts` (recarga Sesión y Hábitos al volver de segundo plano en otro día), `useKeyboardVisible.ts` (true mientras hay teclado; iOS usa `keyboardWill*` para reajustar a la vez que la animación; lo usa `ExercisePickerList`)
 - `src/config.ts` — `EXPO_PUBLIC_API_URL`
 
@@ -125,11 +125,11 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 **Agua:** `AguaScreen` — toque en recipiente = añade su capacidad; "Ajustar" abre modal con ¼ ½ ¾ 1 y ±50 ml, y avisa si difiere de la capacidad; >1500 ml pide confirmación; editar la capacidad de un recipiente avisa (no reescribe lo registrado). CSV con `utils/shareCsv.ts`.
 
-**Historial:** en edición, "Añadir ejercicio" abre el mismo picker (puede crear uno). `PUT /workouts/{id}` ya aceptaba sets extra. Botón "Exportar CSV" arriba: `exportWorkoutsCsv()` → `new File(Paths.cache, "laystra-workouts.csv")` + `Sharing.shareAsync`.
+**Historial:** `MonthCalendar` enseña un mes y abre debajo los entrenos del día elegido; mes y día salen de `chosenDate`, y si ese entreno ya no existe se abre el último. Las series las pinta `ExerciseBands` (también en Hoy) con `summarizeByExercise`, y el récord sale de `weightRecords`, calculado en el móvil. En edición, "Añadir ejercicio" abre el mismo picker (puede crear uno). `PUT /workouts/{id}` ya aceptaba sets extra. Botón "Exportar CSV" arriba: `exportWorkoutsCsv()` → `new File(Paths.cache, "laystra-workouts.csv")` + `Sharing.shareAsync`.
 
 **Unidades en UI:** `formatWeightUnit` (`src/utils/weightUnit.ts`) transforma `bw` en `PC`; kg/lb pasan sin cambios. Los textos con peso usan `utils/format.ts`. Tras `PUT /exercises/{id}` (`onUpdated`): Historial recarga workouts y convierte el borrador de edición; Progreso recarga `/progress`; Hoy convierte las series del draft y refresca el PR. `convertWeight` duplica `LB_TO_KG` del backend.
 
-**Análisis:** `week_tonnage` se muestra en kg. El backend normaliza lb a kg y trata bw como kg antes de calcularlo, por lo que la etiqueta sigue siendo correcta. Muestra además la variación frente a los 7 días anteriores, barras de 8 semanas (`weekly_tonnage`, si hay al menos dos con datos) y los récords de 30 días (`recent_prs`, máx. 5). Ambos campos son opcionales en el tipo: con un backend sin desplegar la pantalla queda como antes.
+**Análisis:** `week_tonnage` se muestra en kg. El backend normaliza lb a kg y trata bw como kg antes de calcularlo, por lo que la etiqueta sigue siendo correcta. Muestra además la variación frente a los 7 días anteriores, las 8 semanas como una carrera (`components/WeekRace.tsx`, con `weekly_tonnage`, si hay al menos dos con datos), el cuerpo del atleta teñido por músculos (`components/Athlete.tsx`) y los récords de 30 días (`recent_prs`, máx. 5). Ambos campos son opcionales en el tipo: con un backend sin desplegar la pantalla queda como antes.
 
 ## Sistema de diseño
 

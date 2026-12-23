@@ -6,7 +6,7 @@ import { SCRIM, makeStyles, sheetSurface, space } from "../theme/theme";
 import { Routine } from "../types/routine";
 import { ScheduleEntry } from "../types/schedule";
 import { figureFor } from "../utils/figure";
-import { EmptyMedallion, Medallion } from "./Figures";
+import { RestMedallion, Medallion } from "./Figures";
 import Button from "./ui/Button";
 import { Section } from "./ui/Card";
 import OctagonMark from "./ui/OctagonMark";
@@ -76,7 +76,7 @@ export default function DaySheet({ day, schedule, routines, onClose, onSaved }: 
                 <Row
                   key={routine?.id ?? "descanso"}
                   leading={
-                    routine ? <Medallion figure={figureFor(routine)} size={52} /> : <EmptyMedallion size={52} />
+                    routine ? <Medallion figure={figureFor(routine)} size={52} /> : <RestMedallion size={52} />
                   }
                   title={routine?.name ?? "Descanso"}
                   subtitle={
