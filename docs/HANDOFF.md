@@ -45,7 +45,7 @@ Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](
 
 ## Pantallas con figuras, sin filetes (2026-12-23)
 
-Análisis (atleta y carrera), Agua (ánforas), Hoy, Hábitos, Semana, Progreso (jabalí y rama de laurel) e Historial (calendario y entrenos como vasijas). El descanso es Heracles recostado. Solo JS e imágenes. **Publicado por EAS Update sin haberlo probado en el iPhone: hay animaciones nuevas y muchas imágenes teñidas ([PRUEBAS.md](PRUEBAS.md)).** Si algo falla, republicar la actualización anterior: `npx eas-cli update:republish --channel preview` y elegirla.
+Análisis (atleta y carrera), Agua (ánforas), Hoy, Hábitos, Semana, Progreso (jabalí y rama de laurel) e Historial (calendario y entrenos como vasijas). El descanso es Heracles recostado. Solo JS e imágenes. **Publicado por EAS Update sin haberlo probado en el iPhone: hay animaciones nuevas y muchas imágenes teñidas ([PRUEBAS.md](PRUEBAS.md)).** Es la primera actualización de la 1.3.0; si algo falla, volver a lo que trae el build: `npx eas-cli update:roll-back-to-embedded --channel preview --runtime-version 1.3.0 --platform ios`, desde `mobile/`.
 
 Siguen con filetes: Rutinas, Eventos, Perfil, Sesión (y la edición de Historial, que comparte formulario), el cierre y los selectores.
 
