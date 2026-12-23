@@ -33,6 +33,9 @@ Los routers ya no importan un store singleton; reciben `db: Session = Depends(ge
 ### `app/routers/health.py`
 - `GET /health` → `{"status": "ok"}`
 
+### `app/routers/app_build.py`
+- `GET /app-build` → `{version, manifest_url}` del último build de iOS, o `null` si no hay ninguno anunciado. Lee `app-build.json` junto a la base de datos (en Docker, `/data`); lo escribe `npm run anunciar` desde `mobile/`. Pide clave como el resto: con el id del build se descarga la app.
+
 ### `app/routers/exercises.py` (prefix `/exercises`)
 - `GET /exercises` → lista de `Exercise`. Un ejercicio sin clasificar (backfill que no encontró match por nombre, ver "Estado" → "Backfill de datos ad-hoc") sale con `muscle_group_primary: null`, no rompe la lista entera — antes de este fix daba 500 (`ResponseValidationError`) en cuanto existiera una sola fila así, porque el schema de respuesta lo declaraba obligatorio (ver "Modelo de datos" → "Schemas Pydantic"). Cubierto por `tests/test_exercises.py::test_list_exercises_with_unclassified_exercise_returns_null_not_500`.
 - `POST /exercises` → crea un `Exercise` (201) desde `ExerciseCreate`. `muscle_group_primary` es obligatorio en el body (`Literal` de 8 valores, ver "Modelo de datos"); `unit` acepta exclusivamente `kg`, `lb` o `bw`. Un payload sin grupo principal o con otra unidad da 422.

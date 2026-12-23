@@ -46,6 +46,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "actualizar": "npx eas-cli update --channel preview --environment preview --platform ios",
+    "anunciar": "node scripts/anunciar.mjs",
     "typecheck": "tsc --noEmit",
     "test": "jest"
   },
