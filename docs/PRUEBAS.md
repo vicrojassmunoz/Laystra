@@ -65,6 +65,9 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] La foto sigue tras cerrar y reabrir
 - [ ] Una lesión en rodilla avisa al añadir sentadilla; al desactivarla, no
 
+## Descanso
+- [ ] Los días sin entreno llevan a Heracles recostado en Home y Semana, y se distinguen de los entrenados de un vistazo
+
 ## Agua
 - [ ] Al añadir agua, el ánfora sube con suavidad en Agua; Home, Hoy y Hábitos enseñan el mismo nivel
 

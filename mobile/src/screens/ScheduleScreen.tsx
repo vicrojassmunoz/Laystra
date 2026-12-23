@@ -7,7 +7,7 @@ import DaySheet from "../components/DaySheet";
 import { Section } from "../components/ui/Card";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
-import { EmptyMedallion, Medallion } from "../components/Figures";
+import { RestMedallion, Medallion } from "../components/Figures";
 import Tag from "../components/ui/Tag";
 import { figureFor } from "../utils/figure";
 import { Routine } from "../types/routine";
@@ -65,7 +65,7 @@ export default function ScheduleScreen() {
 
   return (
     <Screen>
-      <Section>
+      <Section rule={false}>
         {sorted.map((entry) => {
           const routine = routines.find((r) => r.id === entry.routine_id);
           const isToday = entry.day === todayIndex;
@@ -73,7 +73,7 @@ export default function ScheduleScreen() {
             <Row
               key={entry.day}
               leading={
-                routine ? <Medallion figure={figureFor(routine)} size={52} /> : <EmptyMedallion size={52} />
+                routine ? <Medallion figure={figureFor(routine)} size={52} /> : <RestMedallion size={52} />
               }
               title={DAY_LABELS[entry.day]}
               subtitle={

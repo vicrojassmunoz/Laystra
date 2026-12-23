@@ -8,7 +8,7 @@ export default function OfflineBanner() {
   if (!offline && pending === 0) return null;
 
   return (
-    <Card>
+    <Card rule={false}>
       {offline ? (
         <Txt variant="subhead" tone="warning" weight="600">
           Sin conexión: usando los datos guardados en el móvil.

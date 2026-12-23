@@ -11,7 +11,7 @@ Desde la raíz del repo, con `uv run --no-project --with pillow python tools/fig
 | `atleta.py` | `mobile/assets/figuras` | El atleta de Análisis, cortado por músculos |
 | `anfora.py` | `mobile/assets/figuras` | El ánfora del agua: contorno e interior |
 | `corredor.py` | `mobile/assets/figuras` | El corredor de las semanas de Análisis |
-| `vacio.py` | `mobile/assets/figuras` | El cero de los días vacíos |
+| `descanso.py` | `mobile/assets/figuras` | Heracles recostado, para los días sin entreno |
 | `icono.py` | `mobile/assets` | El icono (trazado en `casco.py`) y `casco.svg` |
 | `letra_salida.py` | `mobile/assets` | La letra (trazado en `letra.py`): arranque, avatar y `marca.svg` |
 

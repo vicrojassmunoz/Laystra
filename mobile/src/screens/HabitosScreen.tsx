@@ -279,7 +279,7 @@ export default function HabitosScreen() {
     const { habit } = item;
     const ratio = item.target ? item.progress / item.target : item.done ? 1 : 0;
     return (
-      <Card key={habit.id}>
+      <Card rule={false} key={habit.id}>
         <View style={styles.itemRow}>
           {habit.kind === "check" ? (
             <Pressable
@@ -335,7 +335,7 @@ export default function HabitosScreen() {
   }
 
   return (
-    <Screen>
+    <Screen contentStyle={{ gap: space.block }}>
       {formOpen ? (
         <Card rule={false}>
           <Txt variant="title3">{editing ? "Editar hábito" : "Nuevo hábito"}</Txt>
@@ -430,7 +430,7 @@ export default function HabitosScreen() {
 
       {/* Con el formulario abierto no se enseña la lista: se edita sin buscarlo. */}
       {!formOpen && today.length > 0 ? (
-        <View style={{ gap: space.md }}>
+        <View style={{ gap: space.xl }}>
           <SectionHeader>Hoy</SectionHeader>
           {today.map(renderItem)}
         </View>
@@ -441,10 +441,10 @@ export default function HabitosScreen() {
       ) : null}
 
       {!formOpen && inactive.length > 0 ? (
-        <View style={{ gap: space.md }}>
+        <View style={{ gap: space.xl }}>
           <SectionHeader>{`Desactivados (${inactive.length})`}</SectionHeader>
           {inactive.map((h) => (
-            <Card key={h.id}>
+            <Card rule={false} key={h.id}>
               <View style={styles.itemRow}>
                 <View style={{ flex: 1 }}>
                   <Txt variant="headline" tone="secondary">

@@ -43,10 +43,13 @@ export function SectionHeader({ children }: { children: string }) {
 export function Section({
   title,
   footer,
+  rule = true,
   children,
 }: {
   title?: string;
   footer?: string;
+  // false: las filas se separan solo con aire.
+  rule?: boolean;
   children: ReactNode;
 }) {
   const styles = useStyles();
@@ -56,7 +59,7 @@ export function Section({
     <View>
       {title ? <SectionHeader>{title}</SectionHeader> : null}
       {items.map((child, index) => (
-        <View key={index} style={styles.row}>
+        <View key={index} style={rule && styles.row}>
           {child}
         </View>
       ))}

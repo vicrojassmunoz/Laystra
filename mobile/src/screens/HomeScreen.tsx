@@ -11,7 +11,7 @@ import { fetchToday, todayIsoDate } from "../api/today";
 import { fetchWaterDay } from "../api/water";
 import { fetchWorkouts } from "../api/workouts";
 import DaySheet from "../components/DaySheet";
-import { EmptyMedallion, Medallion, Scene } from "../components/Figures";
+import { RestMedallion, Medallion, Scene } from "../components/Figures";
 import Frieze from "../components/Frieze";
 import OfflineBanner from "../components/OfflineBanner";
 import Avatar from "../components/profile/Avatar";
@@ -230,7 +230,7 @@ function WeekPiece({
             {d.figure ? (
               <Medallion figure={d.figure} size={size} opacity={d.status === "planned" ? 0.62 : 1} onInk />
             ) : (
-              <EmptyMedallion size={size} onInk />
+              <RestMedallion size={size} onInk />
             )}
             <View style={d.isToday ? styles.today : styles.notToday}>
               <Txt variant="subhead" weight="700" maxFontSizeMultiplier={1.3} style={styles.dayLabel}>

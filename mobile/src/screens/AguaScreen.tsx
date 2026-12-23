@@ -276,7 +276,7 @@ export default function AguaScreen() {
   const lastEntry = day.entries.length > 0 ? day.entries[day.entries.length - 1] : null;
 
   return (
-    <Screen>
+    <Screen contentStyle={{ gap: space.block }}>
       <Card rule={false}>
         <View style={styles.today}>
           <Amphora level={progress} height={232} />
@@ -326,7 +326,7 @@ export default function AguaScreen() {
       ) : null}
 
       <View>
-        <Section
+        <Section rule={false}
           title="Añadir"
           footer={
             containers.length === 0 ? 'No tienes recipientes. Crea uno en "Editar recipientes".' : undefined
@@ -362,7 +362,7 @@ export default function AguaScreen() {
         </Section>
       </View>
 
-      <Card>
+      <Card rule={false}>
         <Txt variant="title3">Otra cantidad</Txt>
         <View style={styles.inline}>
           <TextField
@@ -380,13 +380,13 @@ export default function AguaScreen() {
       <View>
         <SectionHeader>Hoy</SectionHeader>
         {day.entries.length === 0 ? (
-          <Card>
+          <Card rule={false}>
             <Txt variant="subhead" tone="secondary">
               Todavía no has registrado agua hoy.
             </Txt>
           </Card>
         ) : (
-          <Section>
+          <Section rule={false}>
             {day.entries.map((entry) => (
               <Row
                 key={entry.id}
@@ -443,7 +443,7 @@ export default function AguaScreen() {
 
       <View>
         <SectionHeader>Recipientes</SectionHeader>
-        <Card>
+        <Card rule={false}>
           {managing ? (
             <>
               <Txt variant="footnote" tone="secondary">

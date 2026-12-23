@@ -45,6 +45,7 @@ Dos familias gratuitas (OFL) en `mobile/assets/fonts/`. Siempre a través de `Tx
 - Esquinas rectas siempre. Márgenes: 24 pt; 16 pt para la semana de Home. Entre bloques, 24 pt.
 - Un bloque es un título, un filete y su contenido (`Section`, o `SectionHeader` con `Card`). El primero de la pantalla no lleva filete (`rule={false}`).
 - Home se compone de piezas (`Tile`) separadas 12 pt, con márgenes de 16. Las demás pantallas usan filas.
+- **En marcha: se quitan los filetes.** Análisis, Agua, Hoy, Hábitos y Semana ya no los llevan (`rule={false}`): los bloques se separan con 40 pt (`space.block`) y las filas, con aire. En las demás pantallas, hasta que les toque:
 - Las filas se separan con filetes, no con tarjetas. Altura mínima 50 pt. Texto a la izquierda, dato en negrita a la derecha; sin icono ni flecha.
 - Iconos solo si son el control (más, menos, pausa, desplegar, quitar).
 
@@ -84,7 +85,7 @@ Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobil
 - **Escena** (`Scene`): a todo el ancho, **una por pantalla** (aparte, el friso de Home), con filete dorado de 3 pt arriba y abajo.
 - **Friso** (`Frieze`): cierra Home. Cuatro piezas separadas, en damero negro y dorado, cada una con el nombre de la sección arriba y su figura apoyada en el borde: Rutinas (guerrero con su casco), Historial (Aquiles y Áyax), Análisis (Atenea) y Progreso (atleta con halteras, las pesas griegas). Solo en Home.
 - **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy e Historial, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
-- **Día vacío** (`EmptyMedallion`): el cero griego de los papiros astronómicos, que marcaba un hueco vacío: un anillo pequeño con una barra larga encima. En el mismo marco, fondo y aire que las figuras.
+- **Descanso** (`RestMedallion`): Heracles recostado en el banquete, en bronce como lo no entrenado en Análisis, para que brillen los días de entreno. Marca los días sin entreno en Home y Semana, y el día de descanso en Hoy (72 pt).
 - **El icono**: el casco del guerrero, en tinta sobre el hueso del modo claro (`#E9DCBF`), con aire alrededor y sin marco. Igual en claro y oscuro. Fuente: `mobile/assets/casco.svg`.
 - **La letra** (`Letter`): la lambda ática, con forma de L. En la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
@@ -115,7 +116,7 @@ De arriba abajo: "Laystra" y el avatar (abre Perfil), pieza del día (abre Hoy),
 | Entreno preparado | Rutina, ejercicios y series | La suya | Empezar sesión |
 | Sin plan | La fecha | Corredores | Un medallón por rutina, y Libre |
 
-La semana cuenta lo hecho: un día pasado sin entrenar queda con el cero, sin marca de fallo. Hoy va subrayado. Es una sola pieza de barniz negro: el sello del lápiz y el marco abren Semana; tocar un día por hacer abre su hoja (`DaySheet`) sin salir de Home; uno pasado o hecho, Semana.
+La semana cuenta lo hecho: un día pasado sin entrenar queda con el descanso, sin marca de fallo. Hoy va subrayado. Es una sola pieza de barniz negro: el sello del lápiz y el marco abren Semana; tocar un día por hacer abre su hoja (`DaySheet`) sin salir de Home; uno pasado o hecho, Semana.
 
 Con entreno, la pieza del día lleva la fecha encima del nombre. Los datos van de dos en dos: agua con su ánfora, pasos con su barra, hábitos con una casilla por hábito, y el próximo evento. Agua y pasos salen solo si su hábito está activo.
 

@@ -40,9 +40,9 @@ const MEDALLIONS: Record<Figure, { light: ImageSourcePropType; dark: ImageSource
   },
 };
 
-const EMPTY = {
-  light: require("../../assets/figuras/medallon-vacio-claro.png"),
-  dark: require("../../assets/figuras/medallon-vacio-oscuro.png"),
+const REST = {
+  light: require("../../assets/figuras/medallon-descanso-claro.png"),
+  dark: require("../../assets/figuras/medallon-descanso-oscuro.png"),
 };
 
 const SCENES: Record<Figure, { source: ImageSourcePropType; ratio: number; ground: string }> = {
@@ -145,8 +145,9 @@ export function Letter({ size }: { size: number }) {
   );
 }
 
-// Un día sin entreno: el cero de los papiros griegos, que marcaba un hueco vacío.
-export function EmptyMedallion({ size, onInk = false }: { size: number; onInk?: boolean }) {
+// Un día sin entreno: Heracles recostado en el banquete, en bronce para que brillen
+// los días entrenados.
+export function RestMedallion({ size, onInk = false }: { size: number; onInk?: boolean }) {
   const { isDark } = useTheme();
-  return <Image source={EMPTY[isDark || onInk ? "dark" : "light"]} style={{ width: size, height: size }} accessible={false} />;
+  return <Image source={REST[isDark || onInk ? "dark" : "light"]} style={{ width: size, height: size }} accessible={false} />;
 }

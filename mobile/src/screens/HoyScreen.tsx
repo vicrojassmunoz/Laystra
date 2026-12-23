@@ -9,7 +9,7 @@ import { fetchWaterDay } from "../api/water";
 import { fetchWorkouts } from "../api/workouts";
 import { orNull } from "../offline/net";
 import { useOfflineStatus } from "../offline/status";
-import { Medallion } from "../components/Figures";
+import { Medallion, RestMedallion } from "../components/Figures";
 import SessionClock from "../components/SessionClock";
 import Button from "../components/ui/Button";
 import { Card, SectionHeader } from "../components/ui/Card";
@@ -57,10 +57,7 @@ function longDate(iso: string): string {
 const useStyles = makeStyles(({ colors }) => ({
   workoutHead: { flexDirection: "row", alignItems: "center", gap: space.md },
   exerciseBlock: {
-    paddingTop: space.md,
-    marginTop: space.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.separator,
+    marginTop: space.lg,
     gap: 2,
   },
   toggle: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: TOUCH },
@@ -178,7 +175,7 @@ export default function HoyScreen() {
   const waterProgress = water && water.goal_ml > 0 ? water.total_ml / water.goal_ml : 0;
 
   return (
-    <Screen>
+    <Screen contentStyle={{ gap: space.block }}>
       <Txt variant="subhead" tone="secondary">
         {longDate(today.date)}
       </Txt>
@@ -222,9 +219,17 @@ export default function HoyScreen() {
           </>
         ) : (
           <>
-            <Txt variant="title1">
-              {today.routine_name ? today.routine_name : "Día de descanso"}
-            </Txt>
+            {today.routine_name ? (
+              <Txt variant="title1">{today.routine_name}</Txt>
+            ) : workouts.length > 0 ? null : (
+              // Con un entreno libre ya hecho no es un día de descanso.
+              <View style={styles.workoutHead}>
+                <RestMedallion size={72} />
+                <Txt variant="title1" style={{ flex: 1 }}>
+                  Día de descanso
+                </Txt>
+              </View>
+            )}
             {today.exercises.length > 0 ? (
               <Txt variant="subhead" tone="secondary">
                 {today.exercises.length === 1
@@ -257,13 +262,13 @@ export default function HoyScreen() {
       <View>
         <SectionHeader>Entrenos de hoy</SectionHeader>
         {workouts.length === 0 ? (
-          <Card>
+          <Card rule={false}>
             <Txt variant="subhead" tone="secondary">
               Aún no has guardado nada hoy.
             </Txt>
           </Card>
         ) : (
-          <View style={{ gap: space.md }}>
+          <View style={{ gap: space.xxxl }}>
             {workouts.map((workout) => {
               const stats = workoutStats(workout);
               const name =
@@ -273,7 +278,7 @@ export default function HoyScreen() {
               const isOpen = expanded.has(workout.id);
 
               return (
-                <Card key={workout.id}>
+                <Card rule={false} key={workout.id}>
                   <View style={styles.workoutHead}>
                     <Medallion figure={workoutFigure(workout.routine_id, routines)} size={56} />
                     <Txt variant="headline" style={{ flex: 1 }}>
@@ -340,7 +345,7 @@ export default function HoyScreen() {
           scaleTo={0.98}
           dimTo={1}
         >
-          <Card>
+          <Card rule={false}>
             {water ? (
               <View style={styles.waterTop}>
                 <Amphora level={waterProgress} height={88} />

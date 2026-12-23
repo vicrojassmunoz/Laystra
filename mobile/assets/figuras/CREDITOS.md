@@ -23,9 +23,9 @@ Recortadas y limpiadas a partir de fotografías de cerámica ática. Se han sepa
 
 `marca.svg`, `letra.png` y la pantalla de arranque son un redibujo de la lambda de ΑΘΛΟΝ («premio»), en la inscripción del ánfora de Atenea y los corredores (Met 14.130.12). En ático antiguo la lambda se escribía con forma de L. Se ha enderezado 9° y se ha engrosado un poco el pie para que se lea en pequeño.
 
-## El cero de los días vacíos
+## El descanso
 
-`medallon-vacio-*.png` son propios. El signo es el cero de los papiros astronómicos griegos (Unicode U+1018A): un círculo pequeño con una barra encima, que marcaba un lugar vacío. Fuente: R. Mercier, «Consideration of the Greek symbol zero», <https://www.unicode.org/wg2/docs/n2708.pdf>.
+`medallon-descanso-*.png`: Heracles en un simposio, crátera de campana ática de figuras rojas del Pintor de Berlín, h. 500-490 a. C. Museo del Louvre, G 174. Fotografía de Bibi Saint-Pol (2007), dominio público. Se han tapado las grietas y completado el lecho donde falta la cerámica. <https://commons.wikimedia.org/wiki/File:Herakles_symposium_Louvre_G174.jpg>
 
 ## Otros
 
