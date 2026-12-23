@@ -12,6 +12,7 @@ Desde la raíz del repo, con `uv run --no-project --with pillow python tools/fig
 | `anfora.py` | `mobile/assets/figuras` | El ánfora del agua: contorno e interior |
 | `corredor.py` | `mobile/assets/figuras` | El corredor de las semanas de Análisis |
 | `descanso.py` | `mobile/assets/figuras` | Heracles recostado, para los días sin entreno |
+| `jabali.py` | `mobile/assets/figuras` | Heracles con el jabalí, para Progreso |
 | `icono.py` | `mobile/assets` | El icono (trazado en `casco.py`) y `casco.svg` |
 | `letra_salida.py` | `mobile/assets` | La letra (trazado en `letra.py`): arranque, avatar y `marca.svg` |
 

@@ -36,7 +36,7 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 | `RoutinesScreen` | `exercises`, `routines` |
 | `ScheduleScreen` | `schedule`, `routines` |
 | `HistorialScreen` | `exercises`, `routines`, `workouts` (`GET /workouts/export`) |
-| `ProgressScreen` | `exercises`, `progress` |
+| `ProgressScreen` | `exercises`, `workouts` (lista, con `utils/progress.ts`), `progress` (detalle) |
 | `EventosScreen` | `goals` |
 | `HabitosScreen` | `habits` (CRUD, `/habits/today`, `/habits/{id}/log`), y `syncHabitReminders` al guardar |
 | `UserScreen` (Perfil) | `bodyMetrics`, `workouts` (export CSV), `water` (export CSV); `InjuriesSection` → `injuries`; foto/nombre solo locales (`utils/profilePhoto.ts`); descanso por defecto solo local (`utils/restTimer.ts`) |

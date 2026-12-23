@@ -1,0 +1,61 @@
+import { Exercise } from "../types/exercise";
+import { Workout } from "../types/workout";
+import { formatWeight } from "./format";
+import { toKg } from "./weightUnit";
+
+type Mark = { kg: number; weight: number; unit: string; date: string };
+
+// Resumen por ejercicio calculado en el cliente a partir del historial ya
+// cargado (una sola petición, sin pedir /progress de cada ejercicio).
+export type Overview = {
+  exercise: Exercise;
+  sessions: number;
+  lastDate: string;
+  first: Mark; // lo más pesado del primer día
+  best: Mark; // lo más pesado, la primera vez que se levantó
+};
+
+export function buildOverviews(exercises: Exercise[], workouts: Workout[]): Overview[] {
+  const exerciseById = new Map(exercises.map((e) => [e.id, e]));
+  const acc = new Map<number, { sessions: Set<number>; lastDate: string; first: Mark; best: Mark }>();
+
+  for (const workout of workouts) {
+    for (const set of workout.sets) {
+      const exercise = exerciseById.get(set.exercise_id);
+      if (!exercise || set.is_warmup) continue;
+      const unit = set.unit ?? exercise.unit;
+      const mark = { kg: toKg(set.weight, unit), weight: set.weight, unit, date: workout.date };
+      const entry = acc.get(exercise.id);
+      if (!entry) {
+        acc.set(exercise.id, { sessions: new Set([workout.id]), lastDate: mark.date, first: mark, best: mark });
+        continue;
+      }
+      entry.sessions.add(workout.id);
+      if (mark.date > entry.lastDate) entry.lastDate = mark.date;
+      const { first, best } = entry;
+      if (mark.date < first.date || (mark.date === first.date && mark.kg > first.kg)) entry.first = mark;
+      if (mark.kg > best.kg || (mark.kg === best.kg && mark.date < best.date)) entry.best = mark;
+    }
+  }
+
+  return Array.from(acc, ([id, { sessions, ...rest }]) => ({
+    exercise: exerciseById.get(id)!,
+    sessions: sessions.size,
+    ...rest,
+  })).sort((a, b) => b.lastDate.localeCompare(a.lastDate));
+}
+
+// "+5 kg" desde el primer día; null si no ha subido. Con peso corporal o unidades
+// distintas no se compara: subiría tu peso o cambiaría la medida, no la marca.
+export function gainLabel({ first, best }: Overview): string | null {
+  if (best.unit === "bw" || best.unit !== first.unit || best.weight <= first.weight) return null;
+  return `+${formatWeight(best.weight - first.weight, best.unit)}`;
+}
+
+// Lo que más ha subido en proporción: +5 kg en curl es más que +5 kg en prensa.
+export function topGain(overviews: Overview[]): Overview | null {
+  const ratio = (o: Overview) => o.best.kg / o.first.kg;
+  return overviews
+    .filter((o) => gainLabel(o) !== null && o.first.kg > 0)
+    .reduce<Overview | null>((top, o) => (top && ratio(top) >= ratio(o) ? top : o), null);
+}

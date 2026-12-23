@@ -71,6 +71,28 @@ const previous = {
 const history = {
   "/workouts": [trained(today, push, 91), ...week, ...workouts],
 };
+// Tres meses entrenando lunes, martes, jueves y viernes, con los pesos subiendo.
+const steady = Array.from({ length: 80 }, (_, n) => n)
+  .filter((n) => [0, 1, 3, 4].includes((((weekday - n) % 7) + 7) % 7) && n % 11 !== 5)
+  .map((n) => ({
+    ...trained(daysAgo(n), n % 2 ? pull : push, 200 + n),
+    duration_seconds: 3400 + n * 7,
+    sets: workouts[0].sets.map((s) => ({ ...s, weight: s.unit === "bw" ? s.weight : s.weight - Math.floor(n / 14) * 0.5 })),
+  }));
+const curl = (await get("/exercises")).find((e) => e.name === "Curl martillo");
+const busyMonths = {
+  "/workouts": [...steady, { ...steady[0], id: 199, routine_id: null }],
+  [`/exercises/${curl.id}/progress`]: {
+    exercise_id: curl.id,
+    exercise_name: curl.name,
+    points: steady
+      .map((w) => {
+        const sets = w.sets.filter((s) => s.exercise_id === curl.id);
+        return { date: w.date, workout_id: w.id, unit: "kg", best_weight: Math.max(...sets.map((s) => s.weight)), total_reps: sets.reduce((n, s) => n + s.reps, 0) };
+      })
+      .reverse(),
+  },
+};
 const summary = await get(`/analytics/summary?date=${today}`);
 const analytics = {
   "/analytics/summary": {
@@ -150,9 +172,14 @@ const REST = {
   "anfora-habitos": [drinking, [text("Hábitos")]],
   "12-agua": [{}, [text("Agua")]],
   "13-agua-ajustar": [{}, [text("Agua"), text("Ajustar")]],
+  "historial-lleno": [busyMonths, [text("Historial")]],
+  "historial-dia": [busyMonths, [text("Historial"), label(/^mar 1 dic/)]],
+  "historial-mes": [busyMonths, [text("Historial"), label("Mes anterior con entrenos")]],
+  "progreso-lleno": [busyMonths, [text("Progreso")]],
+  "progreso-sube": [busyMonths, [text("Progreso"), text("Curl martillo")]],
   "14-historial": [history, [text("Historial")]],
-  "15-historial-abierto": [history, [text("Historial"), text(push.name)]],
-  "16-historial-editar": [history, [text("Historial"), text(push.name), text("Editar")]],
+  "15-historial-abierto": [history, [text("Historial"), down(500)]],
+  "16-historial-editar": [history, [text("Historial"), text("Editar")]],
   "17-rutinas": [{}, [text("Rutinas")]],
   "17b-rutinas-nueva": [{}, [text("Rutinas"), text("Nueva rutina")]],
   "18-rutinas-abierta": [{}, [text("Rutinas"), text(pull.name)]],

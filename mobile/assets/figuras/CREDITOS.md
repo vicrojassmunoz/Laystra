@@ -23,6 +23,10 @@ Recortadas y limpiadas a partir de fotografías de cerámica ática. Se han sepa
 
 `marca.svg`, `letra.png` y la pantalla de arranque son un redibujo de la lambda de ΑΘΛΟΝ («premio»), en la inscripción del ánfora de Atenea y los corredores (Met 14.130.12). En ático antiguo la lambda se escribía con forma de L. Se ha enderezado 9° y se ha engrosado un poco el pie para que se lea en pequeño.
 
+## El jabalí
+
+`heracles-jabali.png` (Progreso): Heracles entrega el jabalí de Erimanto al rey Euristeo, escondido en una tinaja. Ánfora ática del Grupo de Toronto 305, último cuarto del s. VI a. C. The Metropolitan Museum of Art, 06.1021.88. Dominio público. Se han quitado las figuras de los lados y completado el pie de la tinaja, que una de ellas tapaba. <https://www.metmuseum.org/art/collection/search/247254>
+
 ## El descanso
 
 `medallon-descanso-*.png`: Heracles en un simposio, crátera de campana ática de figuras rojas del Pintor de Berlín, h. 500-490 a. C. Museo del Louvre, G 174. Fotografía de Bibi Saint-Pol (2007), dominio público. Se han tapado las grietas y completado el lecho donde falta la cerámica. <https://commons.wikimedia.org/wiki/File:Herakles_symposium_Louvre_G174.jpg>

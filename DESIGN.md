@@ -45,7 +45,7 @@ Dos familias gratuitas (OFL) en `mobile/assets/fonts/`. Siempre a través de `Tx
 - Esquinas rectas siempre. Márgenes: 24 pt; 16 pt para la semana de Home. Entre bloques, 24 pt.
 - Un bloque es un título, un filete y su contenido (`Section`, o `SectionHeader` con `Card`). El primero de la pantalla no lleva filete (`rule={false}`).
 - Home se compone de piezas (`Tile`) separadas 12 pt, con márgenes de 16. Las demás pantallas usan filas.
-- **En marcha: se quitan los filetes.** Análisis, Agua, Hoy, Hábitos y Semana ya no los llevan (`rule={false}`): los bloques se separan con 40 pt (`space.block`) y las filas, con aire. En las demás pantallas, hasta que les toque:
+- **En marcha: se quitan los filetes.** Análisis, Progreso, Agua, Hoy, Hábitos y Semana ya no los llevan (`rule={false}`): los bloques se separan con 40 pt (`space.block`) y las filas, con aire. En las demás pantallas, hasta que les toque:
 - Las filas se separan con filetes, no con tarjetas. Altura mínima 50 pt. Texto a la izquierda, dato en negrita a la derecha; sin icono ni flecha.
 - Iconos solo si son el control (más, menos, pausa, desplegar, quitar).
 
@@ -135,6 +135,11 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 - **Los músculos**: su leyenda, en dos columnas, de más a menos kilos. Octógono relleno, entrenado; hueco, no. Tocar uno lo enciende en marfil en el cuerpo. Cardio no está en el cuerpo y no se toca.
 - **Ocho semanas**: una carrera (`WeekRace`). Una calle por semana y un corredor de la escena de Home, tan lejos como los kilos; la mejor semana llega a la meta, junto a los pesos, que van en columna al margen derecho. Sin entrenos no hay corredor.
 - **Los récords**: panel dorado que cierra la pantalla, con Nike en medallón, el último en grande y los demás debajo. Sin récords no está.
+
+## Progreso
+- **La escena** (`BoarScene`): panel dorado pegado a la cabecera, en los dos modos, con Heracles cargando el jabalí de Erimanto y el rey escondido en la tinaja. En la lista cuenta lo que más has subido, en proporción al primer día; en un ejercicio, tu mejor peso. Si nada ha subido, solo cuántos ejercicios hay.
+- **La lista**: el mejor peso en serif a la derecha y, si has subido, cuánto, en una etiqueta dorada debajo. El peso corporal no cuenta como subida.
+- **Un ejercicio**: su gráfica (desde 3 sesiones) y sus sesiones, sin filetes. Se abre siempre desde arriba.
 
 ## Cierre
 Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".
