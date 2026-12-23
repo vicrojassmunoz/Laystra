@@ -4,7 +4,7 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
-## Sin publicar — Home por piezas e icono nuevo (1.3.0)
+## 2026-12-23 — Home por piezas e icono nuevo (1.3.0)
 
 - Home: lo que se toca es una pieza que se hunde; el día abre Hoy, la semana va en una sola pieza y los datos de hoy, de dos en dos.
 - Los días vacíos llevan el cero de los papiros griegos.

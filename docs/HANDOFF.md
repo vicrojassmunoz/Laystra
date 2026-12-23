@@ -11,9 +11,9 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` 5ef5e5b (2026-12-23: La vasija 1.2.0, buscar actualizaciones y Home nueva), backend desplegado y publicado con EAS Update |
+| Último estado | `main` c8ccd3e (2026-12-23: Home por piezas e icono del casco, 1.3.0), en el build 1.3.0; el backend no cambió |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
-| App instalada | Build EAS `preview` `92f810ce` (1.2.0, lanzado el 2026-12-23; sustituye a `3dcb2311`, 1.1.0). Los EAS Update nuevos solo llegan a la 1.2.0. Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
+| App instalada | Build EAS `preview` `552b388a` (1.3.0, anunciado el 2026-12-23; sustituye a `92f810ce`, 1.2.0). Los EAS Update nuevos solo llegan a la 1.3.0. Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
 | Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-23; el script rota a los 14 días) |
 
@@ -104,7 +104,7 @@ mobile/src/
 
 ## Siguiente
 
-1. Instalar el build 1.2.0 en el iPhone y ver icono y arranque.
+1. Instalar el build 1.3.0 desde Perfil > Buscar actualizaciones y ver icono, arranque y Home.
 2. Terminar las pruebas de [PRUEBAS.md](PRUEBAS.md) en el iPhone.
 3. Decidir qué hacer con los hallazgos sin arreglar.
 4. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).
