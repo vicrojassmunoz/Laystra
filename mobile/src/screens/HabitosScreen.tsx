@@ -18,6 +18,7 @@ import CreateButton from "../components/ui/CreateButton";
 import Chip from "../components/ui/Chip";
 import OctagonMark from "../components/ui/OctagonMark";
 import Amphora from "../components/Amphora";
+import WingedBoot from "../components/WingedBoot";
 import ProgressBar from "../components/ui/ProgressBar";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
@@ -293,6 +294,8 @@ export default function HabitosScreen() {
             </Pressable>
           ) : habit.kind === "water" ? (
             <Amphora level={ratio} height={64} />
+          ) : habit.kind === "steps" ? (
+            <WingedBoot level={ratio} height={60} />
           ) : null}
           <View style={{ flex: 1, gap: 2 }}>
             <Txt variant="headline">{habit.name}</Txt>
@@ -325,7 +328,7 @@ export default function HabitosScreen() {
           ) : null}
           <Button title="Editar" variant="plain" size="compact" onPress={() => startEdit(habit)} />
         </View>
-        {habit.kind !== "check" && habit.kind !== "water" ? (
+        {habit.kind === "count" ? (
           <ProgressBar
             value={ratio}
           />
