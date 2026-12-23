@@ -2,7 +2,7 @@
 
 Lectura obligatoria antes de tocar la interfaz. Decidido con el dueño el 2026-12-22. El producto está en [PRODUCT.md](PRODUCT.md).
 
-**Estado:** toda la app lo usa. El icono nuevo está en `app.json`; se verá en el iPhone con el próximo build.
+**Estado:** toda la app lo usa. El icono y la pantalla de arranque están en `app.json`; se verán en el iPhone con el build 1.2.0.
 
 ## Idea
 Laystra se ve como una vasija griega: figuras de cerámica ática real, planas, en negro y dorado. Referencia: el juego *Apotheon*. Al abrirla debe dar épica, orgullo y ganas de entrenar.
@@ -79,7 +79,7 @@ Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobil
 - **Escena** (`Scene`): a todo el ancho, **una por pantalla**, con filete dorado de 3 pt arriba y abajo.
 - **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 100 pt para elegir entreno, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy e Historial, 52 pt en Semana y 54 pt en la semana de Home (menos si no caben).
 - **Λ** (`Lambda`): un día sin nada, a 16 pt y opacidad 0,55. No se cambia por la letra del icono: en pequeño parece un visto.
-- **La letra** (`Letter`): la lambda ática del icono, con forma de L. Solo en el icono y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
+- **La letra** (`Letter`): la lambda ática del icono, con forma de L. Solo en el icono, la pantalla de arranque (dorada sobre negro, también en claro) y el avatar sin foto, dentro del octógono. Se usa entera y sola: ni marco, ni filetes, ni degradado.
 - Las figuras negras van sobre dorado y las doradas sobre negro, en ambos modos. No se invierten: las caras se deforman.
 - Preparado pero sin hacer: el mismo medallón con opacidad 0,38.
 

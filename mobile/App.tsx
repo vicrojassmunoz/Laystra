@@ -7,6 +7,7 @@ import {
 } from "@react-navigation/native";
 import { NativeStackNavigationOptions, createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -32,6 +33,10 @@ import { restoreAppearance } from "./src/theme/appearance";
 import { useHabitReminders } from "./src/utils/useHabitReminders";
 import { fonts, useTheme } from "./src/theme/theme";
 import { RootStackParamList } from "./src/types/navigation";
+
+// La letra del arranque se queda hasta que están las fuentes: sin esto habría un
+// destello vacío entre ella y Home.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
@@ -123,7 +128,13 @@ export default function App() {
     "SofiaSans-Medium": require("./assets/fonts/SofiaSans-Medium.ttf"),
     "SofiaSans-Bold": require("./assets/fonts/SofiaSans-Bold.ttf"),
   });
-  if (!fontsLoaded && !fontsError) {
+  const fontsReady = fontsLoaded || fontsError !== null;
+  useEffect(() => {
+    if (fontsReady) {
+      SplashScreen.hide();
+    }
+  }, [fontsReady]);
+  if (!fontsReady) {
     return null;
   }
 

@@ -30,6 +30,10 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 - [ ] Mientras guarda no se puede volver atrás (ni gesto ni flecha)
 - [ ] Guardar una rutina con Aquiles, Áyax, Hermes o Nike (el backend va antes que la app)
 
+## Icono y arranque (build 1.2.0; no se ven en Expo Go)
+- [ ] El icono sale con la L en claro, oscuro y teñido
+- [ ] Al abrir se ve la letra dorada sobre negro y pasa a Home sin destello blanco
+
 ## Descanso (2026-12-22, versión 1.1.0)
 - [x] La cuenta atrás sale en la pantalla bloqueada
 - [x] El diseño nuevo llega por actualización, sin build
