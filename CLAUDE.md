@@ -39,3 +39,4 @@ Las mismas comprobaciones que el CI:
 - `PRODUCT.md` y `DESIGN.md`: producto y sistema visual.
 - `backend/docs/ARCHITECTURE.md` y `mobile/docs/ARCHITECTURE.md`: detalle técnico.
 - `tools/visual/README.md`: ver la UI sin Mac.
+- `tools/figuras/README.md`: generar figuras e icono.

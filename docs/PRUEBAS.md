@@ -1,6 +1,6 @@
 # Pendiente de probar en el iPhone
 
-Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La versión en ejecución sale al final de Perfil. Marcar lo que funcione; debajo de lo que falle, apuntar qué pasó.
+Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión en ejecución sale al final de Perfil. Marcar lo que funcione; debajo de lo que falle, apuntar qué pasó.
 
 ## Primero
 - [x] La app instalada es el build nuevo y recibe actualizaciones (la versión sale en Perfil; 2026-12-21)
@@ -39,14 +39,14 @@ Build de referencia: EAS `preview` `0fb77806` (2026-12-19), con EAS Update. La v
 ## Icono del casco (build 1.3.0)
 - [ ] Se ve bien en la pantalla de inicio, en claro, oscuro y tintado
 
-## Sesión y cierre (build 1.2.0)
+## Sesión y cierre
 - [ ] Quitar un ejercicio con reps desde los tres puntos: el aviso sale sobre la hoja; cancelar vuelve a ella
 - [ ] "Completar" con un peso sin poner enseña el error bajo la barra
 - [ ] "Guardar y hacer otro" guarda y abre el selector; al completar después sale el cierre
 - [ ] Mientras guarda no se puede volver atrás (ni gesto ni flecha)
 - [ ] Guardar una rutina con Aquiles, Áyax, Hermes o Nike (el backend va antes que la app)
 
-## Icono y arranque (build 1.2.0; no se ven en Expo Go)
+## Arranque (no se ve en Expo Go)
 - [ ] Al abrir se ve la letra dorada sobre negro y pasa a Home sin destello blanco
 
 ## Descanso (2026-12-22, versión 1.1.0)

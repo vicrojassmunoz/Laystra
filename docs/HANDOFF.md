@@ -41,7 +41,7 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 
 ## La vasija (2026-12-23)
 
-Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](../DESIGN.md)), figura elegible por rutina, pantalla de cierre, icono y arranque. **Desplegado; sin probar en el iPhone.** Columna nueva `routines.figure`; copia previa: `laystra-2026-12-23-previa-figura.db`. Las capturas del README siguen siendo las del diseño anterior.
+Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](../DESIGN.md)), figura elegible por rutina, pantalla de cierre, icono y arranque. Home son piezas que se hunden al pulsar y el icono es el casco del guerrero sobre hueso (1.3.0). Los guiones que generan figuras e icono están en `tools/figuras/`. **Publicado; faltan las pruebas en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `routines.figure`; copia previa: `laystra-2026-12-23-previa-figura.db`. Las capturas del README siguen siendo las del diseño anterior.
 
 ## Hallazgos de la revisión sin arreglar
 
@@ -63,7 +63,7 @@ Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](
 - **Historial** por meses con tarjetas plegables; **Rutinas** plegables con formulario solo al crear/editar; **Progreso** (lista de ejercicios con datos + gráfico desde 3 sesiones); **Análisis** (volumen, músculos olvidados); **Semana** y **Objetivos** rediseñados; **formulario de ejercicios** en hoja propia con Guardar fijo (antes quedaba fuera de vista).
 - **Expo SDK 57 → 58**, vista previa web (`showAlert`, CSV por descarga), `expo-font` añadido, notificaciones **solo locales**.
 
-**Hoy, diseño (2026-12-22, solo en `dev`):** "La vasija", cerámica griega en negro y dorado, en toda la app. Sistema, componentes y movimiento en [DESIGN.md](../DESIGN.md). Pendiente: probarlo en el iPhone y el icono.
+**Diseño (2026-12-22):** "La vasija", cerámica griega en negro y dorado, en toda la app. Sistema, componentes y movimiento en [DESIGN.md](../DESIGN.md).
 
 ## Mapa rápido del código
 
@@ -106,8 +106,9 @@ mobile/src/
 
 1. Instalar el build 1.3.0 desde Perfil > Buscar actualizaciones y ver icono, arranque y Home.
 2. Terminar las pruebas de [PRUEBAS.md](PRUEBAS.md) en el iPhone.
-3. Decidir qué hacer con los hallazgos sin arreglar.
-4. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).
+3. Cambiar las capturas del README por las del diseño nuevo, con datos inventados (sin decidir).
+4. Decidir qué hacer con los hallazgos sin arreglar.
+5. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).
 
 ## Cómo empezar la próxima sesión
 

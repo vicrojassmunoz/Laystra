@@ -24,5 +24,8 @@ El navegador se lanza con el ejecutable de **Helium** (`C:\Users\victo\AppData\L
 
 ## Cuidado
 
+- El `goBack` del navegador no vuelve atrás en la app: usa la flecha (`getByLabel(/back/i)`).
+- La pieza de Pasos no sale en la web, porque no hay permiso de pasos: solo se ve en el iPhone.
+
 - Los scripts hacen clic en la app real: **no pulsan Guardar/Borrar**, pero revisa antes de añadir flujos que escriban. Para probar escrituras sin tocar la base de datos, intercepta las peticiones con `page.route(...)` (responder `/today` y los `POST` en el navegador).
 - Las comprobaciones de "tacto" (hápticos, fluidez) hay que hacerlas en el iPhone con un build de release.

@@ -28,6 +28,8 @@ Recortadas y limpiadas a partir de fotografías de cerámica ática. Se han sepa
 
 ## Otros
 
+Los guiones que generan estos archivos están en `tools/figuras/` (rama `dev`).
+
 Las fuentes llevan su licencia en `assets/fonts/`.
 
 Los PNG `octogono*.png` son propios.
