@@ -16,8 +16,6 @@ const MUSCLES: Record<string, ImageSourcePropType> = {
   Piernas: require("../../assets/figuras/atleta-piernas.png"),
   Core: require("../../assets/figuras/atleta-core.png"),
 };
-const STONE = require("../../assets/figuras/haltera.png");
-const STONE_RATIO = 300 / 177;
 
 export const onBody = (muscle: string): boolean => muscle in MUSCLES;
 
@@ -49,19 +47,6 @@ export function Athlete({
           muscle === selected ? pigment.ivory : trained.has(muscle) ? pigment.gold : pigment.bronze
         )
       )}
-    </View>
-  );
-}
-
-// Su pesa, suelta. `scale` (0..1) es el ancho dentro de su hueco; apoya en el suelo.
-export function Stone({ scale, color }: { scale: number; color: string }) {
-  return (
-    <View style={{ width: "100%", aspectRatio: STONE_RATIO, justifyContent: "flex-end" }}>
-      <Image
-        source={STONE}
-        style={{ width: `${scale * 100}%`, height: `${scale * 100}%`, tintColor: color }}
-        accessible={false}
-      />
     </View>
   );
 }

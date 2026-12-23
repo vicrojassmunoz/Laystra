@@ -3,13 +3,14 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { fetchAnalyticsSummary } from "../api/analytics";
-import { Athlete, Stone, onBody } from "../components/Athlete";
-import { EmptyMedallion, Medallion } from "../components/Figures";
+import Amphora from "../components/Amphora";
+import { Athlete, onBody } from "../components/Athlete";
+import { Medallion } from "../components/Figures";
 import OctagonMark from "../components/ui/OctagonMark";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
-import { makeStyles, pigment, space, useTheme } from "../theme/theme";
+import { makeStyles, pigment, space } from "../theme/theme";
 import { AnalyticsSummary, RecentPr } from "../types/analytics";
 import { MUSCLE_GROUP_ORDER } from "../utils/exercisePicker";
 import { agoLabel, dateLabel, dayLabel, formatSetLine, formatVolume, num } from "../utils/format";
@@ -59,8 +60,8 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   chosen: { backgroundColor: colors.surface },
   muscleText: { flex: 1 },
-  stones: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -space.xs, rowGap: space.xl },
-  stone: { width: "25%", paddingHorizontal: space.xs, justifyContent: "flex-end", gap: space.xs },
+  jars: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -space.xs, rowGap: space.xl },
+  jar: { width: "25%", paddingHorizontal: space.xs, justifyContent: "flex-end", gap: space.xs },
   // Los récords cierran la pantalla sobre dorado, como los cuadros del friso.
   records: {
     marginHorizontal: -space.xxl,
@@ -76,7 +77,6 @@ const useStyles = makeStyles(({ colors }) => ({
 
 export default function AnalisisScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [selected, setSelected] = useState<string | null>(null);
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
@@ -139,7 +139,7 @@ export default function AnalisisScreen() {
     previous > 0 && data.week_tonnage > 0 ? Math.round((data.week_tonnage / previous - 1) * 100) : null;
   const maxWeek = Math.max(0, ...weeks.map((w) => w.tonnage));
   // Con una sola semana con datos no hay nada que comparar.
-  const showStones = weeks.filter((w) => w.tonnage > 0).length > 1;
+  const showWeeks = weeks.filter((w) => w.tonnage > 0).length > 1;
 
   return (
     <Screen contentStyle={[styles.content, latest ? styles.closed : null]}>
@@ -192,23 +192,16 @@ export default function AnalisisScreen() {
         })}
       </View>
 
-      {showStones ? (
+      {showWeeks ? (
         <View style={styles.block}>
           <Txt variant="title2" accessibilityRole="header">
             Ocho semanas
           </Txt>
-          <View style={styles.stones}>
+          <View style={styles.jars}>
             {weeks.map((week) => (
-              <View key={week.start} style={styles.stone} accessible>
-                {week.tonnage > 0 ? (
-                  // Área proporcional a los kilos: el ancho va con la raíz.
-                  <Stone
-                    scale={Math.sqrt(week.tonnage / maxWeek)}
-                    color={colors.tint}
-                  />
-                ) : (
-                  <EmptyMedallion size={40} />
-                )}
+              <View key={week.start} style={styles.jar} accessible>
+                {/* Llena hasta la boca, la semana de más kilos. */}
+                <Amphora level={week.tonnage / maxWeek} height={88} />
                 <View>
                   <Txt weight="700" numeric>
                     {week.tonnage > 0 ? formatVolume(week.tonnage) : week.workouts > 0 ? "Sin peso" : "Nada"}

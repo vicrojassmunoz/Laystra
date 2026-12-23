@@ -1,7 +1,7 @@
-# El atleta de Análisis: la silueta de las halteras cortada por músculos, y su pesa suelta.
+# El atleta de Análisis: la silueta de las halteras cortada por músculos.
 # Cada pieza es una máscara blanca con el mismo lienzo: la app las apila y les da color.
 import os,sys
-from PIL import Image,ImageChops,ImageDraw,ImageFilter
+from PIL import Image,ImageChops,ImageDraw
 AQUI=os.path.dirname(os.path.abspath(__file__))
 OUT=sys.argv[1]
 CAJA=(10,30,1306,1008)
@@ -30,25 +30,3 @@ for nombre,polis in PIEZAS.items():
     for q in polis:d.line(q+[q[0]],fill=255,width=CORTE)
     libre=ImageChops.multiply(libre,ImageChops.invert(p))
 guarda('cuerpo',libre) # cabeza, antebrazos, manos y pie
-# La pesa de delante, suelta: su contorno, completado donde lo tapan los dedos, y el
-# hueco del agarre, alisado.
-def envolvente(ps):
-    ps=sorted(set(ps));giro=lambda o,p,q:(p[0]-o[0])*(q[1]-o[1])-(p[1]-o[1])*(q[0]-o[0])
-    def media(ps):
-        r=[]
-        for q in ps:
-            while len(r)>1 and giro(r[-2],r[-1],q)<=0:r.pop()
-            r.append(q)
-        return r[:-1]
-    return media(ps)+media(ps[::-1])
-F=4 # se dibuja a 4x y se reduce
-x0,y0,x1,y1=1090,500,1312,634
-piedra=a.crop((x0,y0,x1,y1));px=piedra.load()
-borde=[(x,y) for x in range(piedra.width) for y in range(piedra.height) if px[x,y]>128 and (y>38 or 52<x<140) and y>6]
-g=Image.new('L',(piedra.width*F,piedra.height*F),0);d=ImageDraw.Draw(g)
-d.polygon([(x*F,y*F) for x,y in envolvente(borde)],fill=255)
-hueco=[(44,36),(52,27),(62,30),(78,33),(104,33),(126,28),(138,28),(143,36),(138,48),(124,58),(104,65),(80,67),(60,63),(48,52)]
-d.polygon([(x*F,y*F) for x,y in hueco],fill=0)
-g=g.filter(ImageFilter.GaussianBlur(9)).point(lambda v:255 if v>127 else 0)
-g=g.crop(g.getbbox());g=g.resize((300,round(300*g.height/g.width)),Image.LANCZOS)
-im=Image.new('LA',g.size,(255,0));im.putalpha(g);im.save(f'{OUT}/haltera.png',optimize=True);print('haltera',g.size)
