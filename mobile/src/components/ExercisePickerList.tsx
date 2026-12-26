@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from "react-native";
 
 import { createExercise, updateExercise } from "../api/exercises";
@@ -26,6 +26,7 @@ type Props = {
   renderItem: (exercise: Exercise) => ReactNode;
   // Tras un POST /exercises 201. El padre mete el ejercicio en su lista para
   // que el otro picker de la misma pantalla (si hay dos) también lo vea.
+  // Llega con el formulario ya cerrado: el padre puede cerrar aquí su hoja.
   onCreated?: (exercise: Exercise) => void;
   onUpdated?: (exercise: Exercise) => void;
 };
@@ -103,6 +104,10 @@ export default function ExercisePickerList({
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // Ejercicio creado, a la espera de que el formulario termine de cerrarse. Si el
+  // padre cierra su hoja a la vez, iOS solo cierra el formulario y deja la hoja
+  // vacía encima de la pantalla, invisible y comiéndose los toques.
+  const createdRef = useRef<Exercise | null>(null);
   // Aviso no bloqueante: las lesiones activas se leen una vez al abrir el picker.
   const injuries = useActiveInjuries();
   // Con el teclado abierto la hoja queda muy baja: se ocultan los elementos
@@ -143,6 +148,14 @@ export default function ExercisePickerList({
     setForm(emptyForm());
   }
 
+  function notifyCreated() {
+    const exercise = createdRef.current;
+    createdRef.current = null;
+    if (exercise) {
+      onCreated?.(exercise);
+    }
+  }
+
   function toggleSecondary(group: string) {
     setForm((prev) => ({
       ...prev,
@@ -180,7 +193,11 @@ export default function ExercisePickerList({
         closeForm();
         onQueryChange("");
         if (wasCreate) {
-          onCreated?.(exercise);
+          createdRef.current = exercise;
+          // Modal.onDismiss solo es fiable en iOS; en el resto no hace falta esperar.
+          if (Platform.OS !== "ios") {
+            notifyCreated();
+          }
         } else {
           onUpdated?.(exercise);
         }
@@ -272,7 +289,13 @@ export default function ExercisePickerList({
         ) : null}
       </ScrollView>
 
-      <Modal visible={formOpen} transparent animationType="slide" onRequestClose={closeForm}>
+      <Modal
+        visible={formOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={closeForm}
+        onDismiss={notifyCreated}
+      >
         <View style={styles.backdrop}>
           <KeyboardAvoidingView
             style={styles.avoider}
