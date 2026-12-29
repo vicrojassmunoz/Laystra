@@ -79,7 +79,29 @@ const steady = Array.from({ length: 80 }, (_, n) => n)
     duration_seconds: 3400 + n * 7,
     sets: workouts[0].sets.map((s, i) => ({ ...s, is_warmup: i === 5, reps: s.reps - ((n + i) % 4), weight: s.unit === "bw" ? s.weight : s.weight - Math.floor((n + 1) / 14) * 0.5 })),
   }));
-const curl = (await get("/exercises")).find((e) => e.name === "Curl martillo");
+const exercises = await get("/exercises");
+const curl = exercises.find((e) => e.name === "Curl martillo");
+// Un entreno libre de empuje con dropsets: [ejercicio, peso, reps, ¿bajada?].
+const freeSets = [
+  ["Press banca", 60, 10], ["Press banca", 60, 9],
+  ["Press inclinado unilateral", 40, 8], ["Press inclinado unilateral", 25, 8, true], ["Press inclinado unilateral", 14, 8, true],
+  ["Press inclinado unilateral", 40, 7], ["Press inclinado unilateral", 25, 5, true], ["Press inclinado unilateral", 14, 6, true],
+  ["Elevaciones laterales", 12, 12], ["Elevaciones laterales", 12, 11],
+  ["Triceps sobre cabeza", 20, 12], ["Triceps sobre cabeza", 20, 10],
+].map(([name, weight, reps, is_drop = false], i) => ({
+  id: i + 1, workout_id: 92, exercise_id: exercises.find((e) => e.name === name).id,
+  weight, reps, order: i, unit: "kg", superset_group: null, rest_seconds: null, is_warmup: false, is_drop,
+}));
+const free = {
+  "/workouts": [{ id: 92, date: today, routine_id: null, notes: null, duration_seconds: 3120, sets: freeSets }, ...week, ...workouts],
+};
+const nth = (which, i, v) => (p) => p.getByPlaceholder(which, { exact: true }).nth(i).fill(v);
+const firstText = (t) => (p) => p.getByText(t, { exact: true }).first().click();
+const dropset = [
+  label("Empezar entreno libre"), text("Press inclinado unilateral"), text("Elevaciones laterales"), text("Listo (2)"),
+  nth("kg", 0, "40"), nth("reps", 0, "8"), firstText("Añadir bajada"), nth("kg", 1, "25"), nth("reps", 1, "8"),
+  firstText("Añadir bajada"), nth("kg", 2, "14"), nth("reps", 2, "8"), firstText("Añadir serie"), nth("reps", 3, "7"),
+];
 const busyMonths = {
   "/workouts": [...steady, { ...steady[0], id: 199, routine_id: null }],
   [`/exercises/${curl.id}/progress`]: {
@@ -176,6 +198,13 @@ const REST = {
   "descanso-hoy-hecho": [{ ...history, ...drinking }, [label(/Abrir el día/), text("Ver ejercicios")]],
   "descanso-home": [planned, []],
   "anfora-habitos": [drinking, [text("Hábitos")]],
+  "dropset-sesion": [{}, dropset],
+  "dropset-cierre": [{}, [...dropset, nth("kg", 6, "12"), (p) => p.evaluate(() => (window.__shift = 52 * 60_000)), nth("reps", 6, "12"), text("Completar"), text("Ahora no")]],
+  "dropset-home": [free, []],
+  "dropset-hoy": [free, [label(/Abrir el día/), text("Ver ejercicios")]],
+  "dropset-historial": [free, [text("Historial")]],
+  "dropset-historial-series": [free, [text("Historial"), down(700)]],
+  "dropset-historial-editar": [free, [text("Historial"), text("Editar"), down(450)]],
   "12-agua": [{}, [text("Agua")]],
   "13-agua-ajustar": [{}, [text("Agua"), text("Ajustar")]],
   "historial-lleno": [busyMonths, [text("Historial")]],
