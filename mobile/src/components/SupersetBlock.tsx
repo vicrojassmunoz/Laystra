@@ -54,6 +54,7 @@ type Props = {
   onAddRound: () => void;
   onRemoveRound: (roundIndex: number) => void;
   onChangeUnit?: (memberIndex: number, unit: WeightUnit) => void;
+  onSeparate: () => void;
   latestBodyWeight?: number | null;
   // set.id -> badge de PR, calculado por SesionScreen (computePrFlags) porque
   // depende de TODAS las series de la sesión, no solo de este bloque. Undefined
@@ -102,6 +103,7 @@ export default function SupersetBlock({
   onAddRound,
   onRemoveRound,
   onChangeUnit,
+  onSeparate,
   latestBodyWeight = null,
   prBySetId,
   hints,
@@ -145,6 +147,7 @@ export default function SupersetBlock({
                 unit={member.unit}
                 onChangeUnit={onChangeUnit ? (unit) => onChangeUnit(memberIndex, unit) : undefined}
                 plan={member.plan}
+                superset={{ onSeparate }}
                 disabled={disabled}
               />
             </View>

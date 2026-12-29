@@ -4,6 +4,13 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## 2026-12-29 — Super-series en marcha y sugerencias ajustadas
+
+- Super-serie en cualquier momento: al añadir ejercicios o desde los tres puntos de uno ya puesto. También en Historial, para agrupar lo ya apuntado.
+- Sugerencias: cuentan que el segundo ejercicio de una super-serie llega sin descanso, no bajan de un peso que hoy ha salido con margen y tienen en cuenta si se llegó a las reps buscadas.
+
+---
+
 ## 2026-12-29 — Barra de Sesión en dos franjas
 
 - Los controles del entreno van arriba y los del descanso abajo, con su reloj en grande. Ya no saltan de línea al pasar de una hora.

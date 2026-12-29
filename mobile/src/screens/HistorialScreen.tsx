@@ -20,6 +20,7 @@ import Sheet, { SheetActions } from "../components/ui/Sheet";
 import ExerciseBands from "../components/ExerciseBands";
 import MonthCalendar from "../components/MonthCalendar";
 import SupersetBlock from "../components/SupersetBlock";
+import SupersetForm from "../components/SupersetForm";
 import { Scene, sceneGround } from "../components/Figures";
 import Ornament from "../components/Ornament";
 import SetRow from "../components/SetRow";
@@ -37,7 +38,7 @@ import { Workout, WorkoutSetCreate } from "../types/workout";
 import { parseDecimalInput } from "../utils/number";
 import { workoutLabel } from "../utils/workoutName";
 import { secondaryHint } from "../utils/exercisePicker";
-import { groupBySuperset, validSupersetGroups } from "../utils/superset";
+import { groupBySuperset, linkSuperset, validSupersetGroups } from "../utils/superset";
 import {
   EditExerciseGroup,
   EditSetDraft,
@@ -338,6 +339,43 @@ export default function HistorialScreen() {
     );
   }
 
+  // Para agrupar lo que se apuntó suelto (igual que en Sesión).
+  function editSuperset(groupIndex: number, nameOf: (id: number) => string) {
+    const own = editRows[groupIndex].exerciseId;
+    const options = editRows.flatMap((group, index) =>
+      group.supersetGroup == null && group.exerciseId !== own ? [{ index, name: nameOf(group.exerciseId) }] : []
+    );
+    if (options.length === 0) return undefined;
+    return {
+      form: (close: () => void) => (
+        <SupersetForm
+          options={options}
+          onCancel={close}
+          onDone={(others) =>
+            setEditRows((prev) =>
+              linkSuperset(
+                prev,
+                [groupIndex, ...others],
+                (group) => group.supersetGroup,
+                (group, supersetGroup) => ({ ...group, supersetGroup }),
+                // Lo hecho ya está hecho: aquí no se añaden rondas vacías.
+                () => [],
+                (group) => group,
+                () => null
+              )
+            )
+          }
+        />
+      ),
+    };
+  }
+
+  function separateEditSuperset(groupId: number) {
+    setEditRows((prev) =>
+      prev.map((group) => (group.supersetGroup === groupId ? { ...group, supersetGroup: null } : group))
+    );
+  }
+
   function handleSaveEdit(workout: Workout, exerciseById: Map<number, Exercise>) {
     setEditError(null);
 
@@ -549,6 +587,10 @@ export default function HistorialScreen() {
                                   onChangeUnit={(unit) =>
                                     changeEditUnit(groupIndex, unit, bodyWeightOn(state.bodyMetrics, workout.date))
                                   }
+                                  superset={editSuperset(
+                                    groupIndex,
+                                    (id) => exerciseById.get(id)?.name ?? `Ejercicio #${id}`
+                                  )}
                                   disabled={editSaving}
                                 />
                               </View>
@@ -626,6 +668,7 @@ export default function HistorialScreen() {
                             onChangeSet={(memberIndex, roundIndex, patch) =>
                               updateEditSet(indices[memberIndex], roundIndex, patch)
                             }
+                            onSeparate={() => separateEditSuperset(entry.groupId)}
                             onAddRound={() => addEditRoundToGroup(indices)}
                             onRemoveRound={(roundIndex) =>
                               removeEditRoundFromGroup(indices, roundIndex)

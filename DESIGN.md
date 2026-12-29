@@ -129,6 +129,7 @@ Con entreno, la pieza del día lleva la fecha encima del nombre. Los datos van d
 Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
 
 - Un ejercicio es su nombre, su unidad y sus series. Tocar la unidad (`ExerciseMenu`) abre la hoja para cambiarla o quitar el ejercicio.
+- Super-serie: desde esa hoja se agrupa con otros ejercicios del entreno o se separa, también en Historial. Al añadir un ejercicio, "Super-serie" elige varios a la vez.
 - La barra son dos franjas que no se mezclan. Arriba, sobre `bg`, el entreno: su reloj, pausa, terminar sin guardar (rojo) y "Guardar". Abajo, sobre `surface`, el descanso y la serie que toca.
 - Descanso: su reloj es la cifra grande; a la vista, −15 s, +15 s y Saltar. Los tiempos fijos salen al tocar el reloj.
 - La serie que toca: el nombre a la izquierda, en dos líneas si hace falta, y "Serie 3 de 5" fijo a la derecha.

@@ -121,3 +121,54 @@ export function validSupersetGroups(
   }
   return valid;
 }
+
+// Une en una super-serie las filas de `indices`: quedan seguidas, donde estaba la primera,
+// y con las mismas rondas. Las hechas no se tocan.
+export function linkSuperset<T, S>(
+  rows: T[],
+  indices: number[],
+  getGroup: (row: T) => number | null | undefined,
+  withGroup: (row: T, group: number) => T,
+  getSets: (row: T) => S[],
+  withSets: (row: T, sets: S[]) => T,
+  makeEmptySet: () => S
+): T[] {
+  const chosen = [...new Set(indices)].sort((a, b) => a - b).filter((i) => rows[i] !== undefined);
+  if (chosen.length < 2) return rows;
+  const group = Math.max(0, ...rows.map((row) => getGroup(row) ?? 0)) + 1;
+  const linked = chosen.map((i) => withGroup(rows[i], group));
+  const next = rows.flatMap((row, i) => (i === chosen[0] ? linked : chosen.includes(i) ? [] : [row]));
+  return equalizeSupersetRounds(next, getGroup, getSets, withSets, makeEmptySet);
+}
+
+// Series en el orden en que se hacen: dentro de una super-serie, ronda a ronda. `partner`
+// es el ejercicio que se acaba de hacer sin descansar, si lo hay. `isDrop`: va con su serie.
+export function inRounds<T>(
+  sets: T[],
+  getGroup: (set: T) => number | null | undefined,
+  getExercise: (set: T) => number,
+  isDrop: (set: T) => boolean
+): { set: T; partner: number | null }[] {
+  return groupBySuperset(sets, getGroup).flatMap((entry) => {
+    if (entry.type === "single") return [{ set: entry.item, partner: null }];
+    const byExercise = new Map<number, T[][]>();
+    for (const set of entry.items) {
+      const id = getExercise(set);
+      const own = byExercise.get(id) ?? [];
+      if (isDrop(set) && own.length > 0) own[own.length - 1].push(set);
+      else own.push([set]);
+      byExercise.set(id, own);
+    }
+    const members = [...byExercise.entries()];
+    const rounds = Math.max(...members.map(([, own]) => own.length));
+    return Array.from({ length: rounds }, (_, round) => {
+      let partner: number | null = null;
+      return members.flatMap(([id, own]) => {
+        if (!own[round]) return [];
+        const before = partner;
+        partner = id;
+        return own[round].map((set) => ({ set, partner: before }));
+      });
+    }).flat();
+  });
+}

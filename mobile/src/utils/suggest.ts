@@ -2,6 +2,7 @@ import { Exercise } from "../types/exercise";
 import { Workout } from "../types/workout";
 import { effortLabel } from "./effort";
 import { dateLabel, formatSetLine } from "./format";
+import { inRounds } from "./superset";
 import { TrainingGoal, goalInfo } from "./trainingGoal";
 import { toKg } from "./weightUnit";
 
@@ -36,6 +37,8 @@ const LOSS_SETS = 12;
 const REST_LOSS = 0.12;
 const REST_RECOVERY = 60;
 const UNKNOWN_REST = 90;
+// Nadie descansa menos entre series sueltas: es que se apuntaron varias de golpe.
+const REAL_REST = 20;
 // Parte del cansancio que queda de otros entrenos: el mismo día, ayer, anteayer y hace tres.
 const CARRY = [0.6, 0.3, 0.15, 0.05];
 // Series equivalentes arrastradas desde las que se menciona en el porqué.
@@ -51,11 +54,20 @@ const PROGRESS = 1.025;
 const BREAK_DAYS = 14;
 const BREAK_LOSS = 0.005;
 const MAX_BREAK_LOSS = 0.15;
-// Antes de existir las bajadas se apuntaban como series sueltas: con menos peso y este
-// descanso como mucho, aquí cuentan como bajada (los datos no se tocan).
+// Antes de existir las bajadas (hasta ese día) se apuntaban como series sueltas: con bastante
+// menos peso y este descanso como mucho, aquí cuentan como bajada (los datos no se tocan).
+const OLD_DROP_UNTIL = "2026-12-29";
 const OLD_DROP_REST = 15;
+const OLD_DROP_WEIGHT = 0.75;
 // Fuerza que queda al bajar el peso sin descansar, si no hay dropsets de los que aprenderla.
 const DROP_KEEPS = 0.65;
+// Lo que se pierde al enlazar en super-serie dos ejercicios del mismo músculo sin descansar:
+// lo mismo que entre una serie y su bajada. Se recupera como el descanso corto.
+const SUPERSET_LOSS = 1 - DROP_KEEPS;
+// Lo que se tarda en pasar de un ejercicio al otro.
+const SUPERSET_REST = 10;
+// Tras una serie con margen, cuánto puede pasar de su fuerza el peso siguiente si bajan las reps.
+const STEP_MARGIN = 1.05;
 
 type Muscles = Pick<Exercise, "id" | "muscle_group_primary" | "muscle_group_secondary">;
 
@@ -73,6 +85,10 @@ export type DoneSet = {
   dropSets?: Load[];
   // Descanso antes de la serie, en segundos.
   rest?: number | null;
+  // Reps que se buscaban, si había objetivo.
+  target?: number;
+  // Ejercicio hecho justo antes en la misma super-serie.
+  partner?: number | null;
 };
 // capacity: parte de la fuerza con la que se llegó a ella; fresh: su fuerza en fresco.
 type PastSet = DoneSet & { capacity: number; fresh: number };
@@ -86,8 +102,12 @@ export type Suggestion = { weight: number; unit: string; reps: number; why: stri
 
 const reserveOf = (effort: number | null) => (effort === null ? UNKNOWN_RESERVE : (RESERVE[effort - 1] ?? UNKNOWN_RESERVE));
 
+const missed = (set: DoneSet) => set.target !== undefined && set.reps < set.target;
+// Sin esfuerzo anotado, no llegar a las reps que se buscaban es ir al límite.
+const effortOf = (set: DoneSet) => set.effort ?? (missed(set) ? 5 : null);
+
 function strength(set: DoneSet): number {
-  return toKg(set.weight, set.unit) * (1 + (set.reps + reserveOf(set.effort)) / 30);
+  return toKg(set.weight, set.unit) * (1 + (set.reps + reserveOf(effortOf(set))) / 30);
 }
 
 function overlap(before: Muscles | undefined, now: Muscles): number {
@@ -103,7 +123,8 @@ function overlap(before: Muscles | undefined, now: Muscles): number {
 // Series equivalentes del mismo músculo que se llevan encima.
 export function fatigueFor(now: Muscles, before: DoneSet[], exerciseById: Map<number, Exercise>): number {
   return before.reduce((sum, set) => {
-    const tiring = (set.effort === null ? UNKNOWN_TIRING : (TIRING[set.effort - 1] ?? UNKNOWN_TIRING)) + set.drops * DROP_TIRING;
+    const effort = effortOf(set);
+    const tiring = (effort === null ? UNKNOWN_TIRING : (TIRING[effort - 1] ?? UNKNOWN_TIRING)) + set.drops * DROP_TIRING;
     return sum + tiring * overlap(exerciseById.get(set.exerciseId), now);
   }, 0);
 }
@@ -136,12 +157,17 @@ export function capacityFor(
   before: DoneSet[],
   exerciseById: Map<number, Exercise>,
   carry: number,
-  rest: number | null | undefined
+  rest: number | null | undefined,
+  partner?: number | null
 ): number {
   const last = before[before.length - 1];
-  const unrecovered = last
-    ? REST_LOSS * Math.exp(-(rest ?? UNKNOWN_REST) / REST_RECOVERY) * overlap(exerciseById.get(last.exerciseId), now)
-    : 0;
+  let unrecovered = 0;
+  if (partner != null) {
+    unrecovered = SUPERSET_LOSS * Math.exp(-(rest ?? SUPERSET_REST) / REST_RECOVERY) * overlap(exerciseById.get(partner), now);
+  } else if (last) {
+    const real = rest == null || rest < REAL_REST ? UNKNOWN_REST : rest;
+    unrecovered = REST_LOSS * Math.exp(-real / REST_RECOVERY) * overlap(exerciseById.get(last.exerciseId), now);
+  }
   return remaining(carry + fatigueFor(now, before, exerciseById)) * (1 - unrecovered);
 }
 
@@ -155,10 +181,20 @@ export function buildSuggestHistory(workouts: Workout[], exerciseById: Map<numbe
     const done: DoneSet[] = [];
     const byExercise = new Map<number, PastSet[]>();
     let lastWeight = 0;
-    for (const raw of [...workout.sets].sort((a, b) => a.order - b.order)) {
+    const inOrder = inRounds(
+      [...workout.sets].sort((a, b) => a.order - b.order),
+      (s) => s.superset_group,
+      (s) => s.exercise_id,
+      (s) => s.is_drop === true
+    );
+    for (const { set: raw, partner } of inOrder) {
       if (raw.is_warmup || raw.reps <= 0) continue;
       const last = done[done.length - 1];
-      const oldDrop = raw.rest_seconds != null && raw.rest_seconds <= OLD_DROP_REST && raw.weight < lastWeight;
+      const oldDrop =
+        workout.date < OLD_DROP_UNTIL &&
+        raw.rest_seconds != null &&
+        raw.rest_seconds <= OLD_DROP_REST &&
+        raw.weight <= lastWeight * OLD_DROP_WEIGHT;
       lastWeight = raw.weight;
       if ((raw.is_drop || oldDrop) && last?.exerciseId === raw.exercise_id) {
         last.drops += 1;
@@ -174,12 +210,13 @@ export function buildSuggestHistory(workouts: Workout[], exerciseById: Map<numbe
         effort: raw.effort ?? null,
         drops: 0,
         rest: raw.rest_seconds ?? null,
+        partner,
         capacity: 1,
         fresh: 0,
       };
       if (exercise && set.weight > 0) {
         const carry = carried(exercise, workout.date, days, exerciseById).sets;
-        set.capacity = capacityFor(exercise, done, exerciseById, carry, set.rest);
+        set.capacity = capacityFor(exercise, done, exerciseById, carry, set.rest, partner);
         set.fresh = strength(set) / set.capacity;
         byExercise.set(exercise.id, [...(byExercise.get(exercise.id) ?? []), set]);
       }
@@ -224,7 +261,11 @@ type Input = {
   restSeconds?: number;
   // Zonas con lesión activa que toca el ejercicio (utils/injuryMap.ts).
   injuredAreas: string[];
+  // El ejercicio que va justo antes en su super-serie.
+  partner?: number | null;
 };
+
+const nextRest = ({ partner, restSeconds }: Input) => (partner != null ? SUPERSET_REST : restSeconds);
 
 function sessionsOf({ history, exercise, unit }: Input): Session[] {
   return (history.sessions.get(exercise.id) ?? [])
@@ -251,7 +292,7 @@ function estimate(input: Input, sessions: Session[], mine: DoneSet[], push: bool
   const carry = carried(exercise, input.today, input.history.days, exerciseById).sets;
   const idle = sessions.length > 0 ? daysBetween(sessions[0].date, input.today) : 0;
   const paused = idle > BREAK_DAYS;
-  const strengths = mine.map((set) => strength(set) / capacityFor(exercise, done.slice(0, done.indexOf(set)), exerciseById, carry, set.rest));
+  const strengths = mine.map((set) => strength(set) / capacityFor(exercise, done.slice(0, done.indexOf(set)), exerciseById, carry, set.rest, set.partner));
   const today = strengths.length > 0 ? strengths.reduce((a, b) => a + b, 0) / strengths.length : null;
   if (sessions.length === 0) {
     return today === null ? null : { fresh: today, idle, paused };
@@ -272,6 +313,26 @@ function estimate(input: Input, sessions: Session[], mine: DoneSet[], push: bool
   return { fresh, idle, paused };
 }
 
+const shortfall = (set: DoneSet) => `Buscabas ${set.target} reps y salieron ${set.reps}.`;
+
+// Lo que ya se ha movido hoy pone un suelo: pedir menos peso para las mismas reps o menos
+// solo tiene sentido si se llegó al límite. Con margen y menos reps, cabe el siguiente peso.
+function provenToday(mine: DoneSet[], target: number, known: number[]): number {
+  let floor = 0;
+  for (const set of [...mine].reverse()) {
+    const effort = effortOf(set);
+    if (effort === 5) break;
+    if (effort !== null && effort <= 3 ? set.reps >= target : set.reps > target) floor = Math.max(floor, set.weight);
+  }
+  const last = mine[mine.length - 1];
+  const effort = last ? effortOf(last) : null;
+  if (last && effort !== null && effort <= 3 && target <= last.reps - 2) {
+    const up = nextUp(last.weight, known);
+    if (toKg(load(up, target), last.unit) <= strength(last) * STEP_MARGIN) floor = Math.max(floor, up);
+  }
+  return floor;
+}
+
 // null = no hay un día anterior con el que comparar.
 export function suggest(input: Input): Suggestion | null {
   const { exercise, unit, exerciseById, done, bodyKg, injuredAreas } = input;
@@ -290,7 +351,7 @@ export function suggest(input: Input): Suggestion | null {
 
   const { fresh, idle, paused } = estimate(input, sessions, mine, !hurt && reference.effort !== 5)!;
   const carry = carried(exercise, input.today, input.history.days, exerciseById);
-  const capacity = capacityFor(exercise, done, exerciseById, carry.sets, input.restSeconds);
+  const capacity = capacityFor(exercise, done, exerciseById, carry.sets, nextRest(input), input.partner);
   const available = fresh * capacity;
 
   const { reps: range, reserve } = goalInfo(input.goal);
@@ -313,6 +374,7 @@ export function suggest(input: Input): Suggestion | null {
   function why(weight: number, reps: number): string {
     const then = formatSetLine(reference.weight, unit, reference.reps);
     if (hurt && weight >= reference.weight) return `Sin subir, por la lesión de ${injuredAreas.join(" y ")}.`;
+    if (previous && missed(previous) && load(weight, reps) < load(previous.weight, previous.target!)) return shortfall(previous);
     if (previous?.effort === 5 && (weight < previous.weight || reps < previous.reps)) return "La anterior fue al límite.";
     if (offScript || (position > 0 && (paused || weight < reference.weight))) return "Según la serie anterior de hoy.";
     if (paused) return `Hace ${Math.floor(idle / 7)} semanas que no lo haces.`;
@@ -428,6 +490,7 @@ export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Sugge
     if (hurt && last && weight >= Math.max(...last.sets.map((s) => s.weight))) {
       return `Sin subir, por la lesión de ${injuredAreas.join(" y ")}.`;
     }
+    if (previous && missed(previous)) return shortfall(previous);
     if (previous) return previous.effort === 5 ? "La anterior fue al límite." : "Según la serie anterior de hoy.";
     if (estimated!.paused) return `Hace ${Math.floor(estimated!.idle / 7)} semanas que no lo haces.`;
     const tired = carryReason(input, carry, load(weight, reps) < load(reference!.weight, reference!.reps));
@@ -443,8 +506,9 @@ export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Sugge
       if (unit === "bw") {
         weight = bodyKg ?? reference?.weight ?? previous!.weight;
       } else {
-        const available = Math.min(ceiling, estimated.fresh * capacityFor(exercise, before, exerciseById, carry.sets, input.restSeconds));
+        const available = Math.min(ceiling, estimated.fresh * capacityFor(exercise, before, exerciseById, carry.sets, nextRest(input), input.partner));
         weight = loadable(available / toKg(1, unit) / (1 + (target + reserve) / 30), known);
+        weight = Math.max(weight, provenToday(mine, target, known));
         if (hurt) weight = Math.min(weight, Math.max(...(last?.sets ?? mine).map((s) => s.weight)));
       }
       hints.set(set.id, { weight, unit, reps: target, why: set === first ? why(weight, target) : "" });

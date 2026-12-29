@@ -32,6 +32,8 @@ const useStyles = makeStyles(() => ({
 }));
 
 export type ExercisePlan = { summary: string | null; form: (close: () => void) => ReactNode };
+// Suelto, el formulario para agruparlo con otros; dentro de un bloque, cómo separarlo.
+export type ExerciseSuperset = { form: (close: () => void) => ReactNode } | { onSeparate: () => void };
 
 // Lo que casi nunca se toca de un ejercicio, en un solo sitio: a la vista queda la
 // unidad, y al tocarla se abre la hoja para cambiarla o quitar el ejercicio.
@@ -41,6 +43,7 @@ export default function ExerciseMenu({
   onChangeUnit,
   onRemove,
   plan,
+  superset,
   disabled = false,
 }: {
   name: string;
@@ -50,12 +53,13 @@ export default function ExerciseMenu({
   // Objetivo de hoy (solo en Sesión): lo puesto y su formulario, en esta misma hoja
   // (iOS no abre un Modal mientras se cierra otro).
   plan?: ExercisePlan;
+  superset?: ExerciseSuperset;
   disabled?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
-  const [planning, setPlanning] = useState(false);
+  const [panel, setPanel] = useState<"plan" | "superset" | null>(null);
   const close = () => setOpen(false);
 
   if (disabled || !onChangeUnit) {
@@ -72,7 +76,7 @@ export default function ExerciseMenu({
     <>
       <Pressable
         onPress={() => {
-          setPlanning(false);
+          setPanel(null);
           setOpen(true);
         }}
         accessibilityRole="button"
@@ -83,18 +87,37 @@ export default function ExerciseMenu({
         <Icon name="more" size={18} color={colors.label} />
       </Pressable>
       <Sheet visible={open} title={name} onClose={close}>
-        {plan && planning ? plan.form(close) : null}
-        {plan && !planning ? (
+        {panel === "plan" ? plan?.form(close) : null}
+        {panel === "superset" && superset && "form" in superset ? superset.form(close) : null}
+        {panel === null && (plan || superset) ? (
           <View style={styles.plan}>
-            <PickerOption
-              title="Objetivo de hoy"
-              hint={plan.summary ?? "Series, reps y bajadas"}
-              emphasis
-              onPress={() => setPlanning(true)}
-            />
+            {plan ? (
+              <PickerOption
+                title="Objetivo de hoy"
+                hint={plan.summary ?? "Series, reps y bajadas"}
+                emphasis
+                onPress={() => setPanel("plan")}
+              />
+            ) : null}
+            {superset && "form" in superset ? (
+              <PickerOption
+                title="Hacer super-serie"
+                hint="Alternarlo con otro ejercicio del entreno"
+                emphasis
+                onPress={() => setPanel("superset")}
+              />
+            ) : null}
+            {superset && "onSeparate" in superset ? (
+              <PickerOption
+                title="Separar la super-serie"
+                hint="Cada ejercicio por su lado, con sus series"
+                emphasis
+                onPress={superset.onSeparate}
+              />
+            ) : null}
           </View>
         ) : null}
-        {planning ? null : UNITS.map((option) => (
+        {panel !== null ? null : UNITS.map((option) => (
           <PickerOption
             key={option.value}
             title={option.label}
@@ -109,7 +132,7 @@ export default function ExerciseMenu({
             }}
           />
         ))}
-        {onRemove && !planning ? (
+        {onRemove && panel === null ? (
           <View style={styles.remove}>
             {/* La hoja no se cierra antes: iOS se traga un aviso lanzado mientras
                 se cierra un Modal. Al quitar el ejercicio, desaparece con él. */}
