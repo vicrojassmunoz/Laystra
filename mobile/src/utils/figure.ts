@@ -24,15 +24,10 @@ export function chosenFigure(routine: RoutineLike): Figure | null {
   return FIGURES.find((known) => known === figure) ?? null;
 }
 
-// Sin rutina (entreno libre) = Cástor. Un nombre sin pistas recibe siempre la misma.
+// Sin rutina (entreno libre sin hacer) = Cástor; hecho, utils/workoutName.ts. Un nombre sin pistas recibe siempre la misma.
 export function figureFor(routine: RoutineLike | null): Figure {
   if (!routine) {
     return "castor";
   }
   return chosenFigure(routine) ?? figureFromName(routine.name) ?? FALLBACK[routine.id % FALLBACK.length];
-}
-
-// La de un entreno guardado. Si su rutina ya no existe, cuenta como libre.
-export function workoutFigure(routineId: number | null, routines: RoutineLike[]): Figure {
-  return figureFor(routines.find((r) => r.id === routineId) ?? null);
 }

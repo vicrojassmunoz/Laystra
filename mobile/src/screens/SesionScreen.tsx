@@ -44,7 +44,7 @@ import { parseDecimalInput } from "../utils/number";
 import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags } from "../utils/pr";
 import { restBefore } from "../utils/rest";
 import { Closing, closingRecords } from "../utils/closing";
-import { workoutFigure } from "../utils/figure";
+import { workoutLabel } from "../utils/workoutName";
 import { workoutStats } from "../utils/workoutSummary";
 import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../utils/superset";
 import { convertWeight } from "../utils/weightUnit";
@@ -1252,7 +1252,10 @@ export default function SesionScreen() {
         const distinctExercises = new Set(sets.map((s) => s.exercise_id)).size;
         const minutes = durationSeconds === null ? 0 : Math.round(durationSeconds / 60);
         segmentStartRef.current = endAt;
-        const label = `${formTarget.routineName ?? "Entreno libre"} — ${distinctExercises} ejercicio${
+        const named = workoutLabel(workout, state.routines, new Map(state.exercises.map((e) => [e.id, e])));
+        // La rutina pudo borrarse a mitad de sesión: su nombre sigue en el formulario.
+        const title = formTarget.routineName ?? named.title;
+        const label = `${title} — ${distinctExercises} ejercicio${
           distinctExercises === 1 ? "" : "s"
         }${minutes >= 1 ? ` · ${minutes} min` : ""}${workout.pending ? " · pendiente de subir" : ""}`;
         setSavedSummaries((prev) => [...prev, { workoutId: workout.id, label }]);
@@ -1265,8 +1268,9 @@ export default function SesionScreen() {
         const closing: Closing = {
           workoutId: workout.id,
           routineId: formTarget.routineId,
-          title: formTarget.routineName ?? "Entreno libre",
-          figure: workoutFigure(formTarget.routineId, state.routines),
+          title,
+          free: wasFree ? named.free : null,
+          figure: named.figure,
           date: workout.date,
           sets: setCount,
           volumeKg,

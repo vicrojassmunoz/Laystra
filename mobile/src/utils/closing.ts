@@ -12,6 +12,8 @@ export type Closing = {
   workoutId: number;
   routineId: number | null;
   title: string;
+  // Marca de entreno libre (utils/workoutName.ts); null con rutina.
+  free: string | null;
   figure: Figure;
   date: string;
   sets: number;
