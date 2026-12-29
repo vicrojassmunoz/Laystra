@@ -4,9 +4,11 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
-## 2026-12-29 — Esfuerzo de cada serie
+## 2026-12-29 — Sugerencias de peso y esfuerzo
 
-- Cada serie puede llevar cuánto ha costado, en cinco opciones. Es la base de las sugerencias de peso.
+- Cada serie puede llevar cuánto ha costado, en cinco opciones.
+- Sesión sugiere peso y reps con su porqué, según los días anteriores, el orden de los ejercicios y lo hecho hoy. Sin IA.
+- Objetivo en Perfil: Hipertrofia, Fuerza, Acondicionamiento o Libre.
 
 ---
 

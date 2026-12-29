@@ -47,8 +47,11 @@ const planned = {
 const text = (t) => (p) => p.getByText(t, { exact: true }).filter({ visible: true }).first().click();
 const label = (t) => (p) => p.getByLabel(t).first().click();
 
+// Los campos de una serie se buscan por su etiqueta: su texto gris es la sugerencia.
+const FIELDS = { kg: /^Peso, /, reps: /^Repeticiones, / };
+const field = (p, which) => p.getByRole("textbox", { name: FIELDS[which] });
 const fill = (which, values) => async (p) => {
-  for (const [i, v] of values.entries()) await p.getByPlaceholder(which).nth(i).fill(v);
+  for (const [i, v] of values.entries()) await field(p, which).nth(i).fill(v);
 };
 const down = (y) => async (p) => {
   await p.mouse.move(195, 600);
@@ -56,9 +59,9 @@ const down = (y) => async (p) => {
 };
 // Rellena una sesión entera como si durase 52 minutos y la completa.
 const train = async (p) => {
-  const weights = p.getByPlaceholder("kg", { exact: true });
+  const weights = field(p, "kg");
   for (let i = 0; i < (await weights.count()); i++) await weights.nth(i).fill("20");
-  const reps = p.getByPlaceholder("reps");
+  const reps = field(p, "reps");
   const n = await reps.count();
   for (let i = 0; i < n; i++) {
     if (i === n - 1) await p.evaluate(() => (window.__shift = 52 * 60_000));
@@ -95,7 +98,10 @@ const freeSets = [
 const free = {
   "/workouts": [{ id: 92, date: today, routine_id: null, notes: null, duration_seconds: 3120, sets: freeSets }, ...week, ...workouts],
 };
-const nth = (which, i, v) => (p) => p.getByPlaceholder(which, { exact: true }).nth(i).fill(v);
+const lastWeek = {
+  "/workouts": [{ ...free["/workouts"][0], date: daysAgo(7), sets: freeSets.map((s) => ({ ...s, effort: s.is_drop ? null : 4 })) }],
+};
+const nth = (which, i, v) => (p) => field(p, which).nth(i).fill(v);
 const firstText = (t) => (p) => p.getByText(t, { exact: true }).first().click();
 const dropset = [
   label("Empezar entreno libre"), text("Press inclinado unilateral"), text("Elevaciones laterales"), text("Listo (2)"),
@@ -156,7 +162,7 @@ const HOME = {
   "02-home-preparado": [planned, []],
   "03-home-en-marcha": [
     {},
-    [label(`Empezar ${pull.name}`), (p) => p.getByPlaceholder("reps").first().fill("8"), label(/back/i)],
+    [label(`Empezar ${pull.name}`), (p) => field(p, "reps").first().fill("8"), label(/back/i)],
   ],
   "04-home-hecho": [{ ...planned, "/workouts": [trained(today, push, 91), ...planned["/workouts"]] }, []],
   "05-home-filas": [{}, [(p) => p.getByText("Progreso", { exact: true }).scrollIntoViewIfNeeded()]],
@@ -206,6 +212,12 @@ const REST = {
     { "/workouts": [{ ...free["/workouts"][0], sets: freeSets.map((s, i) => ({ ...s, effort: s.is_drop || i === 1 ? null : 1 + (i % 5) })) }] },
     [text("Historial"), text("Editar"), down(-3000)],
   ],
+  // La semana pasada hubo un empuje con esfuerzo apuntado: hoy hay sugerencias.
+  "sugerencia-inicio": [lastWeek, dropset.slice(0, 4)],
+  "sugerencia-siguiente": [lastWeek, [...dropset.slice(0, 4), nth("reps", 0, "7"), text("Al límite"), firstText("Añadir serie")]],
+  "sugerencia-otro-peso": [lastWeek, [...dropset.slice(0, 4), nth("kg", 0, "30")]],
+  "sugerencia-super-serie": [previous, [label(`Empezar ${pull.name}`), down(520)]],
+  "sugerencia-objetivo": [{}, [label("Perfil"), (p) => p.getByText("Fuerza", { exact: true }).scrollIntoViewIfNeeded(), text("Hipertrofia"), down(200)]],
   "dropset-home": [free, []],
   "dropset-hoy": [free, [label(/Abrir el día/), text("Ver ejercicios")]],
   "dropset-historial": [free, [text("Historial")]],

@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 
 import { TOUCH, makeStyles, space, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
+import { Suggestion } from "../utils/suggest";
 import { DropDraft, lastDoneIndex, newDrop } from "../utils/drops";
 import { NO_PR, PrFlags } from "../utils/pr";
 import ExerciseMenu from "./ExerciseMenu";
@@ -54,6 +55,8 @@ type Props = {
   // depende de TODAS las series de la sesión, no solo de este bloque. Undefined
   // en HistorialScreen: ahí nunca hay PR.
   prBySetId?: Map<number, PrFlags>;
+  // set.id -> peso y reps sugeridos (solo en Sesión).
+  hints?: Map<number, Suggestion>;
   // Tras guardar en Sesión: el bloque nace colapsado (solo nombres). Tocar el
   // header reexpande. Historial no pasa estas props y el bloque queda siempre
   // abierto, igual que antes.
@@ -97,6 +100,7 @@ export default function SupersetBlock({
   onChangeUnit,
   latestBodyWeight = null,
   prBySetId,
+  hints,
   collapsed = false,
   onToggleCollapse,
   showEmptyRest = false,
@@ -190,6 +194,7 @@ export default function SupersetBlock({
                       showEmptyRest={showEmptyRest}
                       onChangeRest={(restSeconds) => onChangeSet(memberIndex, roundIndex, { restSeconds })}
                       flags={prBySetId?.get(setDraft.id) ?? NO_PR}
+                      hint={hints?.get(setDraft.id)}
                       effort={setDraft.effort}
                       askEffort={!editEverySet && lastDoneIndex(member.sets) === roundIndex}
                       showEmptyEffort={editEverySet}

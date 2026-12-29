@@ -95,5 +95,11 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Tras las reps, elegir el esfuerzo con el teclado abierto responde al primer toque
 - [ ] Se guarda y se puede cambiar en Historial
 
+## Sugerencias (2026-12-29)
+- [ ] Al repetir un ejercicio salen peso y reps en gris, con el porqué; escribir solo las reps pone el peso
+- [ ] Con otro peso escrito, tocar la sugerencia con el teclado abierto lo cambia al primer toque
+- [ ] El objetivo de Perfil sigue puesto al cerrar y abrir la app
+- [ ] Escribir reps va fluido, sin retrasos
+
 ## Tacto (arrastrado del 2026-11-02)
 - [ ] Hápticos, pulsación de botones y modo oscuro se sienten bien
