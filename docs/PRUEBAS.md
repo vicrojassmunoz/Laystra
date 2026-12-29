@@ -6,7 +6,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [x] La app instalada es el build nuevo y recibe actualizaciones (la versión sale en Perfil; 2026-12-21)
 
 ## Sesión
-- [ ] Elegir ejercicio con los medallones de músculo (2026-12-29, sin publicar): la tira se desliza, filtra, y con el teclado abierto deja sitio a los resultados
+- [ ] Elegir ejercicio con los medallones de músculo (2026-12-29, publicado): la tira se desliza, filtra, y con el teclado abierto deja sitio a los resultados
 - [ ] Sesión rápida: empezar, loguear y guardar; aparece en Historial con su duración
 - [ ] "Guardar como rutina" crea una rutina usable en Semana
 - [ ] Cerrar la app a mitad de sesión y reabrir: siguen el cronómetro y las series
@@ -69,7 +69,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Un evento con fecha (calendario) muestra "faltan N días" y sale de Home al completarlo
 
 ## Perfil
-- [ ] Retrato (2026-12-29, sin publicar): tocar la foto la cambia, "Quitar foto" funciona y el nombre se escribe y se guarda sin cortarse
+- [ ] Retrato (2026-12-29, publicado): tocar la foto la cambia, "Quitar foto" funciona y el nombre se escribe y se guarda sin cortarse
 - [ ] La foto sigue tras cerrar y reabrir
 - [ ] Una lesión en rodilla avisa al añadir sentadilla; al desactivarla, no
 
@@ -86,15 +86,15 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Al abrir un entreno se ven su escena, las grecas sin cortes y los escudos entrando en fila; un día de récord los lleva en marfil
 
 ## Rutinas
-- [ ] Friso (2026-12-29, sin publicar): abrir y cerrar una rutina va fluido, "Editar" abre el formulario desde arriba y con el teclado se llega a "Guardar"
+- [ ] Friso (2026-12-29, publicado): abrir y cerrar una rutina va fluido, "Editar" abre el formulario desde arriba y con el teclado se llega a "Guardar"
 
 ## Eventos
-- [ ] Marcar un evento como cumplido lo baja al panel de Nike, y tocar su casilla lo devuelve (2026-12-29, sin publicar)
+- [ ] Marcar un evento como cumplido lo baja al panel de Nike, y tocar su casilla lo devuelve (2026-12-29, publicado)
 
 ## Progreso
-- [ ] Buscador (2026-12-29, sin publicar): al tocar el campo sube arriba, los resultados se ven con el teclado abierto y se abren al primer toque
+- [ ] Buscador (2026-12-29, publicado): al tocar el campo sube arriba, los resultados se ven con el teclado abierto y se abren al primer toque
 - [ ] Tocar un músculo filtra sin que la pantalla salte; tocarlo otra vez lo quita
-- [ ] Lista por músculos (2026-12-29, sin publicar): baja fluida, las ramas se ven bien teñidas y tocar un ejercicio lo abre desde arriba
+- [ ] Lista por músculos (2026-12-29, publicado): baja fluida, las ramas se ven bien teñidas y tocar un ejercicio lo abre desde arriba
 - [ ] La escena del jabalí sale entera; al abrir un ejercicio se ve desde arriba, y "Todos" vuelve a la lista
 - [ ] La rama se abre por la punta, brotan las últimas hojas, se desliza con suavidad y tocar una hoja dice su día y sus reps
 
