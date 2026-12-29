@@ -39,7 +39,7 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 | `ProgressScreen` | `exercises`, `workouts` (lista, con `utils/progress.ts`), `progress` (detalle) |
 | `EventosScreen` | `goals` |
 | `HabitosScreen` | `habits` (CRUD, `/habits/today`, `/habits/{id}/log`), y `syncHabitReminders` al guardar |
-| `UserScreen` (Perfil) | `bodyMetrics`, `workouts` (export CSV), `water` (export CSV); `InjuriesSection` → `injuries`; foto/nombre solo locales (`utils/profilePhoto.ts`); descanso por defecto solo local (`utils/restTimer.ts`) |
+| `UserScreen` (Perfil) | `bodyMetrics`, `workouts` (export CSV), `water` (export CSV); `InjuriesSection` → `injuries`; foto/nombre solo locales (`utils/profilePhoto.ts`); descanso por defecto (`utils/restTimer.ts`) y objetivo (`utils/trainingGoal.ts`), solo locales |
 | `AnalisisScreen` | `analytics` |
 | `AguaScreen` | `water` (`/water`, `/water/containers`, `/water/history`, `/water/settings`, `/water/export`) |
 
@@ -114,6 +114,12 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 **Calentamiento:** tocar la etiqueta de la serie (`SetRow`) alterna `SetDraft.warmup`, que viaja como `is_warmup` por los mismos tres caminos que el descanso. No cuenta para PR, volumen, número de series, progreso ni "Guardar como rutina"; `utils/autofill` no le copia peso ni reparte el suyo, y `utils/warmup` numera las efectivas desde 1.
 
 **Dropsets (`utils/drops.ts`):** en el formulario las bajadas van dentro de su serie (`SetDraft.drops`), así las rondas de una super-serie siguen alineadas; al guardar, `dropSets` las convierte en filas `is_drop` detrás de ella por los mismos tres caminos, y `buildEditGroups` las vuelve a meter. "Añadir bajada" sale en la última serie hecha (en Historial, en todas); una serie nueva copia las bajadas de la anterior. Sin reps no se guardan. Apuntar una reinicia el descanso. Suman volumen, pero no cuentan como serie ni dan récord.
+
+**Esfuerzo (`utils/effort.ts`, `components/EffortLine`):** cuánto costó la serie, de 1 ("Muy fácil") a 5 ("Al límite"), en `SetDraft.effort` → `effort`, por los mismos tres caminos. Opcional. Sesión lo pregunta en la última serie hecha; Historial lo ofrece en todas. En un dropset es el de la serie principal; el calentamiento no lleva.
+
+**Sugerencias (`utils/suggest.ts`, `components/HintLine`):** peso y reps para la primera serie sin hacer de cada ejercicio. Función pura, sin IA ni servidor: `buildSuggestHistory` calcula la fuerza en fresco de cada serie pasada (peso, reps y esfuerzo, corregidos por la fatiga del momento) y `suggest` la combina con lo hecho hoy. Primero sube reps y luego peso, un salto como mucho y entre los pesos ya usados; no sube con una lesión activa en la zona (`injuryMap`) y baja tras un parón. Calentamientos fuera; las bajadas solo cansan (también las antiguas, apuntadas como series sueltas con 15 s de descanso o menos). Las constantes de arriba del archivo son estimaciones por ajustar. `SesionScreen` lee `fetchWorkouts` aparte: si falla, no hay sugerencias y lo demás sigue.
+
+**Objetivo (`utils/trainingGoal.ts`):** Hipertrofia, Fuerza, Acondicionamiento o Libre (por defecto), en AsyncStorage `laystra.trainingGoal`. Da el rango de reps y las que deben sobrar. No es `Goal`, que son los eventos.
 
 **Nombre del entreno libre (`utils/workoutName.ts`):** `workoutLabel` da título, marca de libre y figura de un entreno guardado. Sin rutina, según las series efectivas por músculo principal: el 70 % de un tipo da "Empuje", "Tirón" o "Pierna" (o el músculo, si es uno solo); repartido, "Tren superior" o "Full body". No se guarda: se calcula al enseñarlo.
 

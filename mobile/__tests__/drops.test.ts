@@ -14,15 +14,15 @@ const press: SetDraft = {
   drops: [{ id: 2, weight: "25", reps: "8" }, { id: 3, weight: "14,5", reps: "6" }],
 };
 const main: WorkoutSetCreate = {
-  exercise_id: 1, weight: 40, reps: 8, order: 4, unit: "kg", rest_seconds: 90, is_warmup: false, superset_group: null,
+  effort: 4, exercise_id: 1, weight: 40, reps: 8, order: 4, unit: "kg", rest_seconds: 90, is_warmup: false, superset_group: null,
 };
 const saved = (rows: WorkoutSetCreate[]): WorkoutSet[] => rows.map((r, i) => ({ ...r, id: i + 1, workout_id: 1 }));
 
 test("las bajadas se guardan detrás de su serie, sin descanso; sin reps no se guardan", () => {
   const set = { ...press, drops: [...press.drops!, { id: 4, weight: "10", reps: "" }] };
   expect(dropSets(set, main, null)).toEqual([
-    { ...main, weight: 25, reps: 8, order: 5, rest_seconds: null, is_drop: true },
-    { ...main, weight: 14.5, reps: 6, order: 6, rest_seconds: null, is_drop: true },
+    { ...main, weight: 25, reps: 8, order: 5, rest_seconds: null, effort: null, is_drop: true },
+    { ...main, weight: 14.5, reps: 6, order: 6, rest_seconds: null, effort: null, is_drop: true },
   ]);
   expect(dropSets({ ...press, drops: [{ id: 2, weight: "", reps: "8" }] }, main, null)).toBeNull();
   expect(dropSets({ ...press, drops: [{ id: 2, weight: "", reps: "8" }] }, { ...main, unit: "bw" }, 70)?.[0].weight).toBe(70);
@@ -63,6 +63,7 @@ test("editar en Historial: vuelven dentro de su serie y se guardan igual", () =>
   const rows = [main, ...dropSets(press, main, null)!, { ...main, order: 7 }];
   const [group] = buildEditGroups(saved(rows), nextId, new Map());
   expect(group.sets).toHaveLength(2);
+  expect(group.sets[0].effort).toBe(4);
   expect(dropSets(group.sets[0], main, null)).toEqual(rows.slice(1, 3));
 });
 

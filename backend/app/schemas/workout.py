@@ -24,6 +24,8 @@ class WorkoutSetBase(BaseModel):
     # Bajada de un dropset: va justo detrás de su serie. Suma volumen, pero no
     # cuenta como serie ni para récords.
     is_drop: bool = False
+    # Cuánto costó, de 1 (muy fácil) a 5 (al límite); None = sin anotar.
+    effort: int | None = None
 
 
 class WorkoutSetCreate(WorkoutSetBase):
@@ -32,6 +34,7 @@ class WorkoutSetCreate(WorkoutSetBase):
     reps: int = Field(ge=0, le=10_000)
     order: int = Field(ge=0, le=10_000)
     rest_seconds: int | None = Field(default=None, ge=0, le=86_400)
+    effort: int | None = Field(default=None, ge=1, le=5)
 
 
 class WorkoutSet(WorkoutSetBase):

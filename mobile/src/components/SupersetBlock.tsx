@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 
 import { TOUCH, makeStyles, space, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
+import { Suggestion } from "../utils/suggest";
 import { DropDraft, lastDoneIndex, newDrop } from "../utils/drops";
 import { NO_PR, PrFlags } from "../utils/pr";
 import ExerciseMenu from "./ExerciseMenu";
@@ -27,6 +28,8 @@ export type SetDraft = {
   restSeconds?: number | null;
   // Serie de calentamiento (ver utils/warmup.ts).
   warmup?: boolean;
+  // Cuánto costó, de 1 a 5 (ver utils/effort.ts).
+  effort?: number | null;
   // Bajadas de un dropset (ver utils/drops.ts).
   drops?: DropDraft[];
 };
@@ -52,6 +55,8 @@ type Props = {
   // depende de TODAS las series de la sesión, no solo de este bloque. Undefined
   // en HistorialScreen: ahí nunca hay PR.
   prBySetId?: Map<number, PrFlags>;
+  // set.id -> peso y reps sugeridos (solo en Sesión).
+  hints?: Map<number, Suggestion>;
   // Tras guardar en Sesión: el bloque nace colapsado (solo nombres). Tocar el
   // header reexpande. Historial no pasa estas props y el bloque queda siempre
   // abierto, igual que antes.
@@ -60,8 +65,8 @@ type Props = {
   // Historial: ofrecer anotar el descanso aunque no se midiera.
   showEmptyRest?: boolean;
   nextId: () => number;
-  // Historial: ofrecer bajadas en todas las series, no solo en la última hecha.
-  dropsOnEverySet?: boolean;
+  // Historial: bajadas y esfuerzo se ofrecen en todas las series, no solo en la última hecha.
+  editEverySet?: boolean;
 };
 
 const useStyles = makeStyles(() => ({
@@ -95,11 +100,12 @@ export default function SupersetBlock({
   onChangeUnit,
   latestBodyWeight = null,
   prBySetId,
+  hints,
   collapsed = false,
   onToggleCollapse,
   showEmptyRest = false,
   nextId,
-  dropsOnEverySet = false,
+  editEverySet = false,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -188,10 +194,15 @@ export default function SupersetBlock({
                       showEmptyRest={showEmptyRest}
                       onChangeRest={(restSeconds) => onChangeSet(memberIndex, roundIndex, { restSeconds })}
                       flags={prBySetId?.get(setDraft.id) ?? NO_PR}
+                      hint={hints?.get(setDraft.id)}
+                      effort={setDraft.effort}
+                      askEffort={!editEverySet && lastDoneIndex(member.sets) === roundIndex}
+                      showEmptyEffort={editEverySet}
+                      onChangeEffort={(effort) => onChangeSet(memberIndex, roundIndex, { effort })}
                       drops={setDraft.drops}
                       onChangeDrops={(drops) => onChangeSet(memberIndex, roundIndex, { drops })}
                       newDrop={
-                        dropsOnEverySet || lastDoneIndex(member.sets) === roundIndex
+                        editEverySet || lastDoneIndex(member.sets) === roundIndex
                           ? () => newDrop(member.sets, roundIndex, nextId)
                           : undefined
                       }

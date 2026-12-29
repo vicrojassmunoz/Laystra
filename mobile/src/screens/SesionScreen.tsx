@@ -1,5 +1,5 @@
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -14,7 +14,7 @@ import { fetchBodyMetrics } from "../api/bodyMetrics";
 import { fetchExercises } from "../api/exercises";
 import { fetchProgressMany } from "../api/progress";
 import { createRoutine, fetchRoutines } from "../api/routines";
-import { createWorkout, newClientId } from "../api/workouts";
+import { createWorkout, fetchWorkouts, newClientId } from "../api/workouts";
 import OfflineBanner from "../components/OfflineBanner";
 import { fetchToday, TodayExercise, TodayResponse } from "../api/today";
 import ExercisePickerList from "../components/ExercisePickerList";
@@ -36,12 +36,17 @@ import { haptic } from "../motion/motion";
 import { SCRIM, TOUCH, makeStyles, sheetSurface, space, useTheme } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { Routine, RoutineExerciseCreate } from "../types/routine";
-import { WorkoutSetCreate } from "../types/workout";
+import { Workout, WorkoutSetCreate } from "../types/workout";
 import { applySetPatch } from "../utils/autofill";
 import { keepsStartDay, sessionEnd } from "../utils/sessionDay";
+import { relatedAreas } from "../utils/injuryMap";
+import { DoneSet, Suggestion, buildSuggestHistory, suggest } from "../utils/suggest";
+import { useTrainingGoal } from "../utils/trainingGoal";
+import { useActiveInjuries } from "../utils/useActiveInjuries";
 import { secondaryHint } from "../utils/exercisePicker";
+import { num } from "../utils/format";
 import { parseDecimalInput } from "../utils/number";
-import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags } from "../utils/pr";
+import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags, parseReps } from "../utils/pr";
 import { restBefore } from "../utils/rest";
 import { Closing, closingRecords } from "../utils/closing";
 import { workoutLabel } from "../utils/workoutName";
@@ -296,6 +301,10 @@ export default function SesionScreen() {
     nextSetId,
   } = useSession();
   const [saving, setSaving] = useState(false);
+  // Entrenos anteriores, para las sugerencias. Vacío mientras carga o si falla: sin ellas.
+  const [pastWorkouts, setPastWorkouts] = useState<Workout[]>([]);
+  const [trainingGoal] = useTrainingGoal();
+  const injuries = useActiveInjuries();
   // Además del estado: un segundo toque puede llegar antes de que React repinte.
   const savingRef = useRef(false);
   // Cierre del último entreno guardado sin terminar la sesión.
@@ -728,6 +737,75 @@ export default function SesionScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today, markIds, submitted]);
 
+  // También tras guardar un entreno y encadenar otro.
+  useFocusEffect(
+    useCallback(() => {
+      let stale = false;
+      fetchWorkouts()
+        .then((workouts) => {
+          if (!stale) setPastWorkouts(workouts);
+        })
+        .catch(() => {});
+      return () => {
+        stale = true;
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [savedSummaries.length])
+  );
+
+  const catalog = state.status === "ready" ? state.exercises : null;
+  const exerciseById = useMemo(() => new Map((catalog ?? []).map((e) => [e.id, e])), [catalog]);
+  const suggestHistory = useMemo(
+    () => buildSuggestHistory(pastWorkouts, exerciseById),
+    [pastWorkouts, exerciseById]
+  );
+
+  // Sugerencia para la primera serie sin hacer de cada ejercicio (set.id -> sugerencia).
+  function buildHints(): Map<number, Suggestion> {
+    const hints = new Map<number, Suggestion>();
+    if (state.status !== "ready" || submitted || skipped) {
+      return hints;
+    }
+    const bodyKg = state.latestBodyWeight;
+    const done: DoneSet[] = formRows.flatMap(({ exercise, sets }) =>
+      sets.flatMap((set) => {
+        const reps = parseReps(set.reps);
+        const weight = exercise.unit === "bw" ? bodyKg : parseDecimalInput(set.weight);
+        return set.warmup || !reps || weight === null
+          ? []
+          : [{
+              exerciseId: exercise.exercise_id,
+              weight,
+              unit: exercise.unit,
+              reps,
+              effort: set.effort ?? null,
+              drops: set.drops?.filter((d) => d.reps.trim() !== "").length ?? 0,
+            }];
+      })
+    );
+    const seen = new Set<number>();
+    for (const { exercise: planned, sets } of formRows) {
+      const exercise = exerciseById.get(planned.exercise_id);
+      const next = sets.find((s) => !s.warmup && s.reps.trim() === "");
+      if (!exercise || !next || seen.has(exercise.id)) continue;
+      seen.add(exercise.id);
+      const hint = suggest({
+        exercise,
+        unit: planned.unit,
+        history: suggestHistory,
+        exerciseById,
+        done,
+        goal: trainingGoal,
+        bodyKg,
+        today: state.data.date,
+        injuredAreas: relatedAreas(exercise, injuries),
+      });
+      if (hint) hints.set(next.id, hint);
+    }
+    return hints;
+  }
+  const hints = buildHints();
+
   function updateSet(exerciseIndex: number, setIndex: number, patch: Partial<SetDraft>) {
     // Asistencia en sesión: cualquier edición cuenta como actividad (reprograma
     // el aviso de inactividad), y el descanso se reinicia cuando una serie pasa
@@ -738,6 +816,12 @@ export default function SesionScreen() {
     setFormError(null);
     const prevReps = formRows[exerciseIndex]?.sets[setIndex]?.reps ?? "";
     if (patch.reps !== undefined && prevReps.trim() === "" && patch.reps.trim() !== "") {
+      // Sin peso escrito, vale el sugerido que se está viendo en gris.
+      const current = formRows[exerciseIndex]?.sets[setIndex];
+      const hint = current && hints.get(current.id);
+      if (hint && hint.unit !== "bw" && current.weight.trim() === "") {
+        patch = { ...patch, weight: num(hint.weight) };
+      }
       // Primera serie completada de una sesión "preparada": aquí arranca el
       // cronómetro (y con él la duración y el aviso de inactividad).
       if (sessionStartedAt === null) {
@@ -1212,6 +1296,7 @@ export default function SesionScreen() {
           order: order++,
           unit,
           rest_seconds: draft.restSeconds ?? null,
+          effort: draft.warmup ? null : (draft.effort ?? null),
           is_warmup: draft.warmup ?? false,
           superset_group: group != null && validGroups.has(group) ? group : null,
         };
@@ -1530,10 +1615,14 @@ export default function SesionScreen() {
                                 submitted ? undefined : () => removeSet(exerciseIndex, setIndex)
                               }
                               flags={prBySetId.get(setDraft.id) ?? NO_PR}
+                              hint={hints.get(setDraft.id)}
                               restSeconds={setDraft.restSeconds}
                               onChangeRest={(restSeconds) =>
                                 updateSet(exerciseIndex, setIndex, { restSeconds })
                               }
+                              effort={setDraft.effort}
+                              askEffort={lastDoneIndex(row.sets) === setIndex}
+                              onChangeEffort={(effort) => updateSet(exerciseIndex, setIndex, { effort })}
                               drops={setDraft.drops}
                               onChangeDrops={(drops) => updateSet(exerciseIndex, setIndex, { drops })}
                               newDrop={
@@ -1584,6 +1673,7 @@ export default function SesionScreen() {
                     onAddRound={() => addRoundToGroup(indices)}
                     onRemoveRound={(roundIndex) => removeRoundFromGroup(indices, roundIndex)}
                     prBySetId={prBySetId}
+                    hints={hints}
                     nextId={nextSetId}
                     collapsed={isCollapsedAfterSave(`group-${entry.groupId}`)}
                     onToggleCollapse={

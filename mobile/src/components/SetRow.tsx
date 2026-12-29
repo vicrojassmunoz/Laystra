@@ -3,8 +3,13 @@ import { Pressable, View } from "react-native";
 import { makeStyles, space, TOUCH, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
 import { DropDraft } from "../utils/drops";
+import { parseDecimalInput } from "../utils/number";
 import { PrFlags } from "../utils/pr";
+import { num } from "../utils/format";
+import { Suggestion } from "../utils/suggest";
 import { formatWeightUnit } from "../utils/weightUnit";
+import EffortLine from "./EffortLine";
+import HintLine from "./HintLine";
 import PrBadge from "./PrBadge";
 import RestLine from "./RestLine";
 import Button from "./ui/Button";
@@ -44,10 +49,17 @@ type Props = {
   warmup?: boolean;
   onToggleWarmup?: () => void;
   flags?: PrFlags;
+  // Peso y reps sugeridos mientras la serie está sin hacer.
+  hint?: Suggestion;
   // Descanso antes de esta serie; la línea sale si hay dato o con showEmptyRest.
   restSeconds?: number | null;
   showEmptyRest?: boolean;
   onChangeRest?: (seconds: number | null) => void;
+  // Cuánto costó la serie (sin contar sus bajadas). askEffort lo pregunta sin tocar nada.
+  effort?: number | null;
+  askEffort?: boolean;
+  showEmptyEffort?: boolean;
+  onChangeEffort?: (effort: number | null) => void;
   // Dropset: las bajadas de esta serie. Con newDrop y la serie hecha, se ofrece añadir otra.
   drops?: DropDraft[];
   onChangeDrops?: (drops: DropDraft[]) => void;
@@ -70,9 +82,14 @@ export default function SetRow({
   warmup = false,
   onToggleWarmup,
   flags,
+  hint,
   restSeconds,
   showEmptyRest = false,
   onChangeRest,
+  effort = null,
+  askEffort,
+  showEmptyEffort,
+  onChangeEffort,
   drops = [],
   onChangeDrops,
   newDrop,
@@ -81,6 +98,10 @@ export default function SetRow({
   const { colors } = useTheme();
   const text = warmup ? `calentamiento, ${label}` : label;
   const done = reps.trim() !== "";
+  const tip = done || warmup || !editable ? undefined : hint;
+  const typedWeight = parseDecimalInput(weight);
+  // Con otro peso escrito, las reps sugeridas no valen: solo se ofrece cambiarlo.
+  const otherWeight = tip !== undefined && unit !== "bw" && typedWeight !== null && typedWeight !== tip.weight;
   const patchDrop = (id: number, patch: Partial<DropDraft>) =>
     onChangeDrops?.(drops.map((d) => (d.id === id ? { ...d, ...patch } : d)));
   // En una super-serie el calentamiento conserva la letra de su ejercicio.
@@ -115,7 +136,7 @@ export default function SetRow({
         ) : (
           <TextField
             style={styles.field}
-            placeholder={formatWeightUnit(unit)}
+            placeholder={tip ? num(tip.weight) : formatWeightUnit(unit)}
             keyboardType="decimal-pad"
             // Los pesos guardados llegan con punto.
             value={weight.replace(".", ",")}
@@ -130,7 +151,7 @@ export default function SetRow({
         </Txt>
         <TextField
           style={styles.field}
-          placeholder="reps"
+          placeholder={tip && !otherWeight ? String(tip.reps) : "reps"}
           keyboardType="number-pad"
           value={reps}
           editable={editable}
@@ -150,10 +171,23 @@ export default function SetRow({
           </Pressable>
         ) : null}
       </View>
+      {tip ? (
+        <HintLine hint={tip} onUse={otherWeight ? () => onChangeWeight(String(tip.weight)) : undefined} />
+      ) : null}
       {flags && (flags.weight || flags.volume) ? (
         <View style={{ marginLeft: TOUCH + space.sm }}>
           <PrBadge flags={flags} />
         </View>
+      ) : null}
+      {onChangeEffort && done && !warmup ? (
+        <EffortLine
+          value={effort}
+          label={label}
+          editable={editable}
+          ask={askEffort}
+          showEmpty={showEmptyEffort}
+          onChange={onChangeEffort}
+        />
       ) : null}
       {drops.map((drop, index) => {
         const name = `bajada ${index + 1}, ${text}`;

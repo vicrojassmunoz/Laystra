@@ -41,6 +41,7 @@ export function buildEditGroups(
       weight: String(set.weight),
       reps: String(set.reps),
       restSeconds: set.rest_seconds ?? null,
+      effort: set.effort ?? null,
       warmup: set.is_warmup ?? false,
     };
     const unit = (set.unit ?? exerciseById.get(set.exercise_id)?.unit ?? "kg") as WeightUnit;

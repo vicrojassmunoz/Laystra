@@ -36,6 +36,7 @@ import {
   saveProfileName,
 } from "../utils/profilePhoto";
 import { REST_OPTIONS, formatRestLabel, useRestSeconds } from "../utils/restTimer";
+import { TRAINING_GOALS, goalInfo, useTrainingGoal } from "../utils/trainingGoal";
 import { shareCsv } from "../utils/shareCsv";
 
 type State =
@@ -70,6 +71,7 @@ export default function UserScreen() {
   const { cachedAt } = useOfflineStatus();
     const [appearance, setAppearance] = useAppearancePreference();
   const [restSeconds, setRestSeconds] = useRestSeconds();
+  const [trainingGoal, setTrainingGoal] = useTrainingGoal();
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
 
@@ -346,6 +348,25 @@ export default function UserScreen() {
               />
             ))}
           </View>
+        </Card>
+      </View>
+
+      <View>
+        <SectionHeader>Objetivo</SectionHeader>
+        <Card>
+          <View style={styles.chips}>
+            {TRAINING_GOALS.map((goal) => (
+              <Chip
+                key={goal.value}
+                label={goal.label}
+                selected={trainingGoal === goal.value}
+                onPress={() => setTrainingGoal(goal.value)}
+              />
+            ))}
+          </View>
+          <Txt variant="footnote" tone="secondary">
+            {goalInfo(trainingGoal).detail} Marca los pesos y las reps que te sugiere la sesión.
+          </Txt>
         </Card>
       </View>
 

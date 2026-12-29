@@ -54,7 +54,7 @@ export function dropSets(set: SetDraft, main: WorkoutSetCreate, bodyKg: number |
     const weight = main.unit === "bw" ? (bodyKg ?? typed ?? 0) : typed;
     const reps = parseReps(drop.reps);
     if (weight === null || reps === null) return null;
-    rows.push({ ...main, weight, reps, order: main.order + rows.length + 1, rest_seconds: null, is_drop: true });
+    rows.push({ ...main, weight, reps, order: main.order + rows.length + 1, rest_seconds: null, effort: null, is_drop: true });
   }
   return rows;
 }
