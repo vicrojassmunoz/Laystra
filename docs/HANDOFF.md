@@ -54,7 +54,7 @@ Sin IA: un algoritmo calculado en el móvil, para que funcione sin conexión. De
 
 ## La vasija (2026-12-23)
 
-Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](../DESIGN.md)), figura elegible por rutina, pantalla de cierre, icono y arranque. Home son piezas que se hunden al pulsar y el icono es el casco del guerrero sobre hueso (1.3.0). Los guiones que generan figuras e icono están en `tools/figuras/`. **Publicado; faltan las pruebas en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `routines.figure`; copia previa: `laystra-2026-12-23-previa-figura.db`. Las capturas del README siguen siendo las del diseño anterior.
+Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](../DESIGN.md)), figura elegible por rutina, pantalla de cierre, icono y arranque. Home son piezas que se hunden al pulsar y el icono es el casco del guerrero sobre hueso (1.3.0). Los guiones que generan figuras e icono están en `tools/figuras/`. **Publicado; faltan las pruebas en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `routines.figure`; copia previa: `laystra-2026-12-23-previa-figura.db`.
 
 ## Pantallas con figuras, sin filetes (2026-12-23)
 
@@ -127,7 +127,7 @@ mobile/src/
 
 1. Instalar el build 1.3.0 desde Perfil > Buscar actualizaciones y ver icono, arranque y Home.
 2. Terminar las pruebas de [PRUEBAS.md](PRUEBAS.md) en el iPhone.
-3. Cambiar las capturas del README por las del diseño nuevo, con datos inventados (sin decidir).
+3. Llevar a `main` las capturas nuevas del README (`docs/assets/`, ya en `dev`).
 4. Decidir qué hacer con los hallazgos sin arreglar.
 5. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).
 
