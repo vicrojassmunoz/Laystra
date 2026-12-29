@@ -127,7 +127,7 @@ mobile/src/
 
 1. Instalar el build 1.3.0 desde Perfil > Buscar actualizaciones y ver icono, arranque y Home.
 2. Terminar las pruebas de [PRUEBAS.md](PRUEBAS.md) en el iPhone.
-3. Llevar a `main` las capturas nuevas del README (`docs/assets/`, ya en `dev`).
+3. Probar la página de presentación (`vicrojas.com/laystra`) en el iPhone.
 4. Decidir qué hacer con los hallazgos sin arreglar.
 5. Ideas aparcadas: [ROADMAP.md](ROADMAP.md) y [SKINS.md](SKINS.md) (solo idea).
 
