@@ -415,7 +415,7 @@ export default function SesionScreen() {
     navigation.reset({ index: 1, routes: [{ name: "Home" }, { name: "Hoy" }] });
   }
 
-  // "Completar": guarda lo que llevas y termina la sesión. Si el entreno está a
+  // "Guardar": guarda lo que llevas y termina la sesión. Si el entreno está a
   // medias (p. ej. solo hiciste la mitad del pecho) avisa y guarda SOLO las series
   // con reps; si no hay nada hecho, ofrece terminar sin guardar.
   // another: en vez de terminar, abre el selector para encadenar otro entreno.
@@ -1273,7 +1273,7 @@ export default function SesionScreen() {
     setRoutinePrompt(prompt);
   }
 
-  // Cierra la hoja y, si venía de "Completar", continúa el cierre de la sesión.
+  // Cierra la hoja y, si venía de "Guardar", continúa el cierre de la sesión.
   function closeRoutinePrompt() {
     const prompt = routinePromptRef.current;
     if (prompt === null) {
@@ -1522,23 +1522,14 @@ export default function SesionScreen() {
         )
       : new Map<number, PrFlags>();
 
-  // Siguiente ejercicio pendiente: el primero (en el orden del formulario) con
-  // alguna serie sin reps. Super-series cuentan por ejercicio de la ronda.
-  let nextExerciseLabel: string | null = null;
-  if (state.status === "ready" && formRows.length > 0) {
-    const pending = findNextSet(formRows);
-
-    if (pending) {
-      const inSuperset = pending.row.exercise.superset_group != null;
-      nextExerciseLabel = `Siguiente: ${pending.row.exercise.exercise_name} · ${
-        pending.warmup ? "calentamiento" : `serie ${pending.setNumber}`
-      }${
-        inSuperset ? " (super-serie)" : ""
-      }`;
-    } else if (formRows.some((r) => r.sets.length > 0)) {
-      nextExerciseLabel = "Todo hecho. Completa el entreno.";
-    }
-  }
+  // Siguiente serie pendiente, en el orden del formulario (las super-series alternan).
+  const editing = state.status === "ready" && !skipped && !submitted;
+  const pending = editing ? findNextSet(formRows) : null;
+  const nextSet = pending && {
+    name: pending.row.exercise.exercise_name,
+    detail: pending.warmup ? "Calentamiento" : `Serie ${pending.setNumber} de ${pending.setTotal}`,
+  };
+  const allDone = editing && pending === null && formRows.some((r) => r.sets.length > 0);
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
@@ -1570,9 +1561,11 @@ export default function SesionScreen() {
             }}
             onComplete={() => handleComplete()}
             onStop={handleStopSession}
-            nextLabel={!skipped && !submitted ? nextExerciseLabel : null}
+            next={nextSet}
+            allDone={allDone}
+            settled={submitted || skipped}
           />
-          {/* Bajo la barra fija: "Completar" se pulsa desde cualquier punto de la lista. */}
+          {/* Bajo la barra fija: "Guardar" se pulsa desde cualquier punto de la lista. */}
           {formError && (
             <View style={styles.formError} accessibilityRole="alert">
               <Txt variant="subhead" tone="danger">
@@ -1846,7 +1839,7 @@ export default function SesionScreen() {
                 ) : (
                   <>
                     <Button
-                      title={saving ? "Guardando..." : "Completar entreno"}
+                      title={saving ? "Guardando..." : "Guardar entreno"}
                       variant="filled"
                       size="large"
                       fullWidth
