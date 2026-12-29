@@ -7,7 +7,7 @@ import { fetchProgress } from "../api/progress";
 import { fetchWorkouts } from "../api/workouts";
 import BoarScene from "../components/BoarScene";
 import { Card } from "../components/ui/Card";
-import Tag from "../components/ui/Tag";
+import ExerciseFrieze from "../components/ExerciseFrieze";
 import LaurelBranch from "../components/LaurelBranch";
 import Icon from "../components/ui/Icon";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
@@ -18,7 +18,7 @@ import { ProgressPoint, ProgressResponse } from "../types/progress";
 import { Workout } from "../types/workout";
 import { buildOverviews, gainLabel, topGain } from "../utils/progress";
 import { toKg } from "../utils/weightUnit";
-import { dateLabel, dayLabel, formatWeight } from "../utils/format";
+import { dateLabel, formatWeight } from "../utils/format";
 
 type State =
   | { status: "loading" }
@@ -30,30 +30,18 @@ type DetailState =
   | { status: "error"; message: string }
   | { status: "ready"; data: ProgressResponse };
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(() => ({
   // La escena toca la cabecera.
   content: { paddingTop: 0, gap: space.block },
   ink: { color: pigment.ink },
   back: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start" },
   pressed: { opacity: 0.6 },
-  list: { gap: space.sm },
-  exercise: {
-    marginHorizontal: -space.sm,
-    padding: space.sm,
-    minHeight: 60,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-  },
-  exercisePressed: { backgroundColor: colors.surface },
-  exerciseText: { flex: 1, gap: 1 },
-  exerciseBest: { alignItems: "flex-end", gap: space.xs },
-  // Escena y rama son una sola vasija, sin arena en medio.
+  // Escena y franjas, o escena y rama, son una sola vasija, sin arena en medio.
   vase: { gap: 0 },
 }));
 
-// Progreso: primero tus ejercicios con datos (los más recientes arriba); al
-// tocar uno, su evolución en gráfico y sesión a sesión.
+// Progreso: primero tus ejercicios con datos por músculo; al
+// tocar uno, su evolución sesión a sesión.
 export default function ProgressScreen() {
   const styles = useStyles();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -187,7 +175,7 @@ export default function ProgressScreen() {
   const top = topGain(overviews);
 
   return (
-    <Screen contentStyle={overviews.length > 0 ? styles.content : undefined}>
+    <Screen contentStyle={overviews.length > 0 ? [styles.content, styles.vase] : undefined}>
       {overviews.length === 0 ? (
         <Card rule={false}>
           <Txt variant="title3">Aún no hay datos</Txt>
@@ -221,35 +209,7 @@ export default function ProgressScreen() {
             )}
           </BoarScene>
 
-          <View style={styles.list}>
-            <Txt variant="title2" accessibilityRole="header">
-              Tus mejores pesos
-            </Txt>
-            {overviews.map((o) => {
-              const gain = gainLabel(o);
-              return (
-                <Pressable
-                  key={o.exercise.id}
-                  onPress={() => select(o.exercise)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.exercise, pressed && styles.exercisePressed]}
-                >
-                  <View style={styles.exerciseText}>
-                    <Txt weight="700">{o.exercise.name}</Txt>
-                    <Txt variant="footnote" tone="secondary">
-                      {`${o.sessions} ${o.sessions === 1 ? "sesión" : "sesiones"}, última ${dayLabel(o.lastDate)}`}
-                    </Txt>
-                  </View>
-                  <View style={styles.exerciseBest}>
-                    <Txt variant="title3" numeric>
-                      {formatWeight(o.best.weight, o.best.unit)}
-                    </Txt>
-                    {gain ? <View><Tag record>{gain}</Tag></View> : null}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+          <ExerciseFrieze overviews={overviews} onSelect={select} />
         </>
       )}
     </Screen>

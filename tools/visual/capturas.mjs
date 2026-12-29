@@ -254,6 +254,8 @@ const REST = {
   "progreso-toque": [busyMonths, [text("Progreso"), text("Curl martillo"), label(/^mar 15 dic/)]],
   "progreso-abajo": [busyMonths, [text("Progreso"), text("Curl martillo"), down(420)]],
   "progreso-lleno": [busyMonths, [text("Progreso")]],
+  "progreso-lista": [busyMonths, [text("Progreso"), down(560)]],
+  "progreso-pie": [busyMonths, [text("Progreso"), down(6000)]],
   "progreso-sube": [busyMonths, [text("Progreso"), text("Curl martillo")]],
   "14-historial": [history, [text("Historial")]],
   "15-historial-abierto": [history, [text("Historial"), down(500)]],

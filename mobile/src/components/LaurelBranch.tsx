@@ -6,17 +6,17 @@ import { haptic } from "../motion/motion";
 import { makeStyles, pigment, space } from "../theme/theme";
 import { ProgressPoint } from "../types/progress";
 import { dateLabel, dayLabel, formatWeight } from "../utils/format";
-import { weightSteps } from "../utils/progress";
+import { beatsPrevious, weightSteps } from "../utils/progress";
 import { toKg } from "../utils/weightUnit";
 import Ornament from "./Ornament";
 import Txt from "./ui/Txt";
 
 // Una hoja cada STEP puntos, arriba y abajo por turnos. Medidas de las piezas pintadas
 // (tools/figuras/vasija.py) y centro de la hoja dentro de cada una.
-const STEP = 48;
-const STEM = 92;
+export const STEP = 48;
+export const STEM = 92;
 const HEIGHT = 226;
-const UPPER = {
+export const UPPER = {
   source: require("../../assets/figuras/hoja-arriba.png"),
   width: 184,
   height: 84,
@@ -24,7 +24,7 @@ const UPPER = {
   leafX: 154,
   leafY: 48,
 };
-const LOWER = {
+export const LOWER = {
   source: require("../../assets/figuras/hoja-abajo.png"),
   width: 151,
   height: 107,
@@ -32,7 +32,9 @@ const LOWER = {
   leafX: 119,
   leafY: 157,
 };
-const BERRY = { source: require("../../assets/figuras/baya.png"), width: 108, height: 77 };
+export const BERRY = { source: require("../../assets/figuras/baya.png"), width: 108, height: 77 };
+// La baya se aparta del tallo de su hoja: a la derecha en las de arriba, a la izquierda en las de abajo.
+export const BERRY_X = 24;
 const LEAF_W = 72;
 const LEAF_H = 88;
 // Al abrir brotan solo las últimas: las demás quedan fuera de la pantalla.
@@ -69,14 +71,10 @@ export default function LaurelBranch({ points, unit }: { points: ProgressPoint[]
   const leaves = steps.flatMap((step) => step.points.map((point) => ({ point, step })));
 
   // Peso superado: por encima de todo lo anterior. Ni la primera vez ni el peso corporal.
-  const beaten = new Set<ProgressPoint>();
-  let best = Infinity;
-  points.forEach((p, index) => {
-    const own = p.unit ?? unit;
-    const kg = toKg(p.best_weight, own);
-    if (index > 0 && own !== "bw" && kg > best) beaten.add(p);
-    best = index === 0 ? kg : Math.max(best, kg);
-  });
+  const beats = beatsPrevious(
+    points.map((p) => ({ kg: toKg(p.best_weight, p.unit ?? unit), unit: p.unit ?? unit }))
+  );
+  const beaten = new Set(points.filter((_, index) => beats[index]));
 
   const weightOf = (p: ProgressPoint) => formatWeight(p.best_weight, p.unit ?? unit);
   const count = openStep.points.length;
@@ -155,7 +153,7 @@ export default function LaurelBranch({ points, unit }: { points: ProgressPoint[]
                     style={[
                       styles.piece,
                       {
-                        left: index % 2 === 0 ? 24 : -24,
+                        left: index % 2 === 0 ? BERRY_X : -BERRY_X,
                         top: STEM - 4,
                         width: BERRY.width,
                         height: BERRY.height,

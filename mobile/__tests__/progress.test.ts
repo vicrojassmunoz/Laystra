@@ -31,6 +31,19 @@ test("la subida va de lo más pesado del primer día a la mejor marca", () => {
   expect(gainLabel(of(2))).toBe("+5 kg"); // el calentamiento no cuenta
 });
 
+test("una hoja por entreno, de más antiguo a más reciente, con baya al superar el peso", () => {
+  expect(of(1).leaves).toEqual([
+    { workoutId: 1, best: false, beaten: false },
+    { workoutId: 2, best: true, beaten: true },
+    { workoutId: 3, best: false, beaten: false },
+  ]);
+  // El peso corporal no da bayas y todas sus hojas valen igual.
+  expect(of(3).leaves).toEqual([
+    { workoutId: 1, best: true, beaten: false },
+    { workoutId: 3, best: true, beaten: false },
+  ]);
+});
+
 test("el peso corporal no es una subida, y manda la proporción", () => {
   expect(gainLabel(of(3))).toBeNull();
   expect(topGain(list)?.exercise.id).toBe(2);

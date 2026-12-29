@@ -84,6 +84,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Al abrir un entreno se ven su escena, las grecas sin cortes y los escudos entrando en fila; un día de récord los lleva en marfil
 
 ## Progreso
+- [ ] Lista por músculos (2026-12-29, sin publicar): baja fluida, las ramas se ven bien teñidas y tocar un ejercicio lo abre desde arriba
 - [ ] La escena del jabalí sale entera; al abrir un ejercicio se ve desde arriba, y "Todos" vuelve a la lista
 - [ ] La rama se abre por la punta, brotan las últimas hojas, se desliza con suavidad y tocar una hoja dice su día y sus reps
 
