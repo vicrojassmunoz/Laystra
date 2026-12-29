@@ -64,7 +64,7 @@ def test_add_missing_columns_adds_column_without_losing_rows(old_schema_db):
         assert "superset_group" in ws_columns
         assert "unit" in ws_columns
         # Las series que ya existían quedan como efectivas, no como NULL.
-        assert conn.execute(text("SELECT is_warmup FROM workout_sets")).scalar() == 0
+        assert conn.execute(text("SELECT is_warmup, is_drop FROM workout_sets")).fetchone() == (0, 0)
 
         re_row = conn.execute(text("SELECT id, routine_id, exercise_id, target_sets, superset_group FROM routine_exercises")).fetchone()
         assert re_row == (1, 1, 1, 3, None)

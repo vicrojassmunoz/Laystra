@@ -139,6 +139,9 @@ class WorkoutSet(Base):
     # Serie de calentamiento: se guarda y se ve, pero no cuenta para volumen,
     # récords ni progreso.
     is_warmup: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    # Bajada de un dropset: continúa la serie anterior de su ejercicio (la última
+    # con is_drop falso). Suma volumen, pero no es otra serie ni da récords.
+    is_drop: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
 
     workout: Mapped["Workout"] = relationship(back_populates="sets")
 

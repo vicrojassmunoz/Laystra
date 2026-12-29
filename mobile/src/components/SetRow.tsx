@@ -2,10 +2,12 @@ import { Pressable, View } from "react-native";
 
 import { makeStyles, space, TOUCH, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
+import { DropDraft } from "../utils/drops";
 import { PrFlags } from "../utils/pr";
 import { formatWeightUnit } from "../utils/weightUnit";
 import PrBadge from "./PrBadge";
 import RestLine from "./RestLine";
+import Button from "./ui/Button";
 import Icon from "./ui/Icon";
 import OctagonMark from "./ui/OctagonMark";
 import TextField from "./ui/TextField";
@@ -18,6 +20,9 @@ const useStyles = makeStyles(() => ({
   field: { flex: 1, textAlign: "center" },
   // Alto fijo: la fila no crece al pasar de número a "cal.".
   mark: { width: TOUCH, height: TOUCH },
+  // Las bajadas cuelgan de su serie: mismo hueco que el octógono, sin él.
+  dropMark: { width: TOUCH, alignItems: "center" },
+  addDrop: { marginLeft: TOUCH, alignItems: "flex-start" },
   remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 }));
 
@@ -43,6 +48,10 @@ type Props = {
   restSeconds?: number | null;
   showEmptyRest?: boolean;
   onChangeRest?: (seconds: number | null) => void;
+  // Dropset: las bajadas de esta serie. Con newDrop y la serie hecha, se ofrece añadir otra.
+  drops?: DropDraft[];
+  onChangeDrops?: (drops: DropDraft[]) => void;
+  newDrop?: () => DropDraft;
 };
 
 // Fila de una serie: octógono (se rellena al apuntar las reps), peso, reps y quitar. El badge de PR va en su
@@ -64,11 +73,16 @@ export default function SetRow({
   restSeconds,
   showEmptyRest = false,
   onChangeRest,
+  drops = [],
+  onChangeDrops,
+  newDrop,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const text = warmup ? `calentamiento, ${label}` : label;
   const done = reps.trim() !== "";
+  const patchDrop = (id: number, patch: Partial<DropDraft>) =>
+    onChangeDrops?.(drops.map((d) => (d.id === id ? { ...d, ...patch } : d)));
   // En una super-serie el calentamiento conserva la letra de su ejercicio.
   const octagon = (
     <OctagonMark label={warmup ? [mark, "cal."].filter(Boolean).join("\n") : mark} filled={done} />
@@ -139,6 +153,66 @@ export default function SetRow({
       {flags && (flags.weight || flags.volume) ? (
         <View style={{ marginLeft: TOUCH + space.sm }}>
           <PrBadge flags={flags} />
+        </View>
+      ) : null}
+      {drops.map((drop, index) => {
+        const name = `bajada ${index + 1}, ${text}`;
+        return (
+          <View key={drop.id} style={styles.row}>
+            <View style={styles.dropMark} accessible={false}>
+              <Txt variant="caption" tone="secondary" numberOfLines={1} maxFontSizeMultiplier={1}>
+                Bajada
+              </Txt>
+            </View>
+            {unit === "bw" ? (
+              <LockedBodyweightLabel bodyWeightKg={bodyWeightKg} />
+            ) : (
+              <TextField
+                style={styles.field}
+                placeholder={formatWeightUnit(unit)}
+                keyboardType="decimal-pad"
+                value={drop.weight.replace(".", ",")}
+                editable={editable}
+                selectTextOnFocus
+                onChangeText={(weight) => patchDrop(drop.id, { weight })}
+                accessibilityLabel={`Peso, ${name}`}
+              />
+            )}
+            <Txt variant="callout" tone="tertiary">
+              ×
+            </Txt>
+            <TextField
+              style={styles.field}
+              placeholder="reps"
+              keyboardType="number-pad"
+              value={drop.reps}
+              editable={editable}
+              selectTextOnFocus
+              onChangeText={(value) => patchDrop(drop.id, { reps: value })}
+              accessibilityLabel={`Repeticiones, ${name}`}
+            />
+            {editable ? (
+              <Pressable
+                onPress={() => onChangeDrops?.(drops.filter((d) => d.id !== drop.id))}
+                accessibilityRole="button"
+                accessibilityLabel={`Quitar ${name}`}
+                style={styles.remove}
+              >
+                <Icon name="remove" size={22} color={colors.labelSecondary} />
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })}
+      {newDrop && onChangeDrops && editable && done && !warmup ? (
+        <View style={styles.addDrop}>
+          <Button
+            title="Añadir bajada"
+            icon="plus"
+            variant="plain"
+            size="compact"
+            onPress={() => onChangeDrops([...drops, newDrop()])}
+          />
         </View>
       ) : null}
     </View>

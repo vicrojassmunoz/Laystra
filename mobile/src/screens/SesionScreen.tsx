@@ -44,12 +44,21 @@ import { parseDecimalInput } from "../utils/number";
 import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags } from "../utils/pr";
 import { restBefore } from "../utils/rest";
 import { Closing, closingRecords } from "../utils/closing";
-import { workoutFigure } from "../utils/figure";
+import { workoutLabel } from "../utils/workoutName";
 import { workoutStats } from "../utils/workoutSummary";
 import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../utils/superset";
 import { convertWeight } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
 import { useOnNewDay } from "../utils/useOnNewDay";
+import {
+  dropJustDone,
+  dropSets,
+  hasDoneDrops,
+  inheritedDrops,
+  lastDoneIndex,
+  mapWeights,
+  newDrop,
+} from "../utils/drops";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 
 type State =
@@ -742,6 +751,11 @@ export default function SesionScreen() {
       // Cuenta atrás de descanso (y su notificación); reinicia la anterior si la había.
       startRest();
     }
+    // Dropset: el descanso cuenta desde la última bajada.
+    if (dropJustDone(formRows[exerciseIndex]?.sets[setIndex]?.drops, patch.drops)) {
+      setLastSetAt(Date.now());
+      startRest();
+    }
 
     setFormRows((prev) =>
       prev.map((row, i) =>
@@ -765,7 +779,10 @@ export default function SesionScreen() {
 
         return {
           ...row,
-          sets: [...row.sets, { id: nextSetId(), weight: lastWeight, reps: "" }],
+          sets: [
+            ...row.sets,
+            { id: nextSetId(), weight: lastWeight, reps: "", ...inheritedDrops(row.sets, nextSetId) },
+          ],
         };
       })
     );
@@ -799,19 +816,12 @@ export default function SesionScreen() {
               ? row.sets
               : row.sets.map((set) => {
                   if (fromUnit === "bw") {
-                    return {
-                      ...set,
-                      weight: bodyKg != null ? String(bodyKg) : "",
-                    };
+                    return mapWeights(set, () => (bodyKg != null ? String(bodyKg) : ""));
                   }
-                  const parsed = parseDecimalInput(set.weight);
-                  if (parsed === null) {
-                    return set;
-                  }
-                  return {
-                    ...set,
-                    weight: String(convertWeight(parsed, fromUnit, nextUnit)),
-                  };
+                  return mapWeights(set, (weight) => {
+                    const parsed = parseDecimalInput(weight);
+                    return parsed === null ? weight : String(convertWeight(parsed, fromUnit, nextUnit));
+                  });
                 }),
         };
       })
@@ -1140,7 +1150,8 @@ export default function SesionScreen() {
     const rows = opts.partial
       ? formRows.map((row) => ({
           ...row,
-          sets: row.sets.filter((s) => s.reps.trim() !== ""),
+          // Con bajadas hechas y la serie sin reps se avisa, no se pierden.
+          sets: row.sets.filter((s) => s.reps.trim() !== "" || hasDoneDrops(s)),
         }))
       : formRows;
 
@@ -1194,7 +1205,7 @@ export default function SesionScreen() {
 
         const group = row.exercise.superset_group;
 
-        sets.push({
+        const main: WorkoutSetCreate = {
           exercise_id: row.exercise.exercise_id,
           weight: weight ?? 0,
           reps,
@@ -1203,7 +1214,16 @@ export default function SesionScreen() {
           rest_seconds: draft.restSeconds ?? null,
           is_warmup: draft.warmup ?? false,
           superset_group: group != null && validGroups.has(group) ? group : null,
-        });
+        };
+        const drops = dropSets(draft, main, state.latestBodyWeight);
+        if (drops === null) {
+          setFormError(
+            `Bajada inválida en "${row.exercise.exercise_name}", ${setLabels(row.sets)[i]}.`
+          );
+          return;
+        }
+        sets.push(main, ...drops);
+        order += drops.length;
       }
     }
 
@@ -1252,7 +1272,10 @@ export default function SesionScreen() {
         const distinctExercises = new Set(sets.map((s) => s.exercise_id)).size;
         const minutes = durationSeconds === null ? 0 : Math.round(durationSeconds / 60);
         segmentStartRef.current = endAt;
-        const label = `${formTarget.routineName ?? "Entreno libre"} — ${distinctExercises} ejercicio${
+        const named = workoutLabel(workout, state.routines, new Map(state.exercises.map((e) => [e.id, e])));
+        // La rutina pudo borrarse a mitad de sesión: su nombre sigue en el formulario.
+        const title = formTarget.routineName ?? named.title;
+        const label = `${title} — ${distinctExercises} ejercicio${
           distinctExercises === 1 ? "" : "s"
         }${minutes >= 1 ? ` · ${minutes} min` : ""}${workout.pending ? " · pendiente de subir" : ""}`;
         setSavedSummaries((prev) => [...prev, { workoutId: workout.id, label }]);
@@ -1265,8 +1288,9 @@ export default function SesionScreen() {
         const closing: Closing = {
           workoutId: workout.id,
           routineId: formTarget.routineId,
-          title: formTarget.routineName ?? "Entreno libre",
-          figure: workoutFigure(formTarget.routineId, state.routines),
+          title,
+          free: wasFree ? named.free : null,
+          figure: named.figure,
           date: workout.date,
           sets: setCount,
           volumeKg,
@@ -1510,6 +1534,13 @@ export default function SesionScreen() {
                               onChangeRest={(restSeconds) =>
                                 updateSet(exerciseIndex, setIndex, { restSeconds })
                               }
+                              drops={setDraft.drops}
+                              onChangeDrops={(drops) => updateSet(exerciseIndex, setIndex, { drops })}
+                              newDrop={
+                                lastDoneIndex(row.sets) === setIndex
+                                  ? () => newDrop(row.sets, setIndex, nextSetId)
+                                  : undefined
+                              }
                             />
                           ))}
 
@@ -1553,6 +1584,7 @@ export default function SesionScreen() {
                     onAddRound={() => addRoundToGroup(indices)}
                     onRemoveRound={(roundIndex) => removeRoundFromGroup(indices, roundIndex)}
                     prBySetId={prBySetId}
+                    nextId={nextSetId}
                     collapsed={isCollapsedAfterSave(`group-${entry.groupId}`)}
                     onToggleCollapse={
                       submitted ? () => toggleAfterSave(`group-${entry.groupId}`) : undefined

@@ -35,7 +35,7 @@ import { Exercise, WeightUnit } from "../types/exercise";
 import { Routine } from "../types/routine";
 import { Workout, WorkoutSetCreate } from "../types/workout";
 import { parseDecimalInput } from "../utils/number";
-import { workoutFigure } from "../utils/figure";
+import { workoutLabel } from "../utils/workoutName";
 import { secondaryHint } from "../utils/exercisePicker";
 import { groupBySuperset, validSupersetGroups } from "../utils/superset";
 import {
@@ -53,6 +53,7 @@ import {
   weightRecords,
   workoutStats,
 } from "../utils/workoutSummary";
+import { dropSets, inheritedDrops, newDrop } from "../utils/drops";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 import { makeStyles, pigment, space } from "../theme/theme";
 
@@ -230,10 +231,10 @@ export default function HistorialScreen() {
     }
   }
 
-  function confirmDelete(workout: Workout, routineName: string) {
+  function confirmDelete(workout: Workout, title: string) {
     showAlert(
       "¿Borrar entreno?",
-      `Se borrará el entreno de "${routineName}" del ${dateLabel(workout.date)} permanentemente.`,
+      `Se borrará el entreno de "${title}" del ${dateLabel(workout.date)} permanentemente.`,
       [
         { text: "Cancelar", style: "cancel" },
         {
@@ -293,7 +294,10 @@ export default function HistorialScreen() {
         const lastWeight = lastWorkingWeight(group.sets);
         return {
           ...group,
-          sets: [...group.sets, { id: nextEditId(), weight: lastWeight, reps: "" }],
+          sets: [
+            ...group.sets,
+            { id: nextEditId(), weight: lastWeight, reps: "", ...inheritedDrops(group.sets, nextEditId) },
+          ],
         };
       })
     );
@@ -382,7 +386,7 @@ export default function HistorialScreen() {
 
         const supersetGroup = group.supersetGroup;
 
-        sets.push({
+        const main: WorkoutSetCreate = {
           exercise_id: group.exerciseId,
           weight: weight ?? 0,
           reps,
@@ -392,7 +396,15 @@ export default function HistorialScreen() {
           is_warmup: draft.warmup ?? false,
           superset_group:
             supersetGroup != null && validGroups.has(supersetGroup) ? supersetGroup : null,
-        });
+        };
+        // En PC, la bajada lleva el mismo peso corporal que su serie.
+        const drops = dropSets(draft, main, main.weight);
+        if (drops === null) {
+          setEditError(`Bajada inválida en "${exerciseName}", ${setLabels(group.sets)[i]}.`);
+          return;
+        }
+        sets.push(main, ...drops);
+        order += drops.length;
       }
     }
 
@@ -434,7 +446,6 @@ export default function HistorialScreen() {
 
   const { workouts, exercises, routines } = state;
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
-  const routineById = new Map(routines.map((r) => [r.id, r]));
 
   // Un mes cada vez, solo los que tienen entrenos (ya vienen de más nuevo a más viejo).
   // Todo sale de la fecha elegida: si su entreno se borra, se abre el último de ese mes.
@@ -445,10 +456,7 @@ export default function HistorialScreen() {
   const ofMonth = workouts.filter((w) => w.date.startsWith(month));
   const openDate = ofMonth.some((w) => w.date === chosenDate) ? chosenDate : ofMonth[0]?.date;
   const monthVolumeKg = ofMonth.reduce((sum, w) => sum + workoutStats(w).volumeKg, 0);
-  const nameOf = (workout: Workout) =>
-    workout.routine_id != null
-      ? routineById.get(workout.routine_id)?.name ?? `Rutina #${workout.routine_id}`
-      : "Entreno libre";
+  const labelOf = (workout: Workout) => workoutLabel(workout, routines, exerciseById);
   const lastOf = (key: string | undefined) => workouts.find((w) => key && w.date.startsWith(key))?.date;
   const goTo = (key: string | undefined) => (key ? () => setChosenDate(lastOf(key) ?? null) : undefined);
 
@@ -473,11 +481,10 @@ export default function HistorialScreen() {
             <MonthCalendar
               month={month}
               summary={`${ofMonth.length} ${ofMonth.length === 1 ? "entreno" : "entrenos"}, ${formatVolume(monthVolumeKg)}`}
-              days={ofMonth.map((w) => ({
-                date: w.date,
-                name: nameOf(w),
-                figure: workoutFigure(w.routine_id, routines),
-              }))}
+              days={ofMonth.map((w) => {
+                const { title, figure } = labelOf(w);
+                return { date: w.date, name: title, figure };
+              })}
               selected={openDate ?? null}
               disabled={busy}
               onSelect={setChosenDate}
@@ -495,8 +502,7 @@ export default function HistorialScreen() {
           {ofMonth
             .filter((workout) => workout.date === openDate)
             .map((workout) => {
-                const routineName = nameOf(workout);
-                const figure = workoutFigure(workout.routine_id, routines);
+                const { title, free, figure } = labelOf(workout);
                 const isEditing = editingWorkoutId === workout.id;
                 const stats = workoutStats(workout);
                 const ground = sceneGround(figure);
@@ -509,7 +515,7 @@ export default function HistorialScreen() {
                     <View key={workout.id} style={styles.editBlock}>
                       <View style={styles.editHeader}>
                         <Txt variant="title2" style={{ flex: 1 }}>
-                          {routineName}
+                          {title}
                         </Txt>
                         <Txt variant="subhead" tone="secondary" numeric>
                           {dayLabel(workout.date)}
@@ -572,6 +578,9 @@ export default function HistorialScreen() {
                                   onChangeRest={(restSeconds) =>
                                     updateEditSet(groupIndex, setIndex, { restSeconds })
                                   }
+                                  drops={setDraft.drops}
+                                  onChangeDrops={(drops) => updateEditSet(groupIndex, setIndex, { drops })}
+                                  newDrop={() => newDrop(group.sets, setIndex, nextEditId)}
                                 />
                               ))}
 
@@ -603,6 +612,8 @@ export default function HistorialScreen() {
                           <SupersetBlock
                             key={`group-${entry.groupId}`}
                             showEmptyRest
+                            nextId={nextEditId}
+                            dropsOnEverySet
                             members={members}
                             disabled={editSaving}
                             onChangeUnit={(memberIndex, unit) =>
@@ -680,8 +691,13 @@ export default function HistorialScreen() {
                     <Ornament kind="meander" />
                     <View style={[styles.title, { backgroundColor: ground }]} accessible>
                       <Txt variant="title1" style={{ color: text }}>
-                        {routineName}
+                        {title}
                       </Txt>
+                      {free ? (
+                        <Txt variant="subhead" weight="700" style={{ color: text }}>
+                          {free}
+                        </Txt>
+                      ) : null}
                       <Txt variant="subhead" numeric style={{ color: text }}>
                         {[
                           dayLabel(workout.date),
@@ -718,7 +734,7 @@ export default function HistorialScreen() {
                             variant="plainDestructive"
                             size="compact"
                             disabled={busy}
-                            onPress={() => confirmDelete(workout, routineName)}
+                            onPress={() => confirmDelete(workout, title)}
                           />
                         </View>
                   </FadeInView>

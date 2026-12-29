@@ -10,6 +10,7 @@ import { fetchSchedule } from "../api/schedule";
 import { fetchToday, todayIsoDate } from "../api/today";
 import { fetchWaterDay } from "../api/water";
 import { fetchWorkouts } from "../api/workouts";
+import { fetchExercises } from "../api/exercises";
 import DaySheet from "../components/DaySheet";
 import { RestMedallion, Medallion, Scene } from "../components/Figures";
 import Frieze from "../components/Frieze";
@@ -31,6 +32,7 @@ import { orNull } from "../offline/net";
 import { useOfflineStatus } from "../offline/status";
 import { SessionChoice, useSession } from "../session/SessionContext";
 import { TOUCH, makeStyles, pigment, space } from "../theme/theme";
+import { Exercise } from "../types/exercise";
 import { Goal } from "../types/goal";
 import { HabitKind, HabitProgress } from "../types/habit";
 import { Routine } from "../types/routine";
@@ -47,6 +49,7 @@ import { useOnNewDay } from "../utils/useOnNewDay";
 import { useSteps } from "../utils/useSteps";
 import { num } from "../utils/format";
 import { formatMl } from "../utils/water";
+import { workoutLabel } from "../utils/workoutName";
 import { workoutStats } from "../utils/workoutSummary";
 
 const DAY_LABELS = ["L", "M", "X", "J", "V", "S", "D"];
@@ -65,6 +68,7 @@ type State =
       todayRoutineId: number | null;
       habits: HabitProgress[] | null;
       goals: Goal[] | null;
+      exercises: Exercise[];
     };
 
 const useStyles = makeStyles(({ colors }) => ({
@@ -288,8 +292,10 @@ export default function HomeScreen() {
       fetchToday().catch(() => null),
       orNull(fetchHabitsToday(todayIso)),
       orNull(fetchGoals()),
+      // Para nombrar los entrenos libres; sin ella salen como "Entreno libre".
+      orNull(fetchExercises()),
     ])
-      .then(([schedule, workouts, water, routines, today, habits, goals]) => {
+      .then(([schedule, workouts, water, routines, today, habits, goals, exercises]) => {
         hasDataRef.current = true;
         setState({
           status: "ready",
@@ -300,6 +306,7 @@ export default function HomeScreen() {
           todayRoutineId: today?.routine_id ?? null,
           habits,
           goals,
+          exercises: exercises ?? [],
         });
         // El agua o los pasos pueden haber cumplido un hábito: cancela el aviso de hoy.
         void syncHabitReminders();
@@ -381,6 +388,8 @@ export default function HomeScreen() {
     })),
   ];
   const routineById = (id: number | null | undefined) => routines.find((r) => r.id === id) ?? null;
+  const exerciseById = new Map(state.exercises.map((e) => [e.id, e]));
+  const labelOf = (workout: Workout) => workoutLabel(workout, routines, exerciseById);
   const doneToday = workouts.filter((w) => w.date === todayIso);
   const lastDone = doneToday.find((w) => w.routine_id !== null) ?? doneToday[0];
   const planned = routineById(state.todayRoutineId);
@@ -436,15 +445,15 @@ export default function HomeScreen() {
       </>
     );
   } else if (lastDone && !choosing) {
-    const routine = routineById(lastDone.routine_id);
+    const { title, free, figure } = labelOf(lastDone);
     const stats = workoutStats(lastDone);
     hero = (
       <>
         {head(
-          routine?.name ?? "Entreno libre",
-          `Hecho hoy: ${plural(stats.sets, "serie", "series")}, ${num(stats.volumeKg, 0)} kg`
+          title,
+          `${free ? "Libre, hecho hoy" : "Hecho hoy"}: ${plural(stats.sets, "serie", "series")}, ${num(stats.volumeKg, 0)} kg`
         )}
-        <Scene figure={figureFor(routine)} />
+        <Scene figure={figure} />
         {another}
       </>
     );
@@ -509,7 +518,7 @@ export default function HomeScreen() {
         </View>
         {hero}
         <WeekPiece
-          days={buildWeek(now, schedule, workouts, routines)}
+          days={buildWeek(now, schedule, workouts, routines, (w) => labelOf(w).figure)}
           onOpen={() => navigation.navigate("Semana")}
           onDay={(d) =>
             d.date < todayIso || d.status === "done" ? navigation.navigate("Semana") : setPlanningDay(d.day)

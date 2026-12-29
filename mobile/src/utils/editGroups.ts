@@ -2,6 +2,7 @@ import type { SetDraft } from "../components/SupersetBlock";
 import { BodyMetric } from "../types/bodyMetric";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { WorkoutSet } from "../types/workout";
+import { mapWeights } from "./drops";
 import { parseDecimalInput } from "./number";
 import { convertWeight } from "./weightUnit";
 
@@ -26,6 +27,15 @@ export function buildEditGroups(
   const groups: EditExerciseGroup[] = [];
 
   for (const set of sets) {
+    const main = groups[groups.length - 1];
+    if (set.is_drop && main?.exerciseId === set.exercise_id) {
+      const owner = main.sets[main.sets.length - 1];
+      owner.drops = [
+        ...(owner.drops ?? []),
+        { id: nextId(), weight: String(set.weight), reps: String(set.reps) },
+      ];
+      continue;
+    }
     const draft: EditSetDraft = {
       id: nextId(),
       weight: String(set.weight),
@@ -74,11 +84,13 @@ export function withUnit(
   }
   const sets = group.sets.map((set) => {
     if (unit === "bw") {
-      return { ...set, weight: bodyKg != null ? String(bodyKg) : "" };
+      return mapWeights(set, () => (bodyKg != null ? String(bodyKg) : ""));
     }
-    const parsed = parseDecimalInput(set.weight);
     const from = group.unit === "bw" ? "kg" : group.unit;
-    return parsed === null ? set : { ...set, weight: String(convertWeight(parsed, from, unit)) };
+    return mapWeights(set, (weight) => {
+      const parsed = parseDecimalInput(weight);
+      return parsed === null ? weight : String(convertWeight(parsed, from, unit));
+    });
   });
   return { ...group, unit, sets };
 }

@@ -21,6 +21,9 @@ class WorkoutSetBase(BaseModel):
     rest_seconds: int | None = None
     # Calentamiento: no cuenta para volumen, récords ni progreso.
     is_warmup: bool = False
+    # Bajada de un dropset: va justo detrás de su serie. Suma volumen, pero no
+    # cuenta como serie ni para récords.
+    is_drop: bool = False
 
 
 class WorkoutSetCreate(WorkoutSetBase):

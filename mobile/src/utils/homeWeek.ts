@@ -15,11 +15,13 @@ export type WeekDay = {
 
 type Trained = { date: string; routine_id: number | null };
 
-export function buildWeek(
+export function buildWeek<W extends Trained>(
   now: Date,
   schedule: ScheduleEntry[],
-  workouts: Trained[],
-  routines: Pick<Routine, "id" | "name" | "figure">[]
+  workouts: W[],
+  routines: Pick<Routine, "id" | "name" | "figure">[],
+  // La figura de un entreno hecho; la de un entreno libre depende de sus ejercicios.
+  figureOf: (workout: W) => Figure = (w) => figureFor(routines.find((r) => r.id === w.routine_id) ?? null)
 ): WeekDay[] {
   const todayIso = isoOf(now);
   const mondayOffset = (now.getDay() + 6) % 7;
@@ -32,7 +34,7 @@ export function buildWeek(
     if (trained.length > 0) {
       // Con varios entrenos manda el que tenga rutina.
       const main = trained.find((w) => w.routine_id !== null) ?? trained[0];
-      return { ...base, status: "done", figure: figureFor(routine(main.routine_id)) };
+      return { ...base, status: "done", figure: figureOf(main) };
     }
     const planned = routine(schedule.find((e) => e.day === day)?.routine_id ?? null);
     if (planned && date >= todayIso) {

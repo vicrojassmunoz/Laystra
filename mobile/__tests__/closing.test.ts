@@ -44,6 +44,7 @@ const closing: Closing = {
   workoutId: 9,
   routineId: 3,
   title: "Pull",
+  free: null,
   figure: "heracles",
   date: "2026-12-22",
   sets: 25,

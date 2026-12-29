@@ -63,6 +63,7 @@ export default function ClosingScreen() {
           <Txt variant="largeTitle" accessibilityRole="header">
             {closing.title}
           </Txt>
+          {closing.free ? <Txt weight="700">{closing.free}</Txt> : null}
           <Txt numeric>{closingDetail(closing)}</Txt>
         </View>
         <Scene figure={closing.figure} />

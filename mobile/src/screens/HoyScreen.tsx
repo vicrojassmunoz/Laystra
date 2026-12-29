@@ -28,9 +28,9 @@ import { Routine } from "../types/routine";
 import { WaterDay } from "../types/water";
 import { Workout } from "../types/workout";
 import { formatDuration } from "../utils/duration";
-import { workoutFigure } from "../utils/figure";
 import { num } from "../utils/format";
 import { formatMl } from "../utils/water";
+import { workoutLabel } from "../utils/workoutName";
 import { summarizeByExercise, workoutStats } from "../utils/workoutSummary";
 
 type State =
@@ -165,7 +165,6 @@ export default function HoyScreen() {
       .filter((w) => w.date === today.date)
       .map((w, i) => ({ ...w, id: -i - 1, sets: w.sets.map((s, j) => ({ ...s, id: -j - 1, workout_id: -i - 1 })) })),
   ];
-  const routineById = new Map(routines.map((r) => [r.id, r]));
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
   const totalVolumeKg = workouts.reduce((sum, w) => sum + workoutStats(w).volumeKg, 0);
   const paused = pausedAt !== null;
@@ -268,20 +267,24 @@ export default function HoyScreen() {
           <View style={{ gap: space.xxxl }}>
             {workouts.map((workout) => {
               const stats = workoutStats(workout);
-              const name =
-                workout.routine_id != null
-                  ? routineById.get(workout.routine_id)?.name ?? `Rutina #${workout.routine_id}`
-                  : "Entreno libre";
+              const { title, free, figure } = workoutLabel(workout, routines, exerciseById);
               const isOpen = expanded.has(workout.id);
 
               return (
                 <Card rule={false} key={workout.id}>
                   <View style={styles.workoutHead}>
-                    <Medallion figure={workoutFigure(workout.routine_id, routines)} size={56} />
-                    <Txt variant="headline" style={{ flex: 1 }}>
-                      {name}
-                      {workout.id < 0 ? " · pendiente de subir" : ""}
-                    </Txt>
+                    <Medallion figure={figure} size={56} />
+                    <View style={{ flex: 1 }}>
+                      <Txt variant="headline">
+                        {title}
+                        {workout.id < 0 ? " · pendiente de subir" : ""}
+                      </Txt>
+                      {free ? (
+                        <Txt variant="subhead" tone="secondary">
+                          {free}
+                        </Txt>
+                      ) : null}
+                    </View>
                   </View>
                   <Txt variant="subhead" tone="secondary" numeric>
                     {stats.exercises} ejercicio{stats.exercises === 1 ? "" : "s"} · {stats.sets} serie
