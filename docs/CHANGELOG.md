@@ -4,6 +4,13 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## 2026-12-29 — Barra de Sesión en dos franjas
+
+- Los controles del entreno van arriba y los del descanso abajo, con su reloj en grande. Ya no saltan de línea al pasar de una hora.
+- "Completar" se llama "Guardar". La serie que toca sale entera: nombre y "Serie 3 de 5".
+
+---
+
 ## 2026-12-29 — Sugerencias de peso y esfuerzo
 
 - Cada serie puede llevar cuánto ha costado, en cinco opciones.

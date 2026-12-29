@@ -128,13 +128,15 @@ Con entreno, la pieza del día lleva la fecha encima del nombre. Los datos van d
 Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
 
 - Un ejercicio es su nombre, su unidad y sus series. Tocar la unidad (`ExerciseMenu`) abre la hoja para cambiarla o quitar el ejercicio.
-- Descanso: a la vista, −15 s, +15 s y Saltar. Los tiempos fijos salen al tocar el reloj.
+- La barra son dos franjas que no se mezclan. Arriba, sobre `bg`, el entreno: su reloj, pausa, terminar sin guardar (rojo) y "Guardar". Abajo, sobre `surface`, el descanso y la serie que toca.
+- Descanso: su reloj es la cifra grande; a la vista, −15 s, +15 s y Saltar. Los tiempos fijos salen al tocar el reloj.
+- La serie que toca: el nombre a la izquierda, en dos líneas si hace falta, y "Serie 3 de 5" fijo a la derecha.
 - Dropset: las bajadas van bajo su serie, con "Bajada" en el hueco del octógono. "Añadir bajada" sale solo en la última serie hecha.
 - Esfuerzo: al apuntar las reps, cinco opciones del mismo ancho bajo la serie ("Muy fácil" a "Al límite"). Al elegir queda solo su nombre; tocarlo las reabre. Solo pregunta la última serie hecha.
 - Sugerencia: en la primera serie sin hacer de cada ejercicio, peso y reps en gris dentro de los campos y una línea con el porqué ("**40 kg × 9**. El 22 dic hiciste 40 kg × 8, dura."). Apuntar las reps acepta el peso en gris. Si el campo lleva otro peso, el sugerido va en color de acción y tocarlo lo pone. Sin datos no sale nada.
 - Objetivo de hoy: al añadir un ejercicio, la hoja pregunta series, reps de cada una y bajadas; "Sin objetivo" lo salta. La misma hoja está en los tres puntos (`PlanForm`). Con objetivo, todas las series por hacer llevan su peso y sus reps en gris; el porqué, solo en la siguiente.
 - Quitar una serie o una ronda es el icono de menos, en gris. El rojo queda para terminar sin guardar y descartar.
-- "Completar" es la acción principal, arriba y al final.
+- "Guardar" termina el entreno, arriba y al final. Arriba va en contorno y se rellena cuando todas las series están hechas.
 
 ## Análisis
 Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a 40 pt (`space.block`).
@@ -157,7 +159,7 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 - **Los ejercicios** (`ExerciseBands`, también en Hoy): franjas negras y doradas alternas, con el peso a la derecha y los rayos al pie. Cada serie es el escudo de Atenea con sus reps de emblema, hombro con hombro como una falange. Campo marfil y "Récord" si ese día batió el peso de todos los anteriores; solo el aro, calentamiento. Una serie con bajadas va sola en su fila, con ellas junto al escudo. El peso corporal no hace récord aquí.
 
 ## Cierre
-Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".
+Al guardar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".
 
 - Solo lo que ha pasado. Sin récords, sin mejora o sin tiempo, esa línea no está.
 - Compara con la vez anterior de la misma rutina solo si se han movido más kilos.

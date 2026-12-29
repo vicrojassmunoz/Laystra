@@ -70,7 +70,7 @@ export function buildActivityContent(input: Input): ActivityContent | null {
     title = "Entreno guardado";
   } else if (rows.some((r) => r.sets.length > 0)) {
     title = "Todo hecho";
-    detail = "Completa el entreno";
+    detail = "Guarda el entreno";
   }
 
   const resting = !paused && restEndAt !== null && restEndAt > now;

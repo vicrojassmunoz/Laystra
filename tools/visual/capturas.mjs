@@ -183,6 +183,8 @@ const FIGURES = {
   "32-figura-hermes": [withFigures("hermes", "nike"), []],
   "33-figura-nike": [withFigures("nike", "hermes"), []],
 };
+const shift = (minutes) => (p) => p.evaluate((ms) => (window.__shift = ms), minutes * 60_000);
+const barra = [...dropset.slice(0, 8), firstText("Añadir serie")];
 const REST = {
   "06-hoy": [planned, [label(/Abrir el día/)]],
   "07-hoy-hecho": [history, [label(/Abrir el día/), text("Ver ejercicios")]],
@@ -190,10 +192,16 @@ const REST = {
   "09-sesion-en-marcha": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9", "8"])]],
   "10-sesion-super-serie": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9"]), down(520)]],
   "11-sesion-elegir": [{}, [label("Empezar entreno libre")]],
+  // La barra en sus casos difíciles: nombre largo y más de una hora, descanso acabado, pausa y todo hecho.
+  "09c-barra-larga": [{}, [...barra, shift(75), nth("reps", 1, "8")]],
+  "09d-barra-acabado": [{}, [...barra, shift(75)]],
+  "09e-barra-pausa": [{}, [...barra, shift(75), nth("reps", 1, "8"), label("Pausar sesión")]],
+  "09f-barra-hecho": [{}, [...barra, train]],
+  "09g-barra-saltado": [{}, [...barra, text("Saltar")]],
   "09b-sesion-descanso": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9"]), text("Descanso")]],
   "11b-sesion-opciones": [{}, [label(`Empezar ${pull.name}`), label("Opciones de Dominadas")]],
   "11c-sesion-final": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9", "8"]), down(6000)]],
-  "11d-cierre": [previous, [label(`Empezar ${pull.name}`), train, text("Completar")]],
+  "11d-cierre": [previous, [label(`Empezar ${pull.name}`), train, text("Guardar")]],
   "anfora-home": [drinking, [(p) => p.getByText("Agua", { exact: true }).scrollIntoViewIfNeeded()]],
   "anfora-agua": [drinking, [text("Agua")]],
   "anfora-agua-abajo": [drinking, [text("Agua"), down(900)]],
@@ -209,7 +217,7 @@ const REST = {
   "descanso-home": [planned, []],
   "anfora-habitos": [drinking, [text("Hábitos")]],
   "dropset-sesion": [{}, dropset],
-  "dropset-cierre": [{}, [...dropset, nth("kg", 6, "12"), (p) => p.evaluate(() => (window.__shift = 52 * 60_000)), nth("reps", 6, "12"), text("Completar"), text("Ahora no")]],
+  "dropset-cierre": [{}, [...dropset, nth("kg", 6, "12"), (p) => p.evaluate(() => (window.__shift = 52 * 60_000)), nth("reps", 6, "12"), text("Guardar"), text("Ahora no")]],
   // El esfuerzo guardado viaja: se elige en la primera y se pregunta en la segunda.
   "esfuerzo-sesion": [{}, [...dropset.slice(0, 8), text("Dura"), ...dropset.slice(8)]],
   "esfuerzo-guardado": [

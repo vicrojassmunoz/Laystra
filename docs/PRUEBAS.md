@@ -23,6 +23,12 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] En Historial, cambiar una serie a PC pone tu peso corporal
 - [ ] Dejar series sin guardar, cerrar la app y abrirla al día siguiente: pregunta y guarda con la fecha de ayer
 
+## Barra de Sesión en dos franjas (2026-12-29, sin publicar)
+- [ ] Con más de una hora de entreno, pausa, rojo y "Guardar" siguen en su fila
+- [ ] Un ejercicio de nombre largo ocupa dos líneas y "Serie 3 de 5" no se mueve
+- [ ] Con el teclado abierto queda sitio para la serie que se apunta
+- [ ] Pausar cambia el color de las dos franjas a la vez
+
 ## Actualizaciones (Perfil > Versión)
 - [ ] "Buscar actualizaciones" dice "Al día" cuando no hay nada
 - [ ] Con código nuevo ofrece reiniciar, y al reiniciar cambia la fecha de la versión
@@ -41,7 +47,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 
 ## Sesión y cierre
 - [ ] Quitar un ejercicio con reps desde los tres puntos: el aviso sale sobre la hoja; cancelar vuelve a ella
-- [ ] "Completar" con un peso sin poner enseña el error bajo la barra
+- [ ] "Guardar" con un peso sin poner enseña el error bajo la barra
 - [ ] "Guardar y hacer otro" guarda y abre el selector; al completar después sale el cierre
 - [ ] Mientras guarda no se puede volver atrás (ni gesto ni flecha)
 - [ ] Guardar una rutina con Aquiles, Áyax, Hermes o Nike (el backend va antes que la app)

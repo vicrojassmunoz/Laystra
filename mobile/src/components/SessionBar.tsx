@@ -28,8 +28,12 @@ type Props = {
   onComplete: () => void;
   // Termina la sesión descartando lo no guardado (el padre pide confirmación).
   onStop: () => void;
-  // "Siguiente: X" ya formateado por quien conoce el formulario; null = nada pendiente.
-  nextLabel: string | null;
+  // La serie que toca ("Dominadas", "Serie 3 de 5"); null = nada pendiente.
+  next: { name: string; detail: string } | null;
+  // Todas las series hechas: guardar pasa a ser la acción principal.
+  allDone: boolean;
+  // Ya no queda nada por guardar (guardado o descartado): solo falta terminar.
+  settled: boolean;
 };
 
 export function formatClock(totalSeconds: number): string {
@@ -42,36 +46,49 @@ export function formatClock(totalSeconds: number): string {
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+// "1:30": un descanso no llega a los diez minutos casi nunca.
+const shortClock = (seconds: number) => formatClock(seconds).replace(/^0/, "");
+
 const useStyles = makeStyles(({ colors }) => ({
-  bar: {
+  bar: { borderBottomWidth: 3, borderBottomColor: colors.tint },
+  // Dos franjas: el entreno sobre el fondo de la cabecera y el descanso sobre `surface`.
+  session: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+    backgroundColor: colors.bg,
+    paddingHorizontal: space.xxl,
+    paddingTop: space.xs,
+    paddingBottom: space.md,
+  },
+  rest: {
     backgroundColor: colors.surface,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.tint,
     paddingHorizontal: space.xxl,
     paddingVertical: space.md,
-    gap: space.sm,
+    gap: space.md,
   },
-  barPaused: { backgroundColor: colors.warningSoft },
-  topRow: {
+  paused: { backgroundColor: colors.warningSoft },
+  // El reloj cede antes que los botones: así no se sale ninguno de la pantalla.
+  sessionClock: { flexShrink: 1 },
+  buttons: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  restRow: {
     flexDirection: "row",
-    // En pantallas estrechas o con letra grande, los botones bajan de línea.
+    // Solo con letra muy grande: los botones bajan juntos de línea.
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
-    columnGap: space.xs,
-    rowGap: space.md,
+    gap: space.sm,
   },
   restLabel: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  clocks: { flexDirection: "row", gap: space.md },
-  buttons: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  restRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
-  restAdjust: { flexDirection: "row", gap: space.sm },
-  restPresets: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  presets: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  next: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
+  nextName: { flex: 1 },
 }));
 
-// Barra de asistencia en sesión: cronómetro de sesión, cuenta atrás de descanso
-// (±15 s / saltar; la alarma en segundo plano es una notificación local que
-// programa SessionContext), y siguiente ejercicio. El
+// Barra de asistencia en sesión, en dos franjas. Arriba, el entreno: cronómetro,
+// pausa, terminar y guardar. Abajo, el descanso (±15 s / saltar; la alarma en segundo
+// plano es una notificación local que programa SessionContext) y la serie que toca. El
 // tick de 1 s vive aquí dentro para no re-renderizar toda la pantalla Sesión.
 export default function SessionBar({
   startedAt,
@@ -84,7 +101,9 @@ export default function SessionBar({
   onTogglePause,
   onComplete,
   onStop,
-  nextLabel,
+  next,
+  allDone,
+  settled,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -105,56 +124,25 @@ export default function SessionBar({
   // Congelado en la pausa: ambos relojes miden contra el instante de pausa.
   const clockNow = pausedAt ?? now;
   const paused = pausedAt !== null;
-  // Cuenta atrás de descanso: se queda en 00:00 (en verde) al terminar.
+  // Cuenta atrás de descanso: se queda en 0:00 (en verde) al terminar.
   const restRemaining = restEndAt === null ? null : Math.max(0, Math.ceil((restEndAt - clockNow) / 1000));
   const restDone = restRemaining === 0;
   const restSeconds =
     restEndAt === null || lastSetAt === null ? null : Math.round((restEndAt - lastSetAt) / 1000);
 
+  // El fondo cambia de color al pausar/reanudar (indica el estado) en 200 ms.
+  const pausedStyle = [paused && styles.paused, transition("backgroundColor", STATE_MS)];
+
   return (
-    // El fondo cambia de color al pausar/reanudar (indica el estado) en 200 ms.
-    <Animated.View style={[styles.bar, paused && styles.barPaused, transition("backgroundColor", STATE_MS)]}>
-      <View style={styles.topRow}>
-        <View style={styles.clocks}>
-          <View>
-            <Txt variant="caption" tone="secondary" weight="600">
-              Sesión
-            </Txt>
-            <Txt variant="title3" numeric tone={paused ? "warning" : "label"}>
-              {startedAt === null ? "--:--" : formatClock((clockNow - startedAt) / 1000)}
-            </Txt>
-          </View>
-          <Pressable
-            onPress={() => setChoosingRest((open) => !open)}
-            disabled={!canSetRest}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityHint="Elegir cuánto dura"
-            accessibilityState={{ expanded: canSetRest && choosingRest, disabled: !canSetRest }}
-          >
-            <View style={styles.restLabel}>
-              <Txt variant="caption" tone="secondary" weight="600">
-                Descanso
-              </Txt>
-              {canSetRest ? (
-                <Icon name={choosingRest ? "collapse" : "expand"} size={10} color={colors.labelSecondary} />
-              ) : null}
-            </View>
-            <Txt
-              variant="title3"
-              numeric
-              tone={paused ? "warning" : restDone ? "success" : "label"}
-              accessibilityLabel={
-                restRemaining === null
-                  ? "Sin descanso en curso"
-                  : restDone
-                    ? "Descanso terminado"
-                    : `Descanso, quedan ${restRemaining} segundos`
-              }
-            >
-              {restRemaining === null ? "--:--" : formatClock(restRemaining)}
-            </Txt>
-          </Pressable>
+    <View style={styles.bar}>
+      <Animated.View style={[styles.session, pausedStyle]}>
+        <View style={styles.sessionClock}>
+          <Txt variant="caption" tone={paused ? "warning" : "secondary"} weight="600" numberOfLines={1}>
+            {paused ? "En pausa" : "Entreno"}
+          </Txt>
+          <Txt variant="title3" numeric tone={paused ? "warning" : "label"} numberOfLines={1} adjustsFontSizeToFit>
+            {startedAt === null ? "--:--" : formatClock((clockNow - startedAt) / 1000)}
+          </Txt>
         </View>
         <View style={styles.buttons}>
           <Button
@@ -166,7 +154,6 @@ export default function SessionBar({
             disabled={startedAt === null}
             onPress={onTogglePause}
           />
-          <Button title="Completar" variant="filled" size="compact" onPress={onComplete} />
           <Button
             title="Terminar sesión sin guardar"
             icon="stop"
@@ -175,60 +162,102 @@ export default function SessionBar({
             iconOnly
             onPress={onStop}
           />
-        </View>
-      </View>
-
-      {paused ? (
-        <Txt variant="subhead" tone="warning" weight="600">
-          Sesión en pausa
-        </Txt>
-      ) : null}
-      {restRemaining !== null ? (
-        <View style={styles.restRow}>
-          {restDone ? (
-            <Txt variant="subhead" tone="success" weight="600" style={{ flex: 1 }}>
-              Descanso terminado
-            </Txt>
-          ) : (
-            <View style={styles.restAdjust}>
-              <Button title="−15 s" variant="tinted" size="compact" onPress={() => onRestAdjust(-15)} />
-              <Button title="+15 s" variant="tinted" size="compact" onPress={() => onRestAdjust(15)} />
-            </View>
-          )}
           <Button
-            title={restDone ? "Listo" : "Saltar"}
-            variant={restDone ? "filled" : "plain"}
+            title={settled ? "Terminar" : "Guardar"}
+            variant={(allDone || settled) && !paused ? "filled" : "tinted"}
             size="compact"
-            onPress={onRestSkip}
+            onPress={onComplete}
           />
         </View>
+      </Animated.View>
+
+      {canSetRest || startedAt === null || next || allDone ? (
+        <Animated.View style={[styles.rest, pausedStyle]}>
+          {canSetRest ? (
+            <View style={styles.restRow}>
+              <Pressable
+                onPress={() => setChoosingRest((open) => !open)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  restRemaining === null
+                    ? "Sin descanso en curso"
+                    : restDone
+                      ? "Descanso terminado"
+                      : `Descanso, quedan ${restRemaining} segundos`
+                }
+                accessibilityHint="Elegir cuánto dura"
+                accessibilityState={{ expanded: choosingRest }}
+              >
+                <View style={styles.restLabel}>
+                  <Txt variant="caption" tone={restDone ? "success" : "secondary"} weight="600">
+                    {restDone ? "Descanso terminado" : "Descanso"}
+                  </Txt>
+                  <Icon name={choosingRest ? "collapse" : "expand"} size={10} color={colors.labelSecondary} />
+                </View>
+                <Txt variant="title1" numeric tone={paused ? "warning" : restDone ? "success" : "label"}>
+                  {restRemaining === null ? "-:--" : shortClock(restRemaining)}
+                </Txt>
+              </Pressable>
+              {restRemaining !== null ? (
+                <View style={styles.buttons}>
+                  {restDone ? null : (
+                    <>
+                      <Button title="−15 s" variant="tinted" size="compact" onPress={() => onRestAdjust(-15)} />
+                      <Button title="+15 s" variant="tinted" size="compact" onPress={() => onRestAdjust(15)} />
+                    </>
+                  )}
+                  <Button
+                    title={restDone ? "Listo" : "Saltar"}
+                    variant={restDone ? "tinted" : "plain"}
+                    size="compact"
+                    onPress={onRestSkip}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {canSetRest && choosingRest ? (
+            // Cuentan desde la última serie: valen aunque el descanso ya haya terminado.
+            <View style={styles.presets}>
+              {REST_OPTIONS.map((seconds) => (
+                <Chip
+                  key={seconds}
+                  label={shortClock(seconds)}
+                  selected={restSeconds === seconds}
+                  onPress={() => {
+                    onRestDuration(seconds);
+                    setChoosingRest(false);
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
+          {startedAt === null ? (
+            <Txt variant="footnote" tone="secondary">
+              El cronómetro empieza al apuntar tu primera serie.
+            </Txt>
+          ) : null}
+          {next ? (
+            // La serie va en su columna: un nombre largo ocupa dos líneas sin empujarla.
+            <View style={styles.next} accessible accessibilityLabel={`Siguiente: ${next.name}, ${next.detail}`}>
+              <Txt variant="callout" weight="700" numberOfLines={2} style={styles.nextName}>
+                <Txt variant="callout" tone="secondary">
+                  {"Siguiente: "}
+                </Txt>
+                {next.name}
+              </Txt>
+              <Txt variant="callout" weight="700" numeric>
+                {next.detail}
+              </Txt>
+            </View>
+          ) : allDone ? (
+            <Txt variant="callout" weight="700">
+              Todo hecho. Guarda el entreno.
+            </Txt>
+          ) : null}
+        </Animated.View>
       ) : null}
-      {canSetRest && choosingRest ? (
-        // Cuentan desde la última serie: valen aunque el descanso ya haya terminado.
-        <View style={styles.restPresets}>
-          {REST_OPTIONS.map((seconds) => (
-            <Chip
-              key={seconds}
-              label={formatClock(seconds).replace(/^0/, "")}
-              selected={restSeconds === seconds}
-              onPress={() => {
-                onRestDuration(seconds);
-                setChoosingRest(false);
-              }}
-            />
-          ))}
-        </View>
-      ) : null}
-      {startedAt === null ? (
-        <Txt variant="footnote" tone="secondary">
-          El cronómetro empieza al apuntar tu primera serie.
-        </Txt>
-      ) : null}
-      {nextLabel ? (
-        <Txt variant="callout" weight="600">
-          {nextLabel}
-        </Txt>
-      ) : null}
-    </Animated.View>
+    </View>
   );
 }
