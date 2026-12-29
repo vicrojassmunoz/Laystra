@@ -15,27 +15,28 @@ import { toKg } from "./weightUnit";
 // 3. Se juntan los últimos días, con más peso los recientes, y lo de hoy.
 // 4. Con la fatiga de ahora se calcula cuántas reps salen con cada peso conocido.
 //
-// Las constantes son un punto de partida razonado, no medido: se ajustarán con datos.
+// De dónde sale cada constante: docs/SUGERENCIAS.md.
 
 // Reps que sobraban según el esfuerzo (1-5). Sin anotar se supone una serie dura: si no
 // lo era, la sugerencia se queda corta en vez de pasarse.
 const RESERVE = [5, 3.5, 2, 1, 0];
 const UNKNOWN_RESERVE = 1;
-// Lo que cansa una serie según su esfuerzo, y cada bajada de un dropset.
-const TIRING = [0.5, 0.7, 0.85, 1, 1.2];
+// Lo que cansa una serie según su esfuerzo (al fallo, bastante más que dejando una rep), y
+// cada bajada de un dropset.
+const TIRING = [0.4, 0.5, 0.7, 1, 1.6];
 const UNKNOWN_TIRING = 0.9;
 const DROP_TIRING = 0.5;
 // Cuánto afecta una serie previa: mismo músculo, uno de los dos lo usa de secundario, resto.
 const SAME = 1;
 const SHARED = 0.5;
 const OTHER = 0.1;
-// La fuerza que queda baja deprisa al principio y se frena: como mucho, un 35 % menos.
-const MAX_LOSS = 0.35;
-const LOSS_SETS = 12;
-// Descanso corto tras trabajar el mismo músculo: lo que falta por recuperar (4 % al minuto,
-// 1,6 % a los dos, casi nada a los tres). Sin medir se supone minuto y medio.
-const REST_LOSS = 0.12;
-const REST_RECOVERY = 60;
+// La fuerza que queda baja deprisa al principio y se frena: como mucho, un 22 % menos.
+const MAX_LOSS = 0.22;
+const LOSS_SETS = 7;
+// Descanso corto tras trabajar el mismo músculo: lo que falta por recuperar (7 % al minuto,
+// 4 % a los dos, 2 % a los tres). Sin medir se supone minuto y medio.
+const REST_LOSS = 0.125;
+const REST_RECOVERY = 100;
 const UNKNOWN_REST = 90;
 // Nadie descansa menos entre series sueltas: es que se apuntaron varias de golpe.
 const REAL_REST = 20;
@@ -50,8 +51,8 @@ const AGING = 0.6;
 const TODAY_SHARE = 0.7;
 // Empujón para progresar: alrededor de una rep más que la última vez.
 const PROGRESS = 1.025;
-// Parón: desde dos semanas, medio punto por día, hasta un 15 %.
-const BREAK_DAYS = 14;
+// Parón: desde tres semanas, medio punto por día, hasta un 15 %.
+const BREAK_DAYS = 21;
 const BREAK_LOSS = 0.005;
 const MAX_BREAK_LOSS = 0.15;
 // Antes de existir las bajadas (hasta ese día) se apuntaban como series sueltas: con bastante
@@ -66,8 +67,36 @@ const DROP_KEEPS = 0.65;
 const SUPERSET_LOSS = 1 - DROP_KEEPS;
 // Lo que se tarda en pasar de un ejercicio al otro.
 const SUPERSET_REST = 10;
-// Tras una serie con margen, cuánto puede pasar de su fuerza el peso siguiente si bajan las reps.
-const STEP_MARGIN = 1.05;
+// Fuerza a una rep según peso y reps. Cada rep de más vale más con poco peso (mancuernas,
+// aislamiento) que con mucho, y las primeras más que las últimas. La forma sale de 303.494
+// series reales; REP_LAB la suaviza hasta lo medido en laboratorio en press banca.
+const REP_POWER = 0.85;
+const REP_BASE = -2.55;
+const REP_SLOPE = 4.58;
+const REP_LAB = 1.25;
+// Por debajo, la fórmula deja de valer: se usa la de este peso.
+const REP_MIN_KG = 5;
+
+const repScale = (kg: number) => REP_LAB * (REP_BASE + REP_SLOPE * Math.log(Math.max(REP_MIN_KG, kg)));
+
+// Fuerza (kg a una rep) de hacer esas reps al límite con ese peso.
+export const maxFrom = (kg: number, reps: number) => kg * (1 + Math.max(0, reps - 1) ** REP_POWER / repScale(kg));
+
+// Al revés: las reps al límite que salen con ese peso, con decimales.
+export const repsFrom = (max: number, kg: number) =>
+  max <= kg ? max / kg : 1 + (repScale(kg) * (max / kg - 1)) ** (1 / REP_POWER);
+
+// Y el peso con el que salen esas reps. El peso está a los dos lados de la cuenta: se busca
+// partiendo el hueco por la mitad.
+export function kgFrom(max: number, reps: number): number {
+  let [low, high] = [0, max];
+  for (let i = 0; i < 40; i++) {
+    const middle = (low + high) / 2;
+    if (maxFrom(middle, reps) < max) low = middle;
+    else high = middle;
+  }
+  return high;
+}
 
 type Muscles = Pick<Exercise, "id" | "muscle_group_primary" | "muscle_group_secondary">;
 
@@ -107,7 +136,7 @@ const missed = (set: DoneSet) => set.target !== undefined && set.reps < set.targ
 const effortOf = (set: DoneSet) => set.effort ?? (missed(set) ? 5 : null);
 
 function strength(set: DoneSet): number {
-  return toKg(set.weight, set.unit) * (1 + (set.reps + reserveOf(effortOf(set))) / 30);
+  return maxFrom(toKg(set.weight, set.unit), set.reps + reserveOf(effortOf(set)));
 }
 
 function overlap(before: Muscles | undefined, now: Muscles): number {
@@ -231,6 +260,12 @@ export function buildSuggestHistory(workouts: Workout[], exerciseById: Map<numbe
   return { sessions, days };
 }
 
+// Media de lo más reciente a lo más antiguo, que cuenta cada vez menos.
+function faded(values: number[]): number {
+  const weights = values.map((_, i) => AGING ** i);
+  return values.reduce((sum, value, i) => sum + value * weights[i], 0) / weights.reduce((a, b) => a + b, 0);
+}
+
 const best = (sets: PastSet[]) => Math.max(...sets.map((s) => s.fresh));
 
 function daysBetween(from: string, to: string): number {
@@ -294,13 +329,13 @@ function estimate(input: Input, sessions: Session[], mine: DoneSet[], push: bool
   const idle = sessions.length > 0 ? daysBetween(sessions[0].date, input.today) : 0;
   const paused = idle > BREAK_DAYS;
   const strengths = mine.map((set) => strength(set) / capacityFor(exercise, done.slice(0, done.indexOf(set)), exerciseById, carry, set.rest, set.partner));
-  const today = strengths.length > 0 ? strengths.reduce((a, b) => a + b, 0) / strengths.length : null;
+  // La última serie dice más que la primera, que muchas veces es de tanteo.
+  const today = strengths.length > 0 ? faded([...strengths].reverse()) : null;
   if (sessions.length === 0) {
     return today === null ? null : { fresh: today, idle, paused };
   }
   const recent = sessions.slice(0, SESSIONS);
-  const weights = recent.map((_, i) => AGING ** i);
-  let fresh = recent.reduce((sum, s, i) => sum + best(s.sets) * weights[i], 0) / weights.reduce((a, b) => a + b, 0);
+  let fresh = faded(recent.map((s) => best(s.sets)));
   if (paused) {
     fresh *= 1 - Math.min(MAX_BREAK_LOSS, (idle - BREAK_DAYS) * BREAK_LOSS);
   } else if (push) {
@@ -317,19 +352,13 @@ function estimate(input: Input, sessions: Session[], mine: DoneSet[], push: bool
 const shortfall = (set: DoneSet) => `Buscabas ${set.target} reps y salieron ${set.reps}.`;
 
 // Lo que ya se ha movido hoy pone un suelo: pedir menos peso para las mismas reps o menos
-// solo tiene sentido si se llegó al límite. Con margen y menos reps, cabe el siguiente peso.
-function provenToday(mine: DoneSet[], target: number, known: number[]): number {
+// solo tiene sentido si se llegó al límite.
+function provenToday(mine: DoneSet[], target: number): number {
   let floor = 0;
   for (const set of [...mine].reverse()) {
     const effort = effortOf(set);
     if (effort === 5) break;
     if (effort !== null && effort <= 3 ? set.reps >= target : set.reps > target) floor = Math.max(floor, set.weight);
-  }
-  const last = mine[mine.length - 1];
-  const effort = last ? effortOf(last) : null;
-  if (last && effort !== null && effort <= 3 && target <= last.reps - 2) {
-    const up = nextUp(last.weight, known);
-    if (toKg(load(up, target), last.unit) <= strength(last) * STEP_MARGIN) floor = Math.max(floor, up);
   }
   return floor;
 }
@@ -361,25 +390,27 @@ export function suggest(input: Input): Suggestion | null {
   const max = range?.[1] ?? Math.max(min + 2, Math.min(20, Math.max(...usualReps)));
   // Lo que se permite subir de reps con el mismo peso: una, o más si sobró, y las que
   // se ganen por llegar hoy menos cansado que entonces.
-  const allowed = (from: { reps: number; effort: number | null }, then: number) => {
+  const allowed = (from: DoneSet, then: number) => {
     if (hurt) return from.reps;
     const spare = from.effort === null || from.effort >= 4 ? 1 : from.effort === 3 ? 2 : 4;
-    return from.reps + spare + Math.max(0, Math.round(30 * (capacity / then - 1)));
+    const kg = toKg(from.weight, unit);
+    const gained = repsFrom(maxFrom(kg, from.reps) * (capacity / then), kg) - from.reps;
+    return from.reps + spare + Math.max(0, Math.round(gained));
   };
   // De una serie a la siguiente con el mismo peso no se piden más de dos reps menos.
   const floor = (weight: number) => (previous && previous.weight === weight ? previous.reps - 2 : 1);
   const repsAt = (weight: number) =>
-    Math.max(floor(weight), Math.round(30 * (available / toKg(weight, unit) - 1) - reserve));
+    Math.max(floor(weight), Math.round(repsFrom(available, toKg(weight, unit)) - reserve));
 
   const result = (weight: number, reps: number): Suggestion => ({ weight, unit, reps: Math.max(1, reps), why: why(weight, reps) });
   function why(weight: number, reps: number): string {
     const then = formatSetLine(reference.weight, unit, reference.reps);
     if (hurt && weight >= reference.weight) return `Sin subir, por la lesión de ${injuredAreas.join(" y ")}.`;
-    if (previous && missed(previous) && load(weight, reps) < load(previous.weight, previous.target!)) return shortfall(previous);
+    if (previous && missed(previous) && load(weight, reps, unit) < load(previous.weight, previous.target!, unit)) return shortfall(previous);
     if (previous?.effort === 5 && (weight < previous.weight || reps < previous.reps)) return "La anterior fue al límite.";
     if (offScript || (position > 0 && (paused || weight < reference.weight))) return "Según la serie anterior de hoy.";
     if (paused) return `Hace ${Math.floor(idle / 7)} semanas que no lo haces.`;
-    const tired = position === 0 ? carryReason(input, carry, load(weight, reps) < load(reference.weight, reference.reps)) : null;
+    const tired = position === 0 ? carryReason(input, carry, load(weight, reps, unit) < load(reference.weight, reference.reps, unit)) : null;
     if (tired) return tired;
     const felt = effortLabel(reference.effort)?.toLowerCase();
     return `El ${dateLabel(last.date)} hiciste ${then}${felt ? `, ${felt}` : ""}.`;
@@ -417,7 +448,7 @@ export type PlannedSet = {
   drops: { target?: number; weight: number | null; reps: number | null }[];
 };
 
-const load = (weight: number, reps: number) => weight * (1 + reps / 30);
+const load = (weight: number, reps: number, unit: string) => maxFrom(toKg(weight, unit), reps);
 
 // Parte de la fuerza que queda en cada bajada. Manda lo de hoy, luego los dropsets de este
 // ejercicio y, si no hay, los de cualquier otro.
@@ -426,7 +457,7 @@ function dropKeeps({ exercise, history }: Input, mine: DoneSet[]): number {
     sets.flatMap((set) =>
       (set.dropSets ?? []).flatMap((drop, i, all) => {
         const before = i === 0 ? set : all[i - 1];
-        const ratio = load(drop.weight, drop.reps) / load(before.weight, before.reps);
+        const ratio = load(drop.weight, drop.reps, set.unit) / load(before.weight, before.reps, set.unit);
         return ratio >= 0.35 && ratio < 1 ? [ratio] : [];
       })
     );
@@ -439,10 +470,12 @@ function dropKeeps({ exercise, history }: Input, mine: DoneSet[]): number {
 }
 
 // El peso más cercano sin pasarse que se puede poner: uno ya usado si los hay alrededor
-// (las placas de la máquina), o el salto normal. Por arriba, un salto como mucho.
-function loadable(ideal: number, known: number[]): number {
+// (las placas de la máquina), o el salto normal. Por arriba, un salto como mucho. Un peso ya
+// usado vale hasta `most`: con saltos de 5 kg, bajar un disco deja la serie lejos del límite.
+function loadable(ideal: number, known: number[], most = ideal): number {
   const limit = ideal * 1.03;
-  const below = [...known].reverse().find((w) => w <= limit);
+  const below = [...known].reverse().find((w) => w <= Math.max(limit, most));
+  if (below !== undefined && below >= limit) return below;
   const above = known.find((w) => w > limit);
   if (below !== undefined && above !== undefined && below >= above * 0.75) return below;
   const fives = known.length >= 3 && known.every((w) => w % 5 === 0);
@@ -453,7 +486,7 @@ function loadable(ideal: number, known: number[]): number {
   const up = nextUp(below, known);
   if (up <= limit) return up;
   // Placas con números raros (39, 45, 52): entre medias no hay nada.
-  return below >= 20 && below % 2.5 !== 0 ? below : Math.max(below, grid);
+  return known.some((w) => w >= 20 && w % 2.5 !== 0) ? below : Math.max(below, grid);
 }
 
 // Con las reps decididas (utils/plan.ts), el peso de cada serie por hacer y de sus bajadas.
@@ -494,7 +527,7 @@ export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Sugge
     if (previous && missed(previous)) return shortfall(previous);
     if (previous) return previous.effort === 5 ? "La anterior fue al límite." : "Según la serie anterior de hoy.";
     if (estimated!.paused) return `Hace ${Math.floor(estimated!.idle / 7)} semanas que no lo haces.`;
-    const tired = carryReason(input, carry, load(weight, reps) < load(reference!.weight, reference!.reps));
+    const tired = carryReason(input, carry, load(weight, reps, unit) < load(reference!.weight, reference!.reps, unit));
     if (tired) return tired;
     const felt = effortLabel(reference!.effort)?.toLowerCase();
     return `El ${dateLabel(last.date)} hiciste ${formatSetLine(reference!.weight, unit, reference!.reps)}${felt ? `, ${felt}` : ""}.`;
@@ -508,8 +541,9 @@ export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Sugge
         weight = bodyKg ?? reference?.weight ?? previous!.weight;
       } else {
         const available = Math.min(ceiling, estimated.fresh * capacityFor(exercise, before, exerciseById, carry.sets, nextRest(input), input.partner));
-        weight = loadable(available / toKg(1, unit) / (1 + (target + reserve) / 30), known);
-        weight = Math.max(weight, provenToday(mine, target, known));
+        const kgFor = (reps: number) => kgFrom(available, reps) / toKg(1, unit);
+        weight = loadable(kgFor(target + reserve), known, hurt ? undefined : kgFor(target));
+        weight = Math.max(weight, provenToday(mine, target));
         if (hurt) weight = Math.min(weight, Math.max(...(last?.sets ?? mine).map((s) => s.weight)));
       }
       hints.set(set.id, { weight, unit, reps: target, why: set === first ? why(weight, target) : "" });
@@ -524,7 +558,7 @@ export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Sugge
     const drops: (number | null)[] = [];
     for (const drop of set.drops) {
       if (drop.reps === null && drop.target !== undefined) {
-        const ideal: number = (load(from, reps) * keeps) / (1 + drop.target / 30);
+        const ideal: number = kgFrom(load(from, reps, unit) * keeps, drop.target) / toKg(1, unit);
         const next: number = loadable(ideal, knownDrops.filter((w) => w < from!));
         drops.push(next);
         from = drop.weight ?? next;

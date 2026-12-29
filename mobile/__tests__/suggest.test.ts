@@ -1,6 +1,6 @@
 import { Exercise } from "../src/types/exercise";
 import { Workout, WorkoutSet } from "../src/types/workout";
-import { DoneSet, PlannedSet, buildSuggestHistory, capacityFor, fatigueFor, remaining, suggest, suggestPlan } from "../src/utils/suggest";
+import { DoneSet, PlannedSet, buildSuggestHistory, capacityFor, fatigueFor, kgFrom, maxFrom, remaining, repsFrom, suggest, suggestPlan } from "../src/utils/suggest";
 import { TrainingGoal } from "../src/utils/trainingGoal";
 
 const ex = (id: number, primary: string, secondary: string[] = [], unit: Exercise["unit"] = "kg"): Exercise => ({
@@ -144,7 +144,7 @@ test("nunca suben peso y reps a la vez", () => {
 
 test("peso corporal: solo reps", () => {
   const past = [workout("2026-12-22", [PULLUP, 70, 6, 2])];
-  expect(ask(past, { exercise: PULLUP })).toMatchObject({ weight: 70, reps: 9 });
+  expect(ask(past, { exercise: PULLUP })).toMatchObject({ weight: 70, reps: 10 });
 });
 
 test("libre se queda en las reps de siempre", () => {
@@ -284,7 +284,7 @@ test("el descanso cuenta: las mismas reps con menos descanso valen más", () => 
 
 test("si ayer se entrenó el mismo músculo, hoy pide menos y lo dice", () => {
   const base = workout("2026-12-20", [PRESS, 40, 10, 4], [PRESS, 40, 10, 4]);
-  const chest = (date: string) => workout(date, ...Array.from({ length: 12 }, (): Row => [FLY, 20, 10, 5]));
+  const chest = (date: string, length = 12) => workout(date, ...Array.from({ length }, (): Row => [FLY, 20, 10, 5]));
   const strengthOf = (s: ReturnType<typeof ask>) => s!.weight * (1 + s!.reps / 30);
   const rested = ask([base])!;
   const tired = ask([base, chest("2026-12-28")])!;
@@ -293,7 +293,7 @@ test("si ayer se entrenó el mismo músculo, hoy pide menos y lo dice", () => {
   expect(ask([base, chest("2026-12-23")])).toEqual(rested);
   // Otro músculo ayer no cambia nada.
   expect(ask([base, workout("2026-12-28", ...Array.from({ length: 12 }, (): Row => [CURL, 10, 10, 5]))])).toEqual(rested);
-  const [hint] = plan([base, chest("2026-12-28")], planned([10]));
+  const [hint] = plan([base, chest("2026-12-28", 20)], planned([10, 10]));
   expect(hint!.weight).toBeLessThan(40);
   expect(hint!.why).toBe("Ayer entrenaste pecho.");
 });
@@ -353,4 +353,61 @@ test("quedarse corto de las reps que se buscaban baja lo siguiente y lo dice", (
   const after = (target?: number) => plan(past, planned([10]), { done: [{ ...did(PRESS, 40, 7), target }] })[0]!;
   expect(after(10).weight).toBeLessThanOrEqual(after().weight);
   expect(after(10).why).toBe("Buscabas 10 reps y salieron 7.");
+});
+
+test("la curva de reps cuadra con lo medido y tiene vuelta atrás", () => {
+  // Press banca, Nuzzo 2024: 14,1 reps al 70 %, 8,8 al 80 % y 6,2 al 85 %.
+  for (const [share, reps] of [[0.7, 14.08], [0.8, 8.82], [0.85, 6.23]]) {
+    expect(Math.abs(repsFrom(100, 100 * share) - reps)).toBeLessThan(0.6);
+  }
+  for (const kg of [1, 2, 5, 8, 20, 60, 150])
+    for (const reps of [1, 5, 12, 30]) {
+      expect(kgFrom(maxFrom(kg, reps), reps)).toBeCloseTo(kg, 3);
+      expect(repsFrom(maxFrom(kg, reps), kg)).toBeCloseTo(reps, 3);
+      expect(maxFrom(kg * 1.05, reps)).toBeGreaterThan(maxFrom(kg, reps));
+    }
+  // Una rep de más dice más con poco peso.
+  expect(maxFrom(10, 12) / 10).toBeGreaterThan(maxFrom(80, 12) / 80);
+});
+
+test("la caída entre series cuadra con lo medido", () => {
+  // Refalo 2023, hombres, press banca al 75 %: reps de la primera a la sexta serie.
+  const last = (first: number, reserve: number, effort: number) => {
+    const before = Array.from({ length: 5 }, () => did(PRESS, 75, 8, effort));
+    return repsFrom(maxFrom(75, first + reserve) * remaining(fatigueFor(PRESS, before, byId)), 75) - reserve;
+  };
+  expect(Math.abs(last(12, 0, 5) - 5)).toBeLessThan(1);
+  expect(Math.abs(last(11, 1, 4) - 6)).toBeLessThan(1);
+  expect(Math.abs(last(9, 3, 2) - 6)).toBeLessThan(1);
+});
+
+test("entre dos discos usados, no baja uno entero por quedarse a nada del otro", () => {
+  const past = [workout("2026-12-22", [PRESS, 20, 15, 3], [PRESS, 25, 11, 4])];
+  expect(plan(past, planned([12, 12]))[0]!.weight).toBe(25);
+});
+
+test("un atleta simulado sigue el plan 12-10-8 sin quedarse corto de reps", () => {
+  let real = 60;
+  const past = [workout("2026-10-01", [PRESS, 36, 12, 4], [PRESS, 40, 9, 4])];
+  const short: number[] = [];
+  for (let day = 1; day <= 24; day++) {
+    const today = new Date(Date.UTC(2026, 9, 1 + day * 4)).toISOString().slice(0, 10);
+    const done: DoneSet[] = [];
+    for (const [i, target] of [12, 10, 8].entries()) {
+      const hint = suggestPlan(
+        { exercise: PRESS, unit: "kg", history: buildSuggestHistory(past, byId), exerciseById: byId, done, goal: "hipertrofia", bodyKg: 70, today, injuredAreas: [] },
+        planned([12, 10, 8]).slice(i)
+      ).get(i)!;
+      const able = Math.floor(repsFrom(real * capacityFor(PRESS, done, byId, 0, null), hint.weight));
+      short.push(target - able);
+      const spare = able - target;
+      done.push({ ...did(PRESS, hint.weight, Math.max(1, Math.min(target, able)), spare >= 3 ? 2 : spare === 2 ? 3 : spare === 1 ? 4 : 5), target });
+    }
+    past.push(workout(today, ...done.map((d): Row => [PRESS, d.weight, d.reps, d.effort, { target_reps: d.target }])));
+    real *= 1.006;
+  }
+  // Al estrenar un peso puede faltar alguna rep más, pero una vez.
+  expect(short.filter((s) => s > 2).length).toBeLessThanOrEqual(1);
+  expect(short.filter((s) => s > 0).length / short.length).toBeLessThan(0.3);
+  expect(Math.max(...past.at(-1)!.sets.map((s) => s.weight))).toBeGreaterThan(44);
 });
