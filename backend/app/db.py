@@ -98,6 +98,7 @@ _COLUMNS_TO_ADD: dict[str, list[tuple[str, str]]] = {
         ("rest_seconds", "INTEGER"),
         ("is_warmup", "INTEGER NOT NULL DEFAULT 0"),
         ("is_drop", "INTEGER NOT NULL DEFAULT 0"),
+        ("effort", "INTEGER"),
     ],
     "exercises": [("muscle_group_primary", "TEXT")],
     "workouts": [("notes", "TEXT"), ("duration_seconds", "INTEGER"), ("client_id", "TEXT")],

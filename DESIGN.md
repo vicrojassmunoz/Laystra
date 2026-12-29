@@ -130,6 +130,7 @@ Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
 - Un ejercicio es su nombre, su unidad y sus series. Tocar la unidad (`ExerciseMenu`) abre la hoja para cambiarla o quitar el ejercicio.
 - Descanso: a la vista, −15 s, +15 s y Saltar. Los tiempos fijos salen al tocar el reloj.
 - Dropset: las bajadas van bajo su serie, con "Bajada" en el hueco del octógono. "Añadir bajada" sale solo en la última serie hecha.
+- Esfuerzo: al apuntar las reps, cinco opciones del mismo ancho bajo la serie ("Muy fácil" a "Al límite"). Al elegir queda solo su nombre; tocarlo las reabre. Solo pregunta la última serie hecha.
 - Quitar una serie o una ronda es el icono de menos, en gris. El rojo queda para terminar sin guardar y descartar.
 - "Completar" es la acción principal, arriba y al final.
 

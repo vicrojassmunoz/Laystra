@@ -142,6 +142,8 @@ class WorkoutSet(Base):
     # Bajada de un dropset: continúa la serie anterior de su ejercicio (la última
     # con is_drop falso). Suma volumen, pero no es otra serie ni da récords.
     is_drop: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    # Cuánto costó, de 1 (muy fácil) a 5 (al límite). Nulo = sin anotar.
+    effort: Mapped[int | None] = mapped_column(nullable=True, default=None)
 
     workout: Mapped["Workout"] = relationship(back_populates="sets")
 

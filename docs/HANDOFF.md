@@ -43,6 +43,14 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 
 **Desplegado y publicado el 2026-12-29 por EAS Update, sin probar en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `workout_sets.is_drop`; copia previa: `laystra-2026-12-29-previa-bajadas.db`. Los dropsets apuntados antes como series sueltas se quedan así (decisión del dueño).
 
+## Sugerencias de peso (en curso, plan del 2026-12-29)
+
+Sin IA: solo un algoritmo, calculado en el móvil para que funcione sin conexión.
+
+1. **Esfuerzo de cada serie:** hecho en `dev`, **sin publicar**. Columna nueva opcional `workout_sets.effort` (1-5): copia antes de desplegar, y el backend va antes que la app.
+2. **Sugerencias:** pendiente. Fuerza estimada con peso, reps y esfuerzo; fatiga por las series previas del día (mismo músculo, secundario, resto); mandan los días recientes; se corrige tras cada serie; primero reps y luego peso, con los pesos que ya se usan en ese ejercicio. Nunca más de un salto, ni subir con una lesión activa en la zona; sin datos no sugiere. En gris en los campos, con el porqué. Objetivo en Perfil, guardado en el móvil: Hipertrofia, Fuerza, Acondicionamiento o Libre (indicaciones genéricas).
+3. **Ajustar la fatiga al usuario:** con 6-8 semanas de datos. Se compara cada sugerencia con lo hecho y con "repite lo del último día"; si no lo mejora, sobra.
+
 ## La vasija (2026-12-23)
 
 Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](../DESIGN.md)), figura elegible por rutina, pantalla de cierre, icono y arranque. Home son piezas que se hunden al pulsar y el icono es el casco del guerrero sobre hueso (1.3.0). Los guiones que generan figuras e icono están en `tools/figuras/`. **Publicado; faltan las pruebas en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `routines.figure`; copia previa: `laystra-2026-12-23-previa-figura.db`. Las capturas del README siguen siendo las del diseño anterior.

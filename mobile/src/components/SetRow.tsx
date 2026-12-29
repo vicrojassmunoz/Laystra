@@ -5,6 +5,7 @@ import { WeightUnit } from "../types/exercise";
 import { DropDraft } from "../utils/drops";
 import { PrFlags } from "../utils/pr";
 import { formatWeightUnit } from "../utils/weightUnit";
+import EffortLine from "./EffortLine";
 import PrBadge from "./PrBadge";
 import RestLine from "./RestLine";
 import Button from "./ui/Button";
@@ -48,6 +49,11 @@ type Props = {
   restSeconds?: number | null;
   showEmptyRest?: boolean;
   onChangeRest?: (seconds: number | null) => void;
+  // Cuánto costó la serie (sin contar sus bajadas). askEffort lo pregunta sin tocar nada.
+  effort?: number | null;
+  askEffort?: boolean;
+  showEmptyEffort?: boolean;
+  onChangeEffort?: (effort: number | null) => void;
   // Dropset: las bajadas de esta serie. Con newDrop y la serie hecha, se ofrece añadir otra.
   drops?: DropDraft[];
   onChangeDrops?: (drops: DropDraft[]) => void;
@@ -73,6 +79,10 @@ export default function SetRow({
   restSeconds,
   showEmptyRest = false,
   onChangeRest,
+  effort = null,
+  askEffort,
+  showEmptyEffort,
+  onChangeEffort,
   drops = [],
   onChangeDrops,
   newDrop,
@@ -154,6 +164,16 @@ export default function SetRow({
         <View style={{ marginLeft: TOUCH + space.sm }}>
           <PrBadge flags={flags} />
         </View>
+      ) : null}
+      {onChangeEffort && done && !warmup ? (
+        <EffortLine
+          value={effort}
+          label={label}
+          editable={editable}
+          ask={askEffort}
+          showEmpty={showEmptyEffort}
+          onChange={onChangeEffort}
+        />
       ) : null}
       {drops.map((drop, index) => {
         const name = `bajada ${index + 1}, ${text}`;

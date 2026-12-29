@@ -14,6 +14,8 @@ export type WorkoutSetCreate = {
   is_warmup?: boolean;
   // Bajada de un dropset: sigue a su serie (ver utils/drops.ts).
   is_drop?: boolean;
+  // Cuánto costó, de 1 a 5 (ver utils/effort.ts); null/omitido = sin anotar.
+  effort?: number | null;
   superset_group: number | null;
 };
 

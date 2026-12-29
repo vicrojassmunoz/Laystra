@@ -4,6 +4,12 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## 2026-12-29 — Esfuerzo de cada serie
+
+- Cada serie puede llevar cuánto ha costado, en cinco opciones. Es la base de las sugerencias de peso.
+
+---
+
 ## 2026-12-29 — Dropsets y nombre del entreno libre
 
 - Las bajadas de un dropset van dentro de su serie: suman kilos, pero no cuentan como series ni récords.

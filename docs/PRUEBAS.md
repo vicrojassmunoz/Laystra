@@ -91,5 +91,9 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Cerrar la app a mitad y reabrir: siguen las bajadas
 - [ ] Al completar un entreno libre, el cierre dice "Empuje" (o lo que toque) y "Libre: …"
 
+## Esfuerzo (2026-12-29)
+- [ ] Tras las reps, elegir el esfuerzo con el teclado abierto responde al primer toque
+- [ ] Se guarda y se puede cambiar en Historial
+
 ## Tacto (arrastrado del 2026-11-02)
 - [ ] Hápticos, pulsación de botones y modo oscuro se sienten bien

@@ -200,6 +200,12 @@ const REST = {
   "anfora-habitos": [drinking, [text("Hábitos")]],
   "dropset-sesion": [{}, dropset],
   "dropset-cierre": [{}, [...dropset, nth("kg", 6, "12"), (p) => p.evaluate(() => (window.__shift = 52 * 60_000)), nth("reps", 6, "12"), text("Completar"), text("Ahora no")]],
+  // El esfuerzo guardado viaja: se elige en la primera y se pregunta en la segunda.
+  "esfuerzo-sesion": [{}, [...dropset.slice(0, 6), text("Dura"), ...dropset.slice(6)]],
+  "esfuerzo-guardado": [
+    { "/workouts": [{ ...free["/workouts"][0], sets: freeSets.map((s, i) => ({ ...s, effort: s.is_drop || i === 1 ? null : 1 + (i % 5) })) }] },
+    [text("Historial"), text("Editar"), down(-3000)],
+  ],
   "dropset-home": [free, []],
   "dropset-hoy": [free, [label(/Abrir el día/), text("Ver ejercicios")]],
   "dropset-historial": [free, [text("Historial")]],

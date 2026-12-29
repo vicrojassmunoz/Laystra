@@ -393,6 +393,7 @@ export default function HistorialScreen() {
           order: order++,
           unit: group.unit,
           rest_seconds: draft.restSeconds ?? null,
+          effort: draft.warmup ? null : (draft.effort ?? null),
           is_warmup: draft.warmup ?? false,
           superset_group:
             supersetGroup != null && validGroups.has(supersetGroup) ? supersetGroup : null,
@@ -578,6 +579,9 @@ export default function HistorialScreen() {
                                   onChangeRest={(restSeconds) =>
                                     updateEditSet(groupIndex, setIndex, { restSeconds })
                                   }
+                                  effort={setDraft.effort}
+                                  showEmptyEffort
+                                  onChangeEffort={(effort) => updateEditSet(groupIndex, setIndex, { effort })}
                                   drops={setDraft.drops}
                                   onChangeDrops={(drops) => updateEditSet(groupIndex, setIndex, { drops })}
                                   newDrop={() => newDrop(group.sets, setIndex, nextEditId)}
@@ -613,7 +617,7 @@ export default function HistorialScreen() {
                             key={`group-${entry.groupId}`}
                             showEmptyRest
                             nextId={nextEditId}
-                            dropsOnEverySet
+                            editEverySet
                             members={members}
                             disabled={editSaving}
                             onChangeUnit={(memberIndex, unit) =>

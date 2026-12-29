@@ -45,6 +45,7 @@ export function draftToWorkout(
         order: sets.length,
         unit,
         rest_seconds: s.restSeconds ?? null,
+        effort: s.warmup ? null : (s.effort ?? null),
         is_warmup: s.warmup ?? false,
         superset_group: group != null && validGroups.has(group) ? group : null,
       };

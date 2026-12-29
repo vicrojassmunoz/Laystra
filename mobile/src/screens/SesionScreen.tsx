@@ -1212,6 +1212,7 @@ export default function SesionScreen() {
           order: order++,
           unit,
           rest_seconds: draft.restSeconds ?? null,
+          effort: draft.warmup ? null : (draft.effort ?? null),
           is_warmup: draft.warmup ?? false,
           superset_group: group != null && validGroups.has(group) ? group : null,
         };
@@ -1534,6 +1535,9 @@ export default function SesionScreen() {
                               onChangeRest={(restSeconds) =>
                                 updateSet(exerciseIndex, setIndex, { restSeconds })
                               }
+                              effort={setDraft.effort}
+                              askEffort={lastDoneIndex(row.sets) === setIndex}
+                              onChangeEffort={(effort) => updateSet(exerciseIndex, setIndex, { effort })}
                               drops={setDraft.drops}
                               onChangeDrops={(drops) => updateSet(exerciseIndex, setIndex, { drops })}
                               newDrop={

@@ -15,6 +15,7 @@ _EXPORT_HEADER = [
     "rest_seconds",
     "warmup",
     "drop",
+    "effort",
 ]
 
 
@@ -339,6 +340,7 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         "",
         "",
         "",
+        "",
     ]
     assert rows[2] == [
         "2026-08-09",
@@ -347,6 +349,7 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         "5",
         "1",
         exercises[1]["unit"],
+        "",
         "",
         "",
         "",
@@ -483,7 +486,7 @@ def test_rest_seconds_is_saved_replaced_and_exported(client: TestClient) -> None
 
     workout = client.post("/workouts", json=payload).json()
     assert [s["rest_seconds"] for s in workout["sets"]] == [None, 100]
-    assert [row[-3] for row in _parse_export_csv(client.get("/workouts/export").content)[1:]] == ["", "100"]
+    assert [row[8] for row in _parse_export_csv(client.get("/workouts/export").content)[1:]] == ["", "100"]
 
     second["rest_seconds"] = 120
     updated = client.put(f"/workouts/{workout['id']}", json=payload).json()
@@ -502,7 +505,7 @@ def test_warmup_sets_are_saved_but_do_not_count(client: TestClient) -> None:
 
     workout = client.post("/workouts", json=payload).json()
     assert [s["is_warmup"] for s in workout["sets"]] == [True, False]
-    assert [row[-2] for row in _parse_export_csv(client.get("/workouts/export").content)[1:]] == ["1", ""]
+    assert [row[9] for row in _parse_export_csv(client.get("/workouts/export").content)[1:]] == ["1", ""]
 
     [point] = client.get(f"/exercises/{exercise_id}/progress").json()["points"]
     assert (point["best_weight"], point["total_reps"], point["best_set_volume_kg"]) == (60, 8, 480)
@@ -533,7 +536,7 @@ def test_drops_add_volume_but_are_not_records(client: TestClient) -> None:
     assert [s["is_drop"] for s in workout["sets"]] == [False, True]
 
     rows = _parse_export_csv(client.get("/workouts/export").content)
-    assert [row[-1] for row in rows] == ["drop", "", "1", ""]
+    assert [row[10] for row in rows] == ["drop", "", "1", ""]
 
     point = client.get(f"/exercises/{exercise_id}/progress").json()["points"][-1]
     assert (point["best_weight"], point["total_reps"], point["best_set_volume_kg"]) == (40, 28, 320)
@@ -541,3 +544,20 @@ def test_drops_add_volume_but_are_not_records(client: TestClient) -> None:
     summary = client.get("/analytics/summary", params={"date": "2026-08-10"}).json()
     assert summary["week_tonnage"] == 320 + 320 + 500
     assert summary["recent_prs"] == []
+
+
+def test_effort_is_optional_saved_and_exported(client: TestClient) -> None:
+    exercise_id = client.get("/exercises").json()[0]["id"]
+    rated = {"exercise_id": exercise_id, "weight": 40, "reps": 8, "order": 0, "effort": 4}
+    plain = {"exercise_id": exercise_id, "weight": 40, "reps": 7, "order": 1}
+    payload = {"date": "2026-08-09", "sets": [rated, plain]}
+
+    workout = client.post("/workouts", json=payload).json()
+    assert [s["effort"] for s in workout["sets"]] == [4, None]
+    assert [row[11] for row in _parse_export_csv(client.get("/workouts/export").content)] == ["effort", "4", ""]
+
+    rated["effort"] = 5
+    assert client.put(f"/workouts/{workout['id']}", json=payload).json()["sets"][0]["effort"] == 5
+    for invalid in (0, 6):
+        rated["effort"] = invalid
+        assert client.post("/workouts", json=payload).status_code == 422
