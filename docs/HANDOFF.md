@@ -14,7 +14,7 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Último estado | `main` 3f23b68 (2026-12-29: Progreso, Rutinas, Eventos, Perfil y selector de ejercicios con figuras; sin probar en el iPhone), por EAS Update sobre el build 1.3.0 y con el backend desplegado |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
 | App instalada | Build EAS `preview` `552b388a` (1.3.0, anunciado el 2026-12-23; sustituye a `92f810ce`, 1.2.0). Los EAS Update nuevos solo llegan a la 1.3.0. Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
-| Página de presentación | `web/` → `vicrojas.com/laystra` (Cloudflare, `npx wrangler@4 deploy`). Hecha el 2026-12-29, **sin publicar**. Capturas con datos inventados: `tools/visual/README.md` |
+| Página de presentación | `web/` → `vicrojas.com/laystra` (Cloudflare, `npx wrangler@4 deploy`). Publicada el 2026-12-29. Capturas con datos inventados: `tools/visual/README.md` |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
 | Backups | `backend/scripts/backup_db.ps1` → OneDrive `Laystra-backups/` (último: 2026-12-23; el script rota a los 14 días) |
 
