@@ -43,13 +43,12 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 
 **Desplegado y publicado el 2026-12-29 por EAS Update, sin probar en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `workout_sets.is_drop`; copia previa: `laystra-2026-12-29-previa-bajadas.db`. Los dropsets apuntados antes como series sueltas se quedan así (decisión del dueño).
 
-## Sugerencias de peso (en curso, plan del 2026-12-29)
+## Sugerencias de peso (2026-12-29)
 
-Sin IA: solo un algoritmo, calculado en el móvil para que funcione sin conexión.
+Sin IA: un algoritmo calculado en el móvil, para que funcione sin conexión. Detalle en [mobile/docs/ARCHITECTURE.md](../mobile/docs/ARCHITECTURE.md).
 
-1. **Esfuerzo de cada serie:** hecho en `dev`, **sin publicar**. Columna nueva opcional `workout_sets.effort` (1-5): copia antes de desplegar, y el backend va antes que la app.
-2. **Sugerencias:** pendiente. Fuerza estimada con peso, reps y esfuerzo; fatiga por las series previas del día (mismo músculo, secundario, resto); mandan los días recientes; se corrige tras cada serie; primero reps y luego peso, con los pesos que ya se usan en ese ejercicio. Nunca más de un salto, ni subir con una lesión activa en la zona; sin datos no sugiere. En gris en los campos, con el porqué. Objetivo en Perfil, guardado en el móvil: Hipertrofia, Fuerza, Acondicionamiento o Libre (indicaciones genéricas).
-3. **Ajustar la fatiga al usuario:** con 6-8 semanas de datos. Se compara cada sugerencia con lo hecho y con "repite lo del último día"; si no lo mejora, sobra.
+1. **Esfuerzo de cada serie** y 2. **sugerencias con objetivo en Perfil: publicados, sin probar en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `workout_sets.effort` (1-5, opcional); copia previa: `laystra-2026-12-29-previa-esfuerzo.db`.
+3. **Ajustar la fatiga al usuario:** pendiente, con 6-8 semanas de datos (hacia mediados de febrero de 2027). Las constantes de `utils/suggest.ts` son estimaciones. Se compara cada sugerencia con lo hecho y con "repite lo del último día"; si no lo mejora, sobra.
 
 ## La vasija (2026-12-23)
 
@@ -57,7 +56,7 @@ Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](
 
 ## Pantallas con figuras, sin filetes (2026-12-23)
 
-Análisis (atleta y carrera), Agua (ánforas), Hoy, Hábitos, Semana, Progreso (jabalí y rama de laurel) e Historial (calendario y entrenos como vasijas). El descanso es Heracles recostado y los pasos, la bota alada de Hermes (Hábitos y Home). Solo JS e imágenes. **Publicado por EAS Update sin haberlo probado en el iPhone: hay animaciones nuevas y muchas imágenes teñidas ([PRUEBAS.md](PRUEBAS.md)).** Hay cuatro actualizaciones de la 1.3.0: pantallas, bota, el bloqueo al crear un ejercicio (2026-12-26) y los dropsets (2026-12-29). Para volver a una anterior, elegirla con: `npx eas-cli update:republish --channel preview`. Si falla todo, volver a lo que trae el build: `npx eas-cli update:roll-back-to-embedded --channel preview --runtime-version 1.3.0 --platform ios`, desde `mobile/`.
+Análisis (atleta y carrera), Agua (ánforas), Hoy, Hábitos, Semana, Progreso (jabalí y rama de laurel) e Historial (calendario y entrenos como vasijas). El descanso es Heracles recostado y los pasos, la bota alada de Hermes (Hábitos y Home). Solo JS e imágenes. **Publicado por EAS Update sin haberlo probado en el iPhone: hay animaciones nuevas y muchas imágenes teñidas ([PRUEBAS.md](PRUEBAS.md)).** Hay cinco actualizaciones de la 1.3.0: pantallas, bota, el bloqueo al crear un ejercicio (2026-12-26), los dropsets y las sugerencias (2026-12-29). Para volver a una anterior, elegirla con: `npx eas-cli update:republish --channel preview`. Si falla todo, volver a lo que trae el build: `npx eas-cli update:roll-back-to-embedded --channel preview --runtime-version 1.3.0 --platform ios`, desde `mobile/`.
 
 Siguen con filetes: Rutinas, Eventos, Perfil, Sesión (y la edición de Historial, que comparte formulario), el cierre y los selectores.
 
