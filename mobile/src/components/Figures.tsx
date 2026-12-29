@@ -1,4 +1,4 @@
-import { Image, ImageSourcePropType, View } from "react-native";
+import { Image, ImageSourcePropType, View, useWindowDimensions } from "react-native";
 
 import { makeStyles, pigment, useTheme } from "../theme/theme";
 import { Figure } from "../utils/figure";
@@ -134,6 +134,27 @@ export function Scene({ figure, framed = true }: { figure: Figure; framed?: bool
     <View style={[styles.scene, !framed && styles.bare, { aspectRatio: ratio, backgroundColor: ground }]}>
       <Image source={source} style={styles.fill} resizeMode="contain" accessible={false} />
     </View>
+  );
+}
+
+// La figura de una escena junto a un texto, apoyada abajo a la derecha. Va sobre
+// sceneGround: el borde de la imagen no se nota.
+export function Metope({ figure }: { figure: Figure }) {
+  const { width } = useWindowDimensions();
+  const { source, ratio } = SCENES[figure];
+  const box = Math.round(width * (width < 360 ? 0.48 : 0.56));
+  return (
+    <Image
+      source={source}
+      style={{
+        width: box,
+        height: box / ratio,
+        alignSelf: "flex-end",
+        // Su escena corta a Aquiles por la izquierda: girado, el corte cae en el borde de la pantalla.
+        transform: [{ scaleX: figure === "aquiles" ? -1 : 1 }],
+      }}
+      accessible={false}
+    />
   );
 }
 

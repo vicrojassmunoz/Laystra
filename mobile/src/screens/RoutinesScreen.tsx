@@ -18,17 +18,16 @@ import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
 import Button from "../components/ui/Button";
 import CreateButton from "../components/ui/CreateButton";
-import FadeInView from "../components/ui/FadeInView";
 import { Card } from "../components/ui/Card";
 import Icon from "../components/ui/Icon";
 import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import FigurePicker from "../components/FigurePicker";
-import { Medallion } from "../components/Figures";
+import RoutineBands from "../components/RoutineBands";
 import Tag from "../components/ui/Tag";
 import Txt from "../components/ui/Txt";
 import { Exercise } from "../types/exercise";
-import { Routine, RoutineExercise, RoutineExerciseCreate } from "../types/routine";
+import { Routine, RoutineExerciseCreate } from "../types/routine";
 import { Figure, chosenFigure, figureFor, figureFromName } from "../utils/figure";
 import { secondaryHint } from "../utils/exercisePicker";
 import { groupBySuperset } from "../utils/superset";
@@ -141,9 +140,8 @@ export default function RoutinesScreen() {
     if (!formOpen) {
       return;
     }
-    // El formulario vive al final del scroll: esperar a que se pinte y bajar.
-    const id = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150);
-    return () => clearTimeout(id);
+    // El formulario sustituye a la lista: se lee desde arriba.
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [formOpen, editingId]);
 
   function appendCreatedExercise(exercise: Exercise) {
@@ -264,9 +262,7 @@ export default function RoutinesScreen() {
   }
 
   // Precarga el formulario con los datos de una rutina existente y lo pone en
-  // modo edición. El formulario vive al final del ScrollView (debajo de la
-  // lista), así que hacemos scrollToEnd para que el usuario vea el cambio
-  // aunque tocara "Editar" en una tarjeta muy arriba.
+  // modo edición.
   function startEdit(routine: Routine) {
     const sortedExercises = routine.exercises.slice().sort((a, b) => a.order - b.order);
     setFigure(chosenFigure(routine));
@@ -291,7 +287,6 @@ export default function RoutinesScreen() {
     setName(routine.name);
     setRows(newRows.length > 0 ? newRows : [makeEmptyRow(0)]);
     setFormError(null);
-    scrollRef.current?.scrollToEnd({ animated: true });
   }
 
   function confirmDelete(routine: Routine) {
@@ -445,7 +440,7 @@ export default function RoutinesScreen() {
       >
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, !formOpen && routines.length > 0 && styles.flush]}
           keyboardShouldPersistTaps="handled"
         >
 
@@ -464,86 +459,16 @@ export default function RoutinesScreen() {
             </Txt>
           ) : null}
 
-          {routines
-            .filter((routine) => routine.id !== editingId)
-            .map((routine, index) => {
-            const isOpen = expandedIds.has(routine.id);
-            const totalSets = routine.exercises.reduce((sum, re) => sum + re.target_sets, 0);
-            const exerciseLine = (re: RoutineExercise) => {
-              const exercise = exercises.find((e) => e.id === re.exercise_id);
-              return (
-                <View key={re.id} style={styles.exLine}>
-                  <Txt variant="callout" style={{ flex: 1 }}>
-                    {exercise?.name ?? `Ejercicio #${re.exercise_id}`}
-                  </Txt>
-                  <Txt variant="subhead" tone="secondary" numeric>
-                    {re.target_sets} {re.target_sets === 1 ? "serie" : "series"}
-                  </Txt>
-                </View>
-              );
-            };
-
-            return (
-              <Card key={routine.id} rule={index > 0}>
-                <Pressable
-                  onPress={() => toggleExpanded(routine.id)}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: isOpen }}
-                  style={styles.cardHeader}
-                >
-                  <Medallion figure={figureFor(routine)} size={72} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Txt variant="title3">{routine.name}</Txt>
-                    <Txt variant="subhead" tone="secondary" numeric>
-                      {routine.exercises.length} ejercicio{routine.exercises.length === 1 ? "" : "s"},{" "}
-                      {totalSets} series
-                    </Txt>
-                  </View>
-                  <Icon
-                    name={isOpen ? "collapse" : "expand"}
-                    size={14}
-                    color={colors.labelSecondary}
-                  />
-                </Pressable>
-
-                {isOpen ? (
-                  <FadeInView style={{ gap: space.sm }}>
-                    <View style={styles.exerciseList}>
-                      {groupBySuperset(
-                        routine.exercises.slice().sort((a, b) => a.order - b.order),
-                        (re: RoutineExercise) => re.superset_group
-                      ).map((entry) => {
-                        if (entry.type === "single") {
-                          return exerciseLine(entry.item);
-                        }
-                        return (
-                          <View key={`group-${entry.groupId}`} style={styles.groupBlock}>
-                            <Tag>Super-serie</Tag>
-                            {entry.items.map((re) => exerciseLine(re))}
-                          </View>
-                        );
-                      })}
-                    </View>
-
-                    <View style={styles.actions}>
-                      <Button
-                        title="Editar"
-                        variant="tinted"
-                        size="compact"
-                        onPress={() => startEdit(routine)}
-                      />
-                      <Button
-                        title="Borrar"
-                        variant="plainDestructive"
-                        size="compact"
-                        onPress={() => confirmDelete(routine)}
-                      />
-                    </View>
-                  </FadeInView>
-                ) : null}
-              </Card>
-            );
-            })}
+          {/* Con el formulario abierto no se enseña la lista: se edita sin buscarlo. */}
+          {!formOpen && routines.length > 0 ? (
+            <RoutineBands
+              routines={routines}
+              exercises={exercises}
+              openIds={expandedIds}
+              onToggle={toggleExpanded}
+              onEdit={startEdit}
+            />
+          ) : null}
 
           {!formOpen ? (
             <CreateButton
@@ -631,6 +556,18 @@ export default function RoutinesScreen() {
                 onPress={resetForm}
                 disabled={saving}
               />
+              {editingId !== null ? (
+                <Button
+                  title="Borrar rutina"
+                  variant="destructive"
+                  fullWidth
+                  disabled={saving}
+                  onPress={() => {
+                    const routine = routines.find((r) => r.id === editingId);
+                    if (routine) confirmDelete(routine);
+                  }}
+                />
+              ) : null}
             </Card>
           ) : null}
         </ScrollView>
@@ -685,9 +622,6 @@ export default function RoutinesScreen() {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  cardHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
-  exerciseList: { gap: space.sm, paddingTop: space.xs },
-  exLine: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
   // Los miembros de una super-serie van sangrados con una línea fina a la izquierda.
   groupBlock: {
     gap: space.sm,
@@ -696,7 +630,6 @@ const useStyles = makeStyles(({ colors }) => ({
     borderLeftColor: colors.tint,
   },
   groupHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.lg },
   draftRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   pickerField: {
     flex: 1,
@@ -723,4 +656,6 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingBottom: space.xxxl * 2,
     gap: space.xxl,
   },
+  // La primera franja toca la cabecera.
+  flush: { paddingTop: 0 },
 }));

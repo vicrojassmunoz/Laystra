@@ -84,6 +84,9 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Editar y borrar un entreno desde el calendario; mientras se edita, no se puede cambiar de día
 - [ ] Al abrir un entreno se ven su escena, las grecas sin cortes y los escudos entrando en fila; un día de récord los lleva en marfil
 
+## Rutinas
+- [ ] Friso (2026-12-29, sin publicar): abrir y cerrar una rutina va fluido, "Editar" abre el formulario desde arriba y con el teclado se llega a "Guardar"
+
 ## Progreso
 - [ ] Buscador (2026-12-29, sin publicar): al tocar el campo sube arriba, los resultados se ven con el teclado abierto y se abren al primer toque
 - [ ] Tocar un músculo filtra sin que la pantalla salte; tocarlo otra vez lo quita

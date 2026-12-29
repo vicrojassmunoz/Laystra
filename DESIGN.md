@@ -84,9 +84,9 @@ Todo pasa por `mobile/src/utils/format.ts`; nunca se escribe una cifra o una fec
 ## Figuras
 Componentes en `mobile/src/components/Figures.tsx`; origen y licencias en `mobile/assets/figuras/CREDITOS.md`.
 
-- **Escena** (`Scene`): a todo el ancho, **una por pantalla** (aparte, el friso de Home), con filete dorado de 3 pt arriba y abajo.
+- **Escena** (`Scene`): a todo el ancho, **una por pantalla** (aparte, los frisos de Home y Rutinas), con filete dorado de 3 pt arriba y abajo.
 - **Friso** (`Frieze`): cierra Home. Cuatro piezas separadas, en damero negro y dorado, cada una con el nombre de la sección arriba y su figura apoyada en el borde: Rutinas (guerrero con su casco), Historial (Aquiles y Áyax), Análisis (Atenea) y Progreso (atleta con halteras, las pesas griegas). Solo en Home.
-- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 72 pt en Rutinas, 64 pt en su selector de figura, 56 pt en Hoy, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
+- **Medallón** (`Medallion`): busto en marco **octogonal**, para cuando la figura no sale entera. 56 pt para elegir entreno, cinco por fila, 64 pt en su selector de figura, 56 pt en Hoy, 52 pt en Semana. En la semana de Home, los siete iguales, tan grandes como quepan (48 pt a 390).
 - **Descanso** (`RestMedallion`): Heracles recostado en el banquete, en bronce como lo no entrenado en Análisis, para que brillen los días de entreno. Marca los días sin entreno en Home y Semana, y el día de descanso en Hoy (72 pt).
 - **Cenefas** (`Ornament`): palmetas, greca y rayos del ánfora del jabalí, en tinta sobre dorado y de lado a lado. Separan las partes de una pantalla compuesta como una vasija: palmetas en el cuello, greca entre escenas, rayos al pie. No separan filas ni salen donde se apunta.
 - **El icono**: el casco del guerrero, en tinta sobre el hueso del modo claro (`#E9DCBF`), con aire alrededor y sin marco. Igual en claro y oscuro. Fuente: `mobile/assets/casco.svg`.
@@ -155,6 +155,12 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 - **Un ejercicio** es una vasija entera: la escena con tu mejor peso, palmetas, las sesiones sobre barniz negro y los rayos del pie. Se abre siempre desde arriba.
 - **Las sesiones** (`LaurelBranch`): una rama de laurel que crece hacia la derecha, una hoja por sesión con sus reps. Se abre por la punta y se desliza hacia atrás. Marfil, la sesión elegida, que se cuenta arriba; dorado, las de su mismo peso; bronce, el resto. Una baya brota cada vez que se supera el peso. El peso corporal no da bayas.
 
+## Rutinas
+- Un friso (`RoutineBands`): una franja por rutina, con su nombre, sus ejercicios y su figura apoyada a la derecha (`Metope`), sobre el fondo en que está pintada la escena. Greca entre rutinas y rayos al pie. Es la excepción a "una escena por pantalla", como el friso de Home.
+- Al tocar una se abre su cuerpo, del color contrario: los ejercicios con sus series, los de una super-serie unidos por una línea de bronce, y "Editar".
+- El formulario sustituye a la lista. Borrar está dentro, al final.
+- Aquiles va girado: su escena lo corta por la izquierda, y así el corte cae en el borde de la pantalla.
+
 ## Historial
 - **El mes** (`MonthCalendar`): barniz negro de lado a lado en los dos modos, pegado a la cabecera, con sus entrenos y sus kilos. Cada día entrenado lleva el medallón de su rutina; los demás, su número, y los que faltan, más apagados. Hoy, subrayado en dorado. Con varios entrenos en un día, cuántos son.
 - Un mes cada vez: las flechas saltan a los que tienen entrenos. Así, al tocar un día el calendario no se mueve.
@@ -192,7 +198,7 @@ Toque mínimo de 44 pt. Texto normal con contraste de 4,5:1 o más. Las figuras 
 - Grecas, columnas y laureles como adorno.
 - Figuras geométricas, 3D o con aspecto de IA.
 - Figuras en Sesión o en formularios (salvo el selector de figura de Rutinas y los medallones de músculo del selector de ejercicios).
-- Más de una escena por pantalla, salvo el friso de Home.
+- Más de una escena por pantalla, salvo los frisos de Home y Rutinas.
 - Tarjetas para agruparlo todo, esquinas redondeadas y píldoras.
 - Iconos decorativos y emoji.
 - Textos de relleno, frases motivacionales y cifras inventadas.
