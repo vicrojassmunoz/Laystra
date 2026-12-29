@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Image, View } from "react-native";
 
-import { makeStyles, useTheme } from "../../theme/theme";
+import { makeStyles, pigment, useTheme } from "../../theme/theme";
 import { Letter } from "../Figures";
 import Txt from "../ui/Txt";
 
@@ -29,20 +29,25 @@ export default function Avatar({
   uri,
   name,
   size = 112,
+  onInk = false,
 }: {
   uri: string | null;
   name: string;
   size?: number;
+  // Sobre barniz negro, también en claro.
+  onInk?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const line = onInk ? pigment.gold : colors.tint;
+  const ground = onInk ? pigment.ink : colors.bg;
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const showImage = uri !== null && uri !== failedUri;
   const initials = initialsOf(name);
 
   return (
     <View
-      style={[styles.circle, { width: size, height: size }]}
+      style={[styles.circle, { width: size, height: size }, onInk && { backgroundColor: pigment.ink }]}
       accessibilityLabel={showImage ? "Foto de perfil" : "Sin foto de perfil"}
     >
       {showImage ? (
@@ -52,20 +57,23 @@ export default function Avatar({
           onError={() => setFailedUri(uri)}
         />
       ) : initials ? (
-        <Txt variant={size < 60 ? "headline" : "title1"} maxFontSizeMultiplier={1.2} style={{ color: colors.tint }}>
+        <Txt variant={size < 60 ? "headline" : "title1"} maxFontSizeMultiplier={1.2} style={{ color: line }}>
           {initials}
         </Txt>
       ) : (
-        <Letter size={size * 0.5} />
+        <Letter size={size * 0.5} color={line} />
+      )}
+      {/* Sobre barniz y sin foto, las esquinas ya son del color del fondo. */}
+      {onInk && !showImage ? null : (
+        <Image
+          source={require("../../../assets/figuras/octogono-esquinas.png")}
+          style={[styles.overlay, { width: size, height: size, tintColor: ground }]}
+          accessible={false}
+        />
       )}
       <Image
-        source={require("../../../assets/figuras/octogono-esquinas.png")}
-        style={[styles.overlay, { width: size, height: size, tintColor: colors.bg }]}
-        accessible={false}
-      />
-      <Image
         source={require("../../../assets/figuras/octogono-marco.png")}
-        style={[styles.overlay, { width: size, height: size, tintColor: colors.tint }]}
+        style={[styles.overlay, { width: size, height: size, tintColor: line }]}
         accessible={false}
       />
     </View>

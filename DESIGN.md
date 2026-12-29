@@ -45,7 +45,7 @@ Dos familias gratuitas (OFL) en `mobile/assets/fonts/`. Siempre a través de `Tx
 - Esquinas rectas siempre. Márgenes: 24 pt; 16 pt para la semana de Home. Entre bloques, 24 pt.
 - Un bloque es un título, un filete y su contenido (`Section`, o `SectionHeader` con `Card`). El primero de la pantalla no lleva filete (`rule={false}`).
 - Home se compone de piezas (`Tile`) separadas 12 pt, con márgenes de 16. Las demás pantallas usan filas.
-- **En marcha: se quitan los filetes.** Análisis, Progreso, Historial (salvo al editar un entreno), Agua, Hoy, Hábitos y Semana ya no los llevan (`rule={false}`): los bloques se separan con 40 pt (`space.block`) y las filas, con aire. En las demás pantallas, hasta que les toque:
+- **En marcha: se quitan los filetes.** Análisis, Progreso, Historial (salvo al editar un entreno), Rutinas, Eventos, Perfil, Agua, Hoy, Hábitos, Semana y los selectores ya no los llevan (`rule={false}`): los bloques se separan con 40 pt (`space.block`) y las filas, con aire. En las demás pantallas, hasta que les toque:
 - Las filas se separan con filetes, no con tarjetas. Altura mínima 50 pt. Texto a la izquierda, dato en negrita a la derecha; sin icono ni flecha.
 - Iconos solo si son el control (más, menos, pausa, desplegar, quitar).
 
@@ -165,6 +165,11 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 - **La escena** (`EventScene`): Hermes, el mensajero, sobre barniz negro. Trae lo próximo, con los días que faltan de cifra protagonista, y se cumple o se edita ahí. Sin nada por delante: "Nada a la vista".
 - **Pendientes**: su casilla, el nombre y los días a la derecha. Tocar la fila edita. Lo pasado se dice en neutro ("Hace 3 días").
 - **Cumplidos**: panel dorado con Nike y rayos al pie, como los récords de Análisis. Sin tachar.
+
+## Perfil
+- **El retrato** (`Portrait`): barniz negro en los dos modos, la foto en octógono de 136 pt con el sello del lápiz (tocarla la cambia), tu nombre en serif, que se escribe ahí mismo, y palmetas debajo.
+- **El objetivo** (`GoalPicker`): un medallón por objetivo. Heracles, hipertrofia; Áyax, fuerza; los corredores, acondicionamiento; Cástor, libre.
+- El resto son ajustes: títulos y filas sin filetes, bloques a 40 pt. La gráfica de peso sale desde 6 mediciones.
 
 ## Historial
 - **El mes** (`MonthCalendar`): barniz negro de lado a lado en los dos modos, pegado a la cabecera, con sus entrenos y sus kilos. Cada día entrenado lleva el medallón de su rutina; los demás, su número, y los que faltan, más apagados. Hoy, subrayado en dorado. Con varios entrenos en un día, cuántos son.

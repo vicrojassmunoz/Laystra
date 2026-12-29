@@ -59,7 +59,9 @@ Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](
 
 Análisis (atleta y carrera), Agua (ánforas), Hoy, Hábitos, Semana, Progreso (jabalí y rama de laurel) e Historial (calendario y entrenos como vasijas). El descanso es Heracles recostado y los pasos, la bota alada de Hermes (Hábitos y Home). Solo JS e imágenes. **Publicado por EAS Update sin haberlo probado en el iPhone: hay animaciones nuevas y muchas imágenes teñidas ([PRUEBAS.md](PRUEBAS.md)).** Hay siete actualizaciones de la 1.3.0: pantallas, bota, el bloqueo al crear un ejercicio (2026-12-26), los dropsets, las sugerencias, el objetivo por ejercicio y la barra de Sesión en dos franjas (2026-12-29). Para volver a una anterior, elegirla con: `npx eas-cli update:republish --channel preview`. Si falla todo, volver a lo que trae el build: `npx eas-cli update:roll-back-to-embedded --channel preview --runtime-version 1.3.0 --platform ios`, desde `mobile/`.
 
-Siguen con filetes: Rutinas, Eventos, Perfil, Sesión (y la edición de Historial, que comparte formulario), el cierre y los selectores.
+Siguen con filetes: Sesión (y la edición de Historial, que comparte formulario), el cierre y los formularios.
+
+**En `dev`, sin publicar ni probar en el iPhone (2026-12-29):** Progreso (lista por músculos y buscador), el selector de ejercicios con medallones de músculo, y Rutinas, Eventos y Perfil rediseñados. Solo JS e imágenes.
 
 ## Hallazgos de la revisión sin arreglar
 

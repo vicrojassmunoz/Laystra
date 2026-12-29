@@ -159,12 +159,12 @@ export function Metope({ figure }: { figure: Figure }) {
 }
 
 // La letra del icono: la lambda ática, con forma de L.
-export function Letter({ size }: { size: number }) {
+export function Letter({ size, color }: { size: number; color?: string }) {
   const { colors } = useTheme();
   return (
     <Image
       source={require("../../assets/figuras/letra.png")}
-      style={{ width: size, height: size, tintColor: colors.tint }}
+      style={{ width: size, height: size, tintColor: color ?? colors.tint }}
       accessible={false}
     />
   );

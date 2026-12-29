@@ -6,6 +6,7 @@ import { todayIsoDate } from "../../api/today";
 import { SCRIM, makeStyles, sheetSurface, space, useTheme } from "../../theme/theme";
 import { Injury, InjuryInput } from "../../types/injury";
 import { showAlert } from "../../utils/alert";
+import { dateLabel } from "../../utils/format";
 import { BODY_AREAS, SEVERITIES, bodyAreaLabel, severityLabel } from "../../utils/injuryMap";
 import Button from "../ui/Button";
 import { Card, Section, SectionHeader } from "../ui/Card";
@@ -202,19 +203,19 @@ export default function InjuriesSection() {
       ) : null}
 
       {injuries.length === 0 ? (
-        <Card>
+        <Card rule={false}>
           <Txt variant="subhead" tone="secondary">
             Sin lesiones registradas. Si añades una activa, al elegir ejercicios verás un aviso
             cuando puedan cargar esa zona.
           </Txt>
         </Card>
       ) : (
-        <Section footer="Los avisos son orientativos y no sustituyen la opinión de un profesional.">
+        <Section rule={false} footer="Los avisos son orientativos y no sustituyen la opinión de un profesional.">
           {injuries.map((injury) => (
             <Row
               key={injury.id}
               title={injury.title}
-              subtitle={`${bodyAreaLabel(injury.body_area)} · ${severityLabel(injury.severity)} · desde ${injury.since}${injury.active ? "" : " · inactiva"}`}
+              subtitle={`${bodyAreaLabel(injury.body_area)} · ${severityLabel(injury.severity)} · desde el ${dateLabel(injury.since)}${injury.active ? "" : " · inactiva"}`}
               titleTone={injury.active ? "label" : "secondary"}
               onPress={() => openEdit(injury)}
               value={

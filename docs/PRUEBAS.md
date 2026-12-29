@@ -69,6 +69,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Un evento con fecha (calendario) muestra "faltan N días" y sale de Home al completarlo
 
 ## Perfil
+- [ ] Retrato (2026-12-29, sin publicar): tocar la foto la cambia, "Quitar foto" funciona y el nombre se escribe y se guarda sin cortarse
 - [ ] La foto sigue tras cerrar y reabrir
 - [ ] Una lesión en rodilla avisa al añadir sentadilla; al desactivarla, no
 

@@ -302,6 +302,8 @@ const REST = {
   "28b-habitos-nuevo": [{}, [text("Hábitos"), text("Nuevo hábito")]],
   "29-perfil": [{}, [label("Perfil")]],
   "30-perfil-abajo": [{}, [label("Perfil"), down(700)]],
+  "30b-perfil-medio": [{}, [label("Perfil"), down(1150)]],
+  "30c-perfil-final": [{}, [label("Perfil"), down(6000)]],
   "31-perfil-medicion": [{}, [label("Perfil"), text("Nueva medición")]],
 };
 
