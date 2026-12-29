@@ -24,7 +24,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] En Historial, cambiar una serie a PC pone tu peso corporal
 - [ ] Dejar series sin guardar, cerrar la app y abrirla al día siguiente: pregunta y guarda con la fecha de ayer
 
-## Super-series a mitad de entreno (2026-12-29, sin publicar)
+## Super-series a mitad de entreno (2026-12-29, publicado)
 - [ ] "Añadir ejercicio" > "Super-serie": elegir dos, poner su objetivo y ver las rondas
 - [ ] Tres puntos > "Hacer super-serie" con un ejercicio ya empezado: no se pierde nada y la hoja se cierra sin bloquear la pantalla
 - [ ] "Separar la super-serie" deja cada ejercicio con sus series
