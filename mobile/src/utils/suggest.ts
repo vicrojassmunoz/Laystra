@@ -45,8 +45,12 @@ const MAX_BREAK_LOSS = 0.15;
 // Antes de existir las bajadas se apuntaban como series sueltas: con menos peso y este
 // descanso como mucho, aquí cuentan como bajada (los datos no se tocan).
 const OLD_DROP_REST = 15;
+// Fuerza que queda al bajar el peso sin descansar, si no hay dropsets de los que aprenderla.
+const DROP_KEEPS = 0.65;
 
 type Muscles = Pick<Exercise, "id" | "muscle_group_primary" | "muscle_group_secondary">;
+
+type Load = { weight: number; reps: number };
 
 // Una serie efectiva hecha, con sus bajadas dentro.
 export type DoneSet = {
@@ -56,13 +60,16 @@ export type DoneSet = {
   reps: number;
   effort: number | null;
   drops: number;
+  // Peso y reps de cada bajada, para aprender cuánto se aguanta sin descansar.
+  dropSets?: Load[];
 };
 // fatigue: la que se llevaba al empezarla; fresh: su fuerza en fresco.
 type PastSet = DoneSet & { fatigue: number; fresh: number };
 type Session = { date: string; sets: PastSet[] };
 export type SuggestHistory = Map<number, Session[]>;
 
-export type Suggestion = { weight: number; unit: string; reps: number; why: string };
+// drops: peso de cada bajada (null = la que ya está hecha). why vacío = sin explicación.
+export type Suggestion = { weight: number; unit: string; reps: number; why: string; drops?: (number | null)[] };
 
 const reserveOf = (effort: number | null) => (effort === null ? UNKNOWN_RESERVE : (RESERVE[effort - 1] ?? UNKNOWN_RESERVE));
 
@@ -108,6 +115,7 @@ export function buildSuggestHistory(workouts: Workout[], exerciseById: Map<numbe
       lastWeight = raw.weight;
       if ((raw.is_drop || oldDrop) && last?.exerciseId === raw.exercise_id) {
         last.drops += 1;
+        last.dropSets = [...(last.dropSets ?? []), { weight: raw.weight, reps: raw.reps }];
         continue;
       }
       const exercise = exerciseById.get(raw.exercise_id);
@@ -166,16 +174,50 @@ type Input = {
   injuredAreas: string[];
 };
 
-// null = no hay un día anterior con el que comparar.
-export function suggest(input: Input): Suggestion | null {
-  const { exercise, unit, history, exerciseById, done, bodyKg, today, injuredAreas } = input;
-  const sessions = (history.get(exercise.id) ?? [])
+function sessionsOf({ history, exercise, unit }: Input): Session[] {
+  return (history.get(exercise.id) ?? [])
     .map((s) => ({ ...s, sets: s.sets.filter((set) => set.unit === unit) }))
     .filter((s) => s.sets.length > 0);
+}
+
+function doneToday({ done, exercise, unit }: Input): DoneSet[] {
+  return done.filter((s) => s.exerciseId === exercise.id && s.unit === unit && s.weight > 0 && s.reps > 0);
+}
+
+// Fuerza en fresco (kg): el historial y, si ya hay series, lo de hoy. null = sin datos.
+function estimate(input: Input, sessions: Session[], mine: DoneSet[], push: boolean) {
+  const { exercise, exerciseById, done } = input;
+  const idle = sessions.length > 0 ? daysBetween(sessions[0].date, input.today) : 0;
+  const paused = idle > BREAK_DAYS;
+  const strengths = mine.map((set) => strength(set) / remaining(fatigueFor(exercise, done.slice(0, done.indexOf(set)), exerciseById)));
+  const today = strengths.length > 0 ? strengths.reduce((a, b) => a + b, 0) / strengths.length : null;
+  if (sessions.length === 0) {
+    return today === null ? null : { fresh: today, idle, paused };
+  }
+  const recent = sessions.slice(0, SESSIONS);
+  const weights = recent.map((_, i) => AGING ** i);
+  let fresh = recent.reduce((sum, s, i) => sum + best(s.sets) * weights[i], 0) / weights.reduce((a, b) => a + b, 0);
+  if (paused) {
+    fresh *= 1 - Math.min(MAX_BREAK_LOSS, (idle - BREAK_DAYS) * BREAK_LOSS);
+  } else if (push) {
+    fresh *= PROGRESS;
+  }
+  if (today !== null) {
+    // Tras un parón, lo de antes ya no dice nada.
+    const share = paused ? 1 : TODAY_SHARE;
+    fresh = fresh * (1 - share) + today * share;
+  }
+  return { fresh, idle, paused };
+}
+
+// null = no hay un día anterior con el que comparar.
+export function suggest(input: Input): Suggestion | null {
+  const { exercise, unit, exerciseById, done, bodyKg, injuredAreas } = input;
+  const sessions = sessionsOf(input);
   const last = sessions[0];
   if (!last) return null;
 
-  const mine = done.filter((s) => s.exerciseId === exercise.id && s.unit === unit && s.weight > 0 && s.reps > 0);
+  const mine = doneToday(input);
   const position = mine.length;
   // La misma serie del último día: respeta a quien va subiendo o bajando de peso.
   const reference = last.sets[Math.min(position, last.sets.length - 1)];
@@ -184,23 +226,7 @@ export function suggest(input: Input): Suggestion | null {
   const offScript = previous !== undefined && previous.weight !== previousThen?.weight;
   const hurt = injuredAreas.length > 0;
 
-  // Fuerza en fresco: historial y, si ya hay series, lo de hoy.
-  const recent = sessions.slice(0, SESSIONS);
-  const weights = recent.map((_, i) => AGING ** i);
-  let fresh = recent.reduce((sum, s, i) => sum + best(s.sets) * weights[i], 0) / weights.reduce((a, b) => a + b, 0);
-  const idle = daysBetween(last.date, today);
-  const paused = idle > BREAK_DAYS;
-  if (paused) {
-    fresh *= 1 - Math.min(MAX_BREAK_LOSS, (idle - BREAK_DAYS) * BREAK_LOSS);
-  } else if (!hurt && reference.effort !== 5) {
-    fresh *= PROGRESS;
-  }
-  if (position > 0) {
-    const today = mine.map((set) => strength(set) / remaining(fatigueFor(exercise, done.slice(0, done.indexOf(set)), exerciseById)));
-    // Tras un parón, lo de antes ya no dice nada.
-    const share = paused ? 1 : TODAY_SHARE;
-    fresh = fresh * (1 - share) + (today.reduce((a, b) => a + b, 0) / today.length) * share;
-  }
+  const { fresh, idle, paused } = estimate(input, sessions, mine, !hurt && reference.effort !== 5)!;
   const fatigue = fatigueFor(exercise, done, exerciseById);
   const available = fresh * remaining(fatigue);
 
@@ -252,4 +278,132 @@ export function suggest(input: Input): Suggestion | null {
     if (down !== undefined) return result(down, Math.min(repsAt(down), max));
   }
   return result(anchor, Math.min(reps, max));
+}
+
+// Una serie efectiva del ejercicio, hecha o no, con las reps que se buscan.
+export type PlannedSet = {
+  id: number;
+  target?: number;
+  weight: number | null;
+  reps: number | null;
+  drops: { target?: number; weight: number | null; reps: number | null }[];
+};
+
+const load = (weight: number, reps: number) => weight * (1 + reps / 30);
+
+// Parte de la fuerza que queda en cada bajada. Manda lo de hoy, luego los dropsets de este
+// ejercicio y, si no hay, los de cualquier otro.
+function dropKeeps({ exercise, history }: Input, mine: DoneSet[]): number {
+  const ratios = (sets: DoneSet[]) =>
+    sets.flatMap((set) =>
+      (set.dropSets ?? []).flatMap((drop, i, all) => {
+        const before = i === 0 ? set : all[i - 1];
+        const ratio = load(drop.weight, drop.reps) / load(before.weight, before.reps);
+        return ratio >= 0.35 && ratio < 1 ? [ratio] : [];
+      })
+    );
+  const mean = (list: number[]) => (list.length > 0 ? list.reduce((a, b) => a + b, 0) / list.length : null);
+  const all = [...history.values()].flat();
+  const past =
+    mean(ratios((history.get(exercise.id) ?? []).flatMap((s) => s.sets))) ?? mean(ratios(all.flatMap((s) => s.sets))) ?? DROP_KEEPS;
+  const today = mean(ratios(mine));
+  return today === null ? past : past * (1 - TODAY_SHARE) + today * TODAY_SHARE;
+}
+
+// El peso más cercano sin pasarse que se puede poner: uno ya usado si los hay alrededor
+// (las placas de la máquina), o el salto normal. Por arriba, un salto como mucho.
+function loadable(ideal: number, known: number[]): number {
+  const limit = ideal * 1.03;
+  const below = [...known].reverse().find((w) => w <= limit);
+  const above = known.find((w) => w > limit);
+  if (below !== undefined && above !== undefined && below >= above * 0.75) return below;
+  const fives = known.length >= 3 && known.every((w) => w % 5 === 0);
+  const step = fives ? 5 : limit < 10 ? 1 : limit < 20 ? 2 : 2.5;
+  const grid = Math.max(step, Math.floor(limit / step) * step);
+  if (below === undefined) return grid;
+  if (above !== undefined) return Math.max(below, grid);
+  const up = nextUp(below, known);
+  if (up <= limit) return up;
+  // Placas con números raros (39, 45, 52): entre medias no hay nada.
+  return below >= 20 && below % 2.5 !== 0 ? below : Math.max(below, grid);
+}
+
+// Con las reps decididas (utils/plan.ts), el peso de cada serie por hacer y de sus bajadas.
+// El mapa va por id de serie; sin historial, empieza a dar pesos tras la primera serie.
+export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Suggestion> {
+  const { exercise, unit, exerciseById, bodyKg, injuredAreas } = input;
+  const hints = new Map<number, Suggestion>();
+  const sessions = sessionsOf(input);
+  const mine = doneToday(input);
+  const last = sessions[0];
+  const previous = mine[mine.length - 1];
+  const hurt = injuredAreas.length > 0;
+  const pending = (set: PlannedSet) => set.reps === null && set.target !== undefined;
+  const first = sets.find(pending);
+  // La serie del último día más parecida a lo que se busca.
+  const reference = last?.sets.reduce((a, b) =>
+    Math.abs(b.reps - (first?.target ?? 0)) < Math.abs(a.reps - (first?.target ?? 0)) ? b : a
+  );
+  const estimated = estimate(input, sessions, mine, !hurt && reference?.effort !== 5);
+  const { reserve } = goalInfo(input.goal);
+  // La fuerza en fresco es una estimación: no se pide más que un empujón sobre la mejor
+  // serie hecha de verdad, aunque fuera con cansancio.
+  const shown = [...sessions.slice(0, SESSIONS).flatMap((s) => s.sets), ...mine].map(strength);
+  const ceiling = Math.max(0, ...shown) * (hurt ? 1 : PROGRESS);
+  const keeps = dropKeeps(input, mine);
+  const past = [...sessions.flatMap((s) => s.sets), ...mine];
+  const used = (list: number[]) => [...new Set(list.filter((w) => w > 0))].sort((a, b) => a - b);
+  const known = used(past.map((s) => s.weight));
+  const knownDrops = used([...known, ...past.flatMap((s) => s.dropSets?.map((d) => d.weight) ?? [])]);
+  // Lo que se llevará encima al llegar a cada serie: lo hecho y las que van delante.
+  const before = [...input.done];
+
+  const why = (weight: number): string => {
+    if (hurt && last && weight >= Math.max(...last.sets.map((s) => s.weight))) {
+      return `Sin subir, por la lesión de ${injuredAreas.join(" y ")}.`;
+    }
+    if (previous) return previous.effort === 5 ? "La anterior fue al límite." : "Según la serie anterior de hoy.";
+    if (estimated!.paused) return `Hace ${Math.floor(estimated!.idle / 7)} semanas que no lo haces.`;
+    const felt = effortLabel(reference!.effort)?.toLowerCase();
+    return `El ${dateLabel(last.date)} hiciste ${formatSetLine(reference!.weight, unit, reference!.reps)}${felt ? `, ${felt}` : ""}.`;
+  };
+
+  for (const set of sets) {
+    let weight = set.weight;
+    if (pending(set) && estimated) {
+      const target = set.target!;
+      if (unit === "bw") {
+        weight = bodyKg ?? reference?.weight ?? previous!.weight;
+      } else {
+        const available = Math.min(ceiling, estimated.fresh * remaining(fatigueFor(exercise, before, exerciseById)));
+        weight = loadable(available / toKg(1, unit) / (1 + (target + reserve) / 30), known);
+        if (hurt) weight = Math.min(weight, Math.max(...(last?.sets ?? mine).map((s) => s.weight)));
+      }
+      hints.set(set.id, { weight, unit, reps: target, why: set === first ? why(weight) : "" });
+      before.push({ exerciseId: exercise.id, weight, unit, reps: target, effort: reserve >= 2 ? 3 : 4, drops: set.drops.length });
+    }
+    // Las bajadas salen del peso que lleve la serie: el escrito o, si no, el sugerido.
+    let from = set.weight ?? weight;
+    let reps = set.reps ?? set.target;
+    if (unit === "bw" || from === null || reps === undefined || !set.drops.some((d) => d.target !== undefined && d.reps === null)) {
+      continue;
+    }
+    const drops: (number | null)[] = [];
+    for (const drop of set.drops) {
+      if (drop.reps === null && drop.target !== undefined) {
+        const ideal: number = (load(from, reps) * keeps) / (1 + drop.target / 30);
+        const next: number = loadable(ideal, knownDrops.filter((w) => w < from!));
+        drops.push(next);
+        from = drop.weight ?? next;
+        reps = drop.target;
+      } else {
+        drops.push(null);
+        from = drop.weight ?? from;
+        reps = drop.reps ?? reps;
+      }
+    }
+    const hint = hints.get(set.id) ?? { weight: from, unit, reps, why: "" };
+    hints.set(set.id, { ...hint, drops });
+  }
+  return hints;
 }

@@ -9,6 +9,7 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 - Cada serie puede llevar cuánto ha costado, en cinco opciones.
 - Sesión sugiere peso y reps con su porqué, según los días anteriores, el orden de los ejercicios y lo hecho hoy. Sin IA.
 - Objetivo en Perfil: Hipertrofia, Fuerza, Acondicionamiento o Libre.
+- Al añadir un ejercicio se dice qué se va a hacer ("15, 12, 10 y 8", "3 × 8 con 2 bajadas") y cada serie sale con su peso.
 
 ---
 

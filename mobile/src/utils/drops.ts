@@ -6,7 +6,7 @@ import { parseReps } from "./pr";
 // Dropsets: bajar el peso y seguir sin descansar. En el formulario las bajadas van
 // dentro de su serie; en el backend son filas `is_drop` justo detrás de ella. Suman
 // volumen, pero no cuentan como serie ni dan récords.
-export type DropDraft = { id: number; weight: string; reps: string };
+export type DropDraft = { id: number; weight: string; reps: string; target?: number };
 
 const isDone = (draft: { reps: string }) => draft.reps.trim() !== "";
 
@@ -14,6 +14,9 @@ const isDone = (draft: { reps: string }) => draft.reps.trim() !== "";
 // anterior, si la hubo.
 export function newDrop(sets: SetDraft[], index: number, nextId: () => number): DropDraft {
   const position = sets[index]?.drops?.length ?? 0;
+  // Con objetivo, el peso sale de la sugerencia.
+  const target = sets[index]?.target;
+  if (target !== undefined) return { id: nextId(), weight: "", reps: "", target };
   for (let i = index - 1; i >= 0; i--) {
     const weight = sets[i].drops?.[position]?.weight;
     if (weight) return { id: nextId(), weight, reps: "" };

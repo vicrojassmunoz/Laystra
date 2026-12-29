@@ -101,5 +101,11 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] El objetivo de Perfil sigue puesto al cerrar y abrir la app
 - [ ] Escribir reps va fluido, sin retrasos
 
+## Objetivo de un ejercicio (2026-12-29)
+- [ ] Al añadir uno o varios ejercicios, la hoja pregunta por cada uno y el teclado no tapa "Listo"
+- [ ] Al crear un ejercicio nuevo mientras se añade, la hoja pasa a preguntar sin quedarse en blanco
+- [ ] Desde los tres puntos se cambia a mitad y las series hechas siguen
+- [ ] Cerrar la app a mitad y reabrir: sigue el objetivo
+
 ## Tacto (arrastrado del 2026-11-02)
 - [ ] Hápticos, pulsación de botones y modo oscuro se sienten bien

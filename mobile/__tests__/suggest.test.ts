@@ -1,6 +1,6 @@
 import { Exercise } from "../src/types/exercise";
 import { Workout, WorkoutSet } from "../src/types/workout";
-import { DoneSet, buildSuggestHistory, fatigueFor, remaining, suggest } from "../src/utils/suggest";
+import { DoneSet, PlannedSet, buildSuggestHistory, fatigueFor, remaining, suggest, suggestPlan } from "../src/utils/suggest";
 import { TrainingGoal } from "../src/utils/trainingGoal";
 
 const ex = (id: number, primary: string, secondary: string[] = [], unit: Exercise["unit"] = "kg"): Exercise => ({
@@ -181,4 +181,93 @@ test("un atleta simulado progresa sin saltos ni pasarse", () => {
   expect(Math.max(...errors)).toBeLessThanOrEqual(2);
   expect(errors.filter((e) => e > 0).length / errors.length).toBeLessThan(0.35);
   expect(top).toBeGreaterThan(38);
+});
+
+const planned = (targets: number[], drops = 0): PlannedSet[] =>
+  targets.map((target, id) => ({
+    id, target, weight: null, reps: null,
+    drops: Array.from({ length: drops }, () => ({ target, weight: null, reps: null })),
+  }));
+const plan = (
+  workouts: Workout[], sets: PlannedSet[],
+  { done = [] as DoneSet[], injuredAreas = [] as string[], exercise = PRESS } = {}
+) => {
+  const hints = suggestPlan(
+    { exercise, unit: exercise.unit, history: buildSuggestHistory(workouts, byId), exerciseById: byId, done, goal: "hipertrofia", bodyKg: 70, today: "2026-12-29", injuredAreas },
+    sets
+  );
+  return sets.map((s) => hints.get(s.id));
+};
+
+test("15, 12, 10 y 8: menos reps, más peso, siempre las reps pedidas", () => {
+  const hints = plan([workout("2026-12-22", [PRESS, 40, 10, 4], [PRESS, 40, 9, 4])], planned([15, 12, 10, 8]));
+  expect(hints.map((h) => h!.reps)).toEqual([15, 12, 10, 8]);
+  const weights = hints.map((h) => h!.weight);
+  expect(weights).toEqual([...weights].sort((a, b) => a - b));
+  expect(weights[0]).toBeLessThan(40);
+  expect(weights[3]).toBeGreaterThanOrEqual(40);
+  expect(weights[3]).toBeLessThanOrEqual(45);
+  expect(hints[0]!.why).toBe("El 22 dic hiciste 40 kg × 10, dura.");
+  expect(hints[1]!.why).toBe("");
+});
+
+test("en una máquina solo salen sus placas", () => {
+  const past = [workout("2026-12-22", [PRESS, 25, 15, 3], [PRESS, 32, 15, 3], [PRESS, 39, 12, 4], [PRESS, 45, 8, 4])];
+  for (const h of plan(past, planned([15, 12, 10, 8]))) expect([25, 32, 39, 45, 51]).toContain(h!.weight);
+});
+
+test("ejercicio nuevo: nada hasta la primera serie, y con ella el resto", () => {
+  const sets = planned([15, 12, 10, 8]);
+  expect(plan([], sets)).toEqual([undefined, undefined, undefined, undefined]);
+  const after = plan([], [{ ...sets[0], weight: 20, reps: 15 }, ...sets.slice(1)], { done: [did(PRESS, 20, 15, 4)] });
+  expect(after[0]).toBeUndefined();
+  expect(after.slice(1).map((h) => h!.reps)).toEqual([12, 10, 8]);
+  for (const h of after.slice(1)) {
+    expect(h!.weight).toBeGreaterThanOrEqual(20);
+    expect(h!.weight).toBeLessThanOrEqual(25);
+  }
+});
+
+test("si la primera sale al límite, bajan las siguientes", () => {
+  const past = [workout("2026-12-22", [PRESS, 40, 10, 4])];
+  const [first, ...rest] = planned([10, 10, 10]);
+  const after = (reps: number, effort: number) =>
+    plan(past, [{ ...first, weight: 40, reps }, ...rest], { done: [did(PRESS, 40, reps, effort)] })[1]!;
+  expect(after(7, 5).weight).toBeLessThan(after(10, 3).weight);
+  expect(after(7, 5).why).toBe("La anterior fue al límite.");
+});
+
+test("doble dropset a 8: aprende las bajadas de otros días", () => {
+  const drop = { is_drop: true };
+  const past = [workout("2026-12-22", [PRESS, 40, 8], [PRESS, 25, 8, null, drop], [PRESS, 14, 8, null, drop])];
+  const [first] = plan(past, planned([8, 8], 2));
+  expect(first!.weight).toBe(40);
+  expect(first!.drops![0]).toBeGreaterThanOrEqual(20);
+  expect(first!.drops![0]).toBeLessThanOrEqual(25);
+  expect(first!.drops![1]).toBeLessThanOrEqual(14);
+  // Con la serie hecha con otro peso, las bajadas salen de ese.
+  const set = { ...planned([8], 2)[0], weight: 30, reps: 8 };
+  const [light] = plan(past, [set], { done: [did(PRESS, 30, 8, 4)] });
+  expect(light!.drops![0]).toBeLessThan(first!.drops![0]!);
+});
+
+test("con lesión el plan no pasa del peso del último día", () => {
+  const past = [workout("2026-12-22", [PRESS, 40, 15, 1])];
+  const [hint] = plan(past, planned([6]), { injuredAreas: ["hombro"] });
+  expect(hint).toMatchObject({ weight: 40, why: "Sin subir, por la lesión de hombro." });
+});
+
+test("peso corporal: quedan las reps pedidas", () => {
+  const [hint] = plan([workout("2026-12-22", [PULLUP, 70, 6, 3])], planned([8], 1), { exercise: PULLUP });
+  expect(hint).toMatchObject({ weight: 70, reps: 8 });
+  expect(hint!.drops).toBeUndefined();
+});
+
+test("el plan no se inventa fuerza por llegar descansado", () => {
+  const chest: Row[] = Array.from({ length: 12 }, () => [FLY, 20, 10, 5]);
+  const past = [workout("2026-12-22", ...chest, [PRESS, 18, 15], [PRESS, 20, 11], [PRESS, 20, 7])];
+  const weights = plan(past, planned([15, 12, 10, 8])).map((h) => h!.weight);
+  expect(weights[0]).toBeLessThanOrEqual(18);
+  expect(weights[1]).toBeLessThanOrEqual(20);
+  expect(Math.max(...weights)).toBeLessThanOrEqual(22.5);
 });

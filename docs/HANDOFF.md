@@ -48,6 +48,7 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 Sin IA: un algoritmo calculado en el móvil, para que funcione sin conexión. Detalle en [mobile/docs/ARCHITECTURE.md](../mobile/docs/ARCHITECTURE.md).
 
 1. **Esfuerzo de cada serie** y 2. **sugerencias con objetivo en Perfil: publicados, sin probar en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `workout_sets.effort` (1-5, opcional); copia previa: `laystra-2026-12-29-previa-esfuerzo.db`.
+   **Objetivo por ejercicio** (series, reps y bajadas al añadirlo o en sus tres puntos): hecho en `dev`, **sin publicar**; solo JS. Guardarlo en la rutina pediría una columna nueva: sin decidir.
 3. **Ajustar la fatiga al usuario:** pendiente, con 6-8 semanas de datos (hacia mediados de febrero de 2027). Las constantes de `utils/suggest.ts` son estimaciones. Se compara cada sugerencia con lo hecho y con "repite lo del último día"; si no lo mejora, sobra.
 
 ## La vasija (2026-12-23)

@@ -105,9 +105,13 @@ const nth = (which, i, v) => (p) => field(p, which).nth(i).fill(v);
 const firstText = (t) => (p) => p.getByText(t, { exact: true }).first().click();
 const dropset = [
   label("Empezar entreno libre"), text("Press inclinado unilateral"), text("Elevaciones laterales"), text("Listo (2)"),
+  text("Sin objetivo"), text("Sin objetivo"),
   nth("kg", 0, "40"), nth("reps", 0, "8"), firstText("Añadir bajada"), nth("kg", 1, "25"), nth("reps", 1, "8"),
   firstText("Añadir bajada"), nth("kg", 2, "14"), nth("reps", 2, "8"), firstText("Añadir serie"), nth("reps", 3, "7"),
 ];
+// La hoja del objetivo: "15, 12, 10 y 8".
+const goal = (i, v) => (p) => p.getByLabel(`Reps que buscas en la serie ${i}`).fill(v);
+const goalReps = [label("4 series"), goal(1, "15"), goal(2, "12"), goal(3, "10"), goal(4, "8")];
 const busyMonths = {
   "/workouts": [...steady, { ...steady[0], id: 199, routine_id: null }],
   [`/exercises/${curl.id}/progress`]: {
@@ -207,16 +211,24 @@ const REST = {
   "dropset-sesion": [{}, dropset],
   "dropset-cierre": [{}, [...dropset, nth("kg", 6, "12"), (p) => p.evaluate(() => (window.__shift = 52 * 60_000)), nth("reps", 6, "12"), text("Completar"), text("Ahora no")]],
   // El esfuerzo guardado viaja: se elige en la primera y se pregunta en la segunda.
-  "esfuerzo-sesion": [{}, [...dropset.slice(0, 6), text("Dura"), ...dropset.slice(6)]],
+  "esfuerzo-sesion": [{}, [...dropset.slice(0, 8), text("Dura"), ...dropset.slice(8)]],
   "esfuerzo-guardado": [
     { "/workouts": [{ ...free["/workouts"][0], sets: freeSets.map((s, i) => ({ ...s, effort: s.is_drop || i === 1 ? null : 1 + (i % 5) })) }] },
     [text("Historial"), text("Editar"), down(-3000)],
   ],
   // La semana pasada hubo un empuje con esfuerzo apuntado: hoy hay sugerencias.
-  "sugerencia-inicio": [lastWeek, dropset.slice(0, 4)],
-  "sugerencia-siguiente": [lastWeek, [...dropset.slice(0, 4), nth("reps", 0, "7"), text("Al límite"), firstText("Añadir serie")]],
-  "sugerencia-otro-peso": [lastWeek, [...dropset.slice(0, 4), nth("kg", 0, "30")]],
+  "sugerencia-inicio": [lastWeek, dropset.slice(0, 6)],
+  "sugerencia-siguiente": [lastWeek, [...dropset.slice(0, 6), nth("reps", 0, "7"), text("Al límite"), firstText("Añadir serie")]],
+  "sugerencia-otro-peso": [lastWeek, [...dropset.slice(0, 6), nth("kg", 0, "30")]],
   "sugerencia-super-serie": [previous, [label(`Empezar ${pull.name}`), down(520)]],
+  "plan-preguntar": [lastWeek, [...dropset.slice(0, 4), ...goalReps]],
+  "plan-reps": [lastWeek, [...dropset.slice(0, 4), ...goalReps, text("Listo"), text("Sin objetivo")]],
+  "plan-reps-seguir": [lastWeek, [...dropset.slice(0, 4), ...goalReps, text("Listo"), text("Sin objetivo"), nth("reps", 0, "13"), text("Al límite"), down(150)]],
+  "plan-dropset": [lastWeek, [...dropset.slice(0, 4), goal(1, "8"), label("2 bajadas"), text("Listo"), text("Sin objetivo")]],
+  "plan-dropset-hecho": [lastWeek, [...dropset.slice(0, 4), goal(1, "8"), label("2 bajadas"), text("Listo"), text("Sin objetivo"), nth("reps", 0, "8"), nth("reps", 1, "8"), nth("reps", 2, "7"), down(150)]],
+  "plan-anadir": [lastWeek, [...dropset.slice(0, 6), nth("reps", 0, "8"), text("Añadir ejercicio"), text("Triceps sobre cabeza"), goal(1, "12"), goal(2, "10"), text("Listo"), down(6000)]],
+  "plan-nuevo": [{}, [...dropset.slice(0, 4), goal(1, "8")]],
+  "plan-menu": [lastWeek, [...dropset.slice(0, 4), ...goalReps, text("Listo"), text("Sin objetivo"), label(/^Opciones de Press/)]],
   "sugerencia-objetivo": [{}, [label("Perfil"), (p) => p.getByText("Fuerza", { exact: true }).scrollIntoViewIfNeeded(), text("Hipertrofia"), down(200)]],
   "dropset-home": [free, []],
   "dropset-hoy": [free, [label(/Abrir el día/), text("Ver ejercicios")]],

@@ -132,6 +132,7 @@ Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
 - Dropset: las bajadas van bajo su serie, con "Bajada" en el hueco del octógono. "Añadir bajada" sale solo en la última serie hecha.
 - Esfuerzo: al apuntar las reps, cinco opciones del mismo ancho bajo la serie ("Muy fácil" a "Al límite"). Al elegir queda solo su nombre; tocarlo las reabre. Solo pregunta la última serie hecha.
 - Sugerencia: en la primera serie sin hacer de cada ejercicio, peso y reps en gris dentro de los campos y una línea con el porqué ("**40 kg × 9**. El 22 dic hiciste 40 kg × 8, dura."). Apuntar las reps acepta el peso en gris. Si el campo lleva otro peso, el sugerido va en color de acción y tocarlo lo pone. Sin datos no sale nada.
+- Objetivo de hoy: al añadir un ejercicio, la hoja pregunta series, reps de cada una y bajadas; "Sin objetivo" lo salta. La misma hoja está en los tres puntos (`PlanForm`). Con objetivo, todas las series por hacer llevan su peso y sus reps en gris; el porqué, solo en la siguiente.
 - Quitar una serie o una ronda es el icono de menos, en gris. El rojo queda para terminar sin guardar y descartar.
 - "Completar" es la acción principal, arriba y al final.
 

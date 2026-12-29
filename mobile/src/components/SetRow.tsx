@@ -51,6 +51,8 @@ type Props = {
   flags?: PrFlags;
   // Peso y reps sugeridos mientras la serie está sin hacer.
   hint?: Suggestion;
+  // Reps que se buscan (utils/plan.ts): en gris aunque no haya peso que sugerir.
+  target?: number;
   // Descanso antes de esta serie; la línea sale si hay dato o con showEmptyRest.
   restSeconds?: number | null;
   showEmptyRest?: boolean;
@@ -83,6 +85,7 @@ export default function SetRow({
   onToggleWarmup,
   flags,
   hint,
+  target,
   restSeconds,
   showEmptyRest = false,
   onChangeRest,
@@ -102,6 +105,7 @@ export default function SetRow({
   const typedWeight = parseDecimalInput(weight);
   // Con otro peso escrito, las reps sugeridas no valen: solo se ofrece cambiarlo.
   const otherWeight = tip !== undefined && unit !== "bw" && typedWeight !== null && typedWeight !== tip.weight;
+  const goal = done || warmup ? undefined : target;
   const patchDrop = (id: number, patch: Partial<DropDraft>) =>
     onChangeDrops?.(drops.map((d) => (d.id === id ? { ...d, ...patch } : d)));
   // En una super-serie el calentamiento conserva la letra de su ejercicio.
@@ -151,7 +155,7 @@ export default function SetRow({
         </Txt>
         <TextField
           style={styles.field}
-          placeholder={tip && !otherWeight ? String(tip.reps) : "reps"}
+          placeholder={goal ? String(goal) : tip && !otherWeight ? String(tip.reps) : "reps"}
           keyboardType="number-pad"
           value={reps}
           editable={editable}
@@ -171,7 +175,7 @@ export default function SetRow({
           </Pressable>
         ) : null}
       </View>
-      {tip ? (
+      {tip && (tip.why || otherWeight) ? (
         <HintLine hint={tip} onUse={otherWeight ? () => onChangeWeight(String(tip.weight)) : undefined} />
       ) : null}
       {flags && (flags.weight || flags.volume) ? (
@@ -190,6 +194,7 @@ export default function SetRow({
         />
       ) : null}
       {drops.map((drop, index) => {
+        const dropHint = editable ? hint?.drops?.[index] : undefined;
         const name = `bajada ${index + 1}, ${text}`;
         return (
           <View key={drop.id} style={styles.row}>
@@ -203,7 +208,7 @@ export default function SetRow({
             ) : (
               <TextField
                 style={styles.field}
-                placeholder={formatWeightUnit(unit)}
+                placeholder={dropHint ? num(dropHint) : formatWeightUnit(unit)}
                 keyboardType="decimal-pad"
                 value={drop.weight.replace(".", ",")}
                 editable={editable}
@@ -217,12 +222,18 @@ export default function SetRow({
             </Txt>
             <TextField
               style={styles.field}
-              placeholder="reps"
+              placeholder={drop.target ? String(drop.target) : "reps"}
               keyboardType="number-pad"
               value={drop.reps}
               editable={editable}
               selectTextOnFocus
-              onChangeText={(value) => patchDrop(drop.id, { reps: value })}
+              onChangeText={(value) =>
+                // Como en la serie: apuntar las reps acepta el peso en gris.
+                patchDrop(drop.id, {
+                  reps: value,
+                  ...(dropHint && drop.weight.trim() === "" && value.trim() !== "" ? { weight: num(dropHint) } : {}),
+                })
+              }
               accessibilityLabel={`Repeticiones, ${name}`}
             />
             {editable ? (

@@ -29,7 +29,8 @@ export function applySetPatch(
       delete cleared.autoFrom;
       return cleared;
     }
-    if (patch.weight === undefined || sourceWarmup || set.warmup) {
+    // Con objetivo, cada serie tiene su propio peso sugerido.
+    if (patch.weight === undefined || sourceWarmup || set.warmup || set.target !== undefined) {
       return set;
     }
     const follows = set.autoFrom === sourceId;
