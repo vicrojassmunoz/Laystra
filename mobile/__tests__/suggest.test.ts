@@ -303,3 +303,54 @@ test("un ejercicio exigente antes cansa más que uno fácil", () => {
   const after = (effort: number) => plan(past, planned([10]), { done: Array.from({ length: 5 }, () => did(FLY, 20, 10, effort)) })[0]!.weight;
   expect(after(5)).toBeLessThan(after(1));
 });
+
+const RAISE = ex(6, "Hombros");
+byId.set(RAISE.id, RAISE);
+const inSuperset = (rest_seconds: number) => ({ superset_group: 1, rest_seconds });
+
+test("en super-serie el segundo ejercicio llega sin descansar: pide menos", () => {
+  const past = [workout("2026-12-22", [RAISE, 25, 10, 4])];
+  const input = { exercise: RAISE, unit: "kg", history: buildSuggestHistory(past, byId), exerciseById: byId, goal: "hipertrofia" as TrainingGoal, bodyKg: 70, today: "2026-12-29", injuredAreas: [] };
+  const first = (exercise: Exercise, partner: number | null) =>
+    suggestPlan({ ...input, done: [did(exercise, 20, 12, 4)], partner }, planned([10])).get(0)!.weight;
+  expect(first(SHOULDER, SHOULDER.id)).toBeLessThanOrEqual(first(SHOULDER, null) * 0.8);
+  // Con un músculo que no tiene que ver, casi no cambia.
+  expect(first(CURL, CURL.id)).toBe(first(CURL, null));
+});
+
+test("lo hecho en super-serie no se confunde con perder fuerza", () => {
+  // Guardado por ejercicio, pero hecho por rondas.
+  const rows = (extra: (rest: number) => Partial<WorkoutSet>): Row[] => [
+    [SHOULDER, 20, 15, 4, extra(300)], [SHOULDER, 20, 12, 4, extra(300)],
+    [RAISE, 15, 10, 4, extra(30)], [RAISE, 15, 10, 4, extra(30)],
+  ];
+  const fresh = (extra: (rest: number) => Partial<WorkoutSet>) =>
+    buildSuggestHistory([workout("2026-12-22", ...rows(extra))], byId).sessions.get(RAISE.id)![0].sets.map((s) => s.fresh);
+  const linked = fresh(inSuperset);
+  const loose = fresh((rest_seconds) => ({ rest_seconds }));
+  expect(linked[0]).toBeGreaterThan(loose[0] * 1.1);
+  expect(buildSuggestHistory([workout("2026-12-22", ...rows(inSuperset))], byId).days[0].done.map((s) => s.exerciseId)).toEqual([3, 6, 3, 6]);
+});
+
+test("desde que hay bajadas, bajar peso con poco descanso es otra serie", () => {
+  const rows: Row[] = [[PRESS, 25, 12, 4], [PRESS, 15, 12, 3, { rest_seconds: 12 }]];
+  const count = (date: string) => buildSuggestHistory([workout(date, ...rows)], byId).sessions.get(1)![0].sets.length;
+  expect(count("2026-12-22")).toBe(1);
+  expect(count("2026-12-29")).toBe(2);
+});
+
+test("no pide menos peso del que hoy ha salido con margen", () => {
+  const past = [workout("2026-12-22", [SHOULDER, 18, 15], [SHOULDER, 20, 11])];
+  const done = [did(SHOULDER, 18, 15, 3), did(SHOULDER, 20, 12, 3), did(SHOULDER, 25, 10, 4)];
+  expect(plan(past, planned([8]), { done, exercise: SHOULDER })[0]!.weight).toBe(25);
+  // Al límite, sí puede bajar.
+  const limit = [did(SHOULDER, 18, 15, 3), did(SHOULDER, 25, 7, 5)];
+  expect(plan(past, planned([12]), { done: limit, exercise: SHOULDER })[0]!.weight).toBeLessThan(25);
+});
+
+test("quedarse corto de las reps que se buscaban baja lo siguiente y lo dice", () => {
+  const past = [workout("2026-12-22", [PRESS, 40, 10, 4])];
+  const after = (target?: number) => plan(past, planned([10]), { done: [{ ...did(PRESS, 40, 7), target }] })[0]!;
+  expect(after(10).weight).toBeLessThanOrEqual(after().weight);
+  expect(after(10).why).toBe("Buscabas 10 reps y salieron 7.");
+});

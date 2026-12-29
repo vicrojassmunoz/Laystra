@@ -1,5 +1,5 @@
 import { computePrFlags } from "../src/utils/pr";
-import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../src/utils/superset";
+import { equalizeSupersetRounds, groupBySuperset, inRounds, linkSuperset, validSupersetGroups } from "../src/utils/superset";
 import { countdownLabel, daysLabel, daysUntil } from "../src/utils/events";
 import { formatDuration } from "../src/utils/duration";
 
@@ -50,6 +50,24 @@ describe("superset", () => {
       () => 0
     );
     expect(result.map((r) => r.sets.length)).toEqual([3, 3, 1]);
+  });
+
+  it("links loose exercises: contiguous, new group, same rounds", () => {
+    const link = (indices: number[]) =>
+      linkSuperset([...rows, { id: 4, group: null, sets: [1] }, { id: 5, group: null, sets: [1, 1] }], indices,
+        (r) => r.group, (r, group) => ({ ...r, group }), (r) => r.sets, (r, sets) => ({ ...r, sets }), () => 0);
+    expect(link([4, 2]).map((r) => [r.id, r.group, r.sets])).toEqual([
+      [1, 7, [0, 0, 0]], [2, 7, [0, 0, 0]], [3, 8, [0, 0]], [5, 8, [1, 1]], [4, null, [1]],
+    ]);
+    expect(link([4])[4].group).toBeNull();
+  });
+
+  it("reads a superset round by round, drops with their set", () => {
+    const set = (id: string, group: number | null, drop = false) => ({ id, ex: id.charCodeAt(0), group, drop });
+    const sets = [set("a1", 1), set("a1b", 1, true), set("a2", 1), set("b1", 1), set("c1", null)];
+    const read = inRounds(sets, (s) => s.group, (s) => s.ex, (s) => s.drop);
+    expect(read.map((r) => r.set.id)).toEqual(["a1", "a1b", "b1", "a2", "c1"]);
+    expect(read.map((r) => r.partner)).toEqual([null, null, 97, null, null]);
   });
 
   it("drops groups left with a single exercise", () => {

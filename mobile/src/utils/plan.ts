@@ -1,9 +1,22 @@
 import type { SetDraft } from "../components/SupersetBlock";
+import { WorkoutSetCreate } from "../types/workout";
 import type { DropDraft } from "./drops";
 
 // Objetivo de un ejercicio para hoy: las reps que se buscan en cada serie y cuántas
-// bajadas lleva cada una. Vive en el borrador (`target` en series y bajadas), no se guarda.
+// bajadas lleva cada una. Vive en el borrador (`target` en series y bajadas) y se guarda con cada serie hecha.
 export type Plan = { reps: number[]; drops: number };
+
+// Lo que se buscaba en una serie o bajada, para guardarlo con ella y comparar. En peso
+// corporal no hay peso que sugerir.
+export function planFields(
+  draft: { target?: number; suggested?: number; warmup?: boolean },
+  unit: WorkoutSetCreate["unit"]
+): Pick<WorkoutSetCreate, "target_reps" | "suggested_weight"> {
+  return {
+    target_reps: draft.warmup ? null : (draft.target ?? null),
+    suggested_weight: draft.warmup || unit === "bw" ? null : (draft.suggested ?? null),
+  };
+}
 
 export const MAX_PLAN_SETS = 6;
 export const MAX_PLAN_DROPS = 3;

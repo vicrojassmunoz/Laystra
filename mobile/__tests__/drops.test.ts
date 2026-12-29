@@ -15,6 +15,7 @@ const press: SetDraft = {
 };
 const main: WorkoutSetCreate = {
   effort: 4, exercise_id: 1, weight: 40, reps: 8, order: 4, unit: "kg", rest_seconds: 90, is_warmup: false, superset_group: null,
+  target_reps: null, suggested_weight: null,
 };
 const saved = (rows: WorkoutSetCreate[]): WorkoutSet[] => rows.map((r, i) => ({ ...r, id: i + 1, workout_id: 1 }));
 

@@ -144,6 +144,10 @@ class WorkoutSet(Base):
     is_drop: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     # Cuánto costó, de 1 (muy fácil) a 5 (al límite). Nulo = sin anotar.
     effort: Mapped[int | None] = mapped_column(nullable=True, default=None)
+    # Reps que se buscaban y peso que sugirió la app (en `unit`), para comparar con lo
+    # hecho y afinar las sugerencias. Nulo = sin objetivo / sin sugerencia.
+    target_reps: Mapped[int | None] = mapped_column(nullable=True, default=None)
+    suggested_weight: Mapped[float | None] = mapped_column(nullable=True, default=None)
 
     workout: Mapped["Workout"] = relationship(back_populates="sets")
 

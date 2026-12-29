@@ -29,8 +29,9 @@ import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import SessionBar from "../components/SessionBar";
 import SupersetBlock, { SetDraft } from "../components/SupersetBlock";
-import ExerciseMenu, { ExercisePlan } from "../components/ExerciseMenu";
+import ExerciseMenu, { ExercisePlan, ExerciseSuperset } from "../components/ExerciseMenu";
 import PlanForm from "../components/PlanForm";
+import SupersetForm from "../components/SupersetForm";
 import { ExerciseDraft, FormTarget, useSession } from "../session/SessionContext";
 import { findNextSet } from "../liveActivity/content";
 import { haptic } from "../motion/motion";
@@ -41,7 +42,7 @@ import { Workout, WorkoutSetCreate } from "../types/workout";
 import { applySetPatch } from "../utils/autofill";
 import { keepsStartDay, sessionEnd } from "../utils/sessionDay";
 import { relatedAreas } from "../utils/injuryMap";
-import { Plan, applyPlan, clearPlan, planDraft, planOf, planSummary } from "../utils/plan";
+import { Plan, applyPlan, clearPlan, planDraft, planFields, planOf, planSummary } from "../utils/plan";
 import { DoneSet, Suggestion, buildSuggestHistory, suggest, suggestPlan } from "../utils/suggest";
 import { useTrainingGoal } from "../utils/trainingGoal";
 import { useActiveInjuries } from "../utils/useActiveInjuries";
@@ -54,7 +55,7 @@ import { getRestSeconds } from "../utils/restTimer";
 import { Closing, closingRecords } from "../utils/closing";
 import { workoutLabel } from "../utils/workoutName";
 import { workoutStats } from "../utils/workoutSummary";
-import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../utils/superset";
+import { equalizeSupersetRounds, groupBySuperset, inRounds, linkSuperset, validSupersetGroups } from "../utils/superset";
 import { convertWeight } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
 import { useOnNewDay } from "../utils/useOnNewDay";
@@ -66,6 +67,7 @@ import {
   lastDoneIndex,
   mapWeights,
   newDrop,
+  withSuggested,
 } from "../utils/drops";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 
@@ -246,6 +248,7 @@ const PICKER_TITLES = {
   add: "Añadir ejercicio",
   plan: "¿Qué vas a hacer?",
   "free-superset": "Elige ejercicios para la super-serie",
+  "add-superset": "Elige ejercicios para la super-serie",
 } as const;
 
 export default function SesionScreen() {
@@ -358,7 +361,7 @@ export default function SesionScreen() {
   // marcados) forman un bloque de super-serie para el entreno libre. Al
   // confirmar, vuelve a "exercises" (no cierra todo el picker).
   const [pickerStep, setPickerStep] = useState<
-    "target" | "exercises" | "free-superset" | "add" | "plan" | null
+    "target" | "exercises" | "free-superset" | "add" | "add-superset" | "plan" | null
   >(null);
   // Ejercicios recién añadidos (posición en formRows) a los que falta preguntar qué se va a
   // hacer. Ya están en el formulario: cerrar la hoja los deja sin objetivo.
@@ -775,8 +778,14 @@ export default function SesionScreen() {
       return hints;
     }
     const bodyKg = state.latestBodyWeight;
-    const done: DoneSet[] = formRows.flatMap(({ exercise, sets }) =>
-      sets.flatMap((set) => {
+    // En el orden en que se hacen: las super-series alternan sus ejercicios.
+    const inOrder = inRounds(
+      formRows.flatMap(({ exercise, sets }) => sets.map((set) => ({ exercise, set }))),
+      (item) => item.exercise.superset_group,
+      (item) => item.exercise.exercise_id,
+      () => false
+    );
+    const done: DoneSet[] = inOrder.flatMap(({ set: { exercise, set }, partner }) => {
         const reps = parseReps(set.reps);
         const weight = exercise.unit === "bw" ? bodyKg : parseDecimalInput(set.weight);
         const dropSets = (set.drops ?? []).flatMap((d) => {
@@ -794,11 +803,14 @@ export default function SesionScreen() {
               drops: set.drops?.filter((d) => d.reps.trim() !== "").length ?? 0,
               dropSets,
               rest: set.restSeconds ?? null,
+              target: set.target,
+              partner,
             }];
-      })
-    );
+    });
     const seen = new Set<number>();
-    for (const { exercise: planned, sets } of formRows) {
+    for (const [index, { exercise: planned, sets }] of formRows.entries()) {
+      const before = formRows[index - 1]?.exercise;
+      const linked = planned.superset_group != null && before?.superset_group === planned.superset_group;
       const exercise = exerciseById.get(planned.exercise_id);
       const next = sets.find((s) => !s.warmup && s.reps.trim() === "");
       const hasPlan = sets.some((s) => !s.warmup && s.target !== undefined);
@@ -815,6 +827,7 @@ export default function SesionScreen() {
         today: state.data.date,
         restSeconds: getRestSeconds(),
         injuredAreas: relatedAreas(exercise, injuries),
+        partner: linked ? before.exercise_id : null,
       };
       if (hasPlan) {
         const typed = (draft: { weight: string; reps: string }) => ({
@@ -859,6 +872,10 @@ export default function SesionScreen() {
       if (hint && hint.unit !== "bw" && current.weight.trim() === "") {
         patch = { ...patch, weight: num(hint.weight) };
       }
+      // Se apunta ahora: con la serie hecha, la sugerencia ya es otra.
+      if (hint && hint.unit !== "bw") {
+        patch = { ...patch, suggested: hint.weight };
+      }
       // Primera serie completada de una sesión "preparada": aquí arranca el
       // cronómetro (y con él la duración y el aviso de inactividad).
       if (sessionStartedAt === null) {
@@ -871,6 +888,13 @@ export default function SesionScreen() {
       setLastSetAt(Date.now());
       // Cuenta atrás de descanso (y su notificación); reinicia la anterior si la había.
       startRest();
+    }
+    if (patch.drops) {
+      const current = formRows[exerciseIndex]?.sets[setIndex];
+      const offered = current && hints.get(current.id);
+      if (offered && offered.unit !== "bw") {
+        patch = { ...patch, drops: withSuggested(current.drops, patch.drops, offered.drops) };
+      }
     }
     // Dropset: el descanso cuenta desde la última bajada.
     if (dropJustDone(formRows[exerciseIndex]?.sets[setIndex]?.drops, patch.drops)) {
@@ -960,6 +984,50 @@ export default function SesionScreen() {
         />
       ),
     };
+  }
+
+  const linkRows = (rows: ExerciseDraft[], indices: number[]) =>
+    linkSuperset(
+      rows,
+      indices,
+      (row) => row.exercise.superset_group,
+      (row, group) => ({ ...row, exercise: { ...row.exercise, superset_group: group } }),
+      (row) => row.sets,
+      (row, sets) => ({ ...row, sets }),
+      () => ({ id: nextSetId(), weight: "", reps: "" })
+    );
+
+  // Agruparlo con otros ejercicios sueltos del entreno. undefined = no hay con cuál.
+  function exerciseSuperset(exerciseIndex: number): ExerciseSuperset | undefined {
+    const own = formRows[exerciseIndex].exercise.exercise_id;
+    const options = formRows.flatMap(({ exercise }, index) =>
+      exercise.superset_group == null && exercise.exercise_id !== own ? [{ index, name: exercise.exercise_name }] : []
+    );
+    if (options.length === 0) return undefined;
+    return {
+      form: (close) => (
+        <SupersetForm
+          options={options}
+          onCancel={close}
+          onDone={(others) => {
+            touch();
+            haptic.tick();
+            setFormRows((prev) => linkRows(prev, [exerciseIndex, ...others]));
+          }}
+        />
+      ),
+    };
+  }
+
+  function separateSuperset(group: number) {
+    touch();
+    setFormRows((prev) =>
+      prev.map((row) =>
+        row.exercise.superset_group === group
+          ? { ...row, exercise: { ...row.exercise, superset_group: null } }
+          : row
+      )
+    );
   }
 
   // Pregunta qué se va a hacer con cada ejercicio recién añadido, uno detrás de otro.
@@ -1060,22 +1128,41 @@ export default function SesionScreen() {
     setPickerStep("add");
   }
 
+  function newRows(exercises: Exercise[]): ExerciseDraft[] {
+    const order = formRows.reduce((max, r) => Math.max(max, r.exercise.order + 1), 0);
+    return buildDraft(
+      freeExercisesToDraftExercises(exercises, new Map()).map((item, i) => ({ ...item, order: order + i })),
+      nextSetId
+    );
+  }
+
   function addExerciseToForm(exercise: Exercise) {
     if (state.status !== "ready") {
       return;
     }
-    const item: TodayExercise = {
-      exercise_id: exercise.id,
-      exercise_name: exercise.name,
-      unit: exercise.unit,
-      target_sets: 1,
-      order: formRows.reduce((max, r) => Math.max(max, r.exercise.order + 1), 0),
-      superset_group: null,
-    };
     touch();
     // formRows es la fuente de verdad del formulario: formTarget.exercises no se toca.
-    setFormRows((prev) => [...prev, ...buildDraft([item], nextSetId)]);
+    setFormRows((prev) => [...prev, ...newRows([exercise])]);
     askPlans([formRows.length]);
+  }
+
+  // Super-serie a mitad de entreno. Un elegido que ya estaba suelto en el formulario se
+  // agrupa con sus series; los demás se añaden.
+  function confirmAddSuperset() {
+    if (state.status !== "ready" || freeSupersetSelection.length < 2) {
+      return;
+    }
+    const loose = (id: number) =>
+      formRows.findIndex((r) => r.exercise.superset_group == null && r.exercise.exercise_id === id);
+    const missing = freeSupersetSelection.filter((id) => loose(id) === -1);
+    const added = newRows(missing.flatMap((id) => exerciseById.get(id) ?? []));
+    const rows = [...formRows, ...added];
+    const present = freeSupersetSelection.map(loose).filter((i) => i !== -1);
+    const next = linkRows(rows, [...present, ...added.map((_, i) => formRows.length + i)]);
+    touch();
+    setFormRows(next);
+    const isNew = new Set(added.map((row) => row.sets[0].id));
+    askPlans(next.flatMap((row, i) => (isNew.has(row.sets[0]?.id) ? [i] : [])));
   }
 
   // Quita un ejercicio entero del formulario (no de superseries: ahí se quitan rondas).
@@ -1145,6 +1232,14 @@ export default function SesionScreen() {
     setFreeSupersetSelection([]);
     setFreeSupersetQuery("");
     setPickerStep("free-superset");
+  }
+
+  function openAddSupersetPicker() {
+    setFreeSupersetSelection([]);
+    setFreeSupersetQuery("");
+    // Los bloques del selector inicial no cuentan aquí.
+    setFreeSupersetBlocks([]);
+    setPickerStep("add-superset");
   }
 
   // Ids que ya pertenecen a un bloque de super-serie armado anteriormente en
@@ -1393,6 +1488,7 @@ export default function SesionScreen() {
           unit,
           rest_seconds: draft.restSeconds ?? null,
           effort: draft.warmup ? null : (draft.effort ?? null),
+          ...planFields(draft, unit),
           is_warmup: draft.warmup ?? false,
           superset_group: group != null && validGroups.has(group) ? group : null,
         };
@@ -1674,6 +1770,7 @@ export default function SesionScreen() {
                             onChangeUnit={(unit) => changeRowUnit(exerciseIndex, unit)}
                             onRemove={() => removeExercise(exerciseIndex)}
                             plan={exercisePlan(exerciseIndex)}
+                            superset={exerciseSuperset(exerciseIndex)}
                             disabled={submitted || saving}
                           />
                         ) : null}
@@ -1762,6 +1859,7 @@ export default function SesionScreen() {
                     onChangeSet={(memberIndex, roundIndex, patch) =>
                       updateSet(indices[memberIndex], roundIndex, patch)
                     }
+                    onSeparate={() => separateSuperset(entry.groupId)}
                     onAddRound={() => addRoundToGroup(indices)}
                     onRemoveRound={(roundIndex) => removeRoundFromGroup(indices, roundIndex)}
                     prBySetId={prBySetId}
@@ -1892,7 +1990,11 @@ export default function SesionScreen() {
                   ? PICKER_TITLES[pickerStep]
                   : ""
             }
-            onClose={() => setPickerStep(pickerStep === "free-superset" ? "exercises" : null)}
+            onClose={() =>
+              setPickerStep(
+                pickerStep === "free-superset" ? "exercises" : pickerStep === "add-superset" ? "add" : null
+              )
+            }
           >
             {pickerStep === "target" && (
               <>
@@ -1981,14 +2083,15 @@ export default function SesionScreen() {
                     />
                   )}
                 />
+                <Button title="Super-serie" icon="plus" variant="plain" onPress={openAddSupersetPicker} />
                 <SheetActions onCancel={() => setPickerStep(null)} />
               </>
             )}
 
-            {/* Paso anidado dentro de "exercises": elige, de todos los
+            {/* Paso anidado dentro de "exercises" (o de "add", a mitad de entreno): elige, de todos los
                 ejercicios, los de un bloque de super-serie. Al confirmar o
                 cerrar vuelve a "exercises". */}
-            {pickerStep === "free-superset" && (
+            {(pickerStep === "free-superset" || pickerStep === "add-superset") && (
               <>
                 <ExercisePickerList
                   exercises={state.exercises}
@@ -2014,8 +2117,12 @@ export default function SesionScreen() {
                   }}
                 />
                 <SheetActions
-                  onCancel={() => setPickerStep("exercises")}
-                  done={{ count: freeSupersetSelection.length, min: 2, onPress: confirmFreeSuperset }}
+                  onCancel={() => setPickerStep(pickerStep === "add-superset" ? "add" : "exercises")}
+                  done={{
+                    count: freeSupersetSelection.length,
+                    min: 2,
+                    onPress: pickerStep === "add-superset" ? confirmAddSuperset : confirmFreeSuperset,
+                  }}
                 />
               </>
             )}

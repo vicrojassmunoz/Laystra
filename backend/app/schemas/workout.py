@@ -26,6 +26,9 @@ class WorkoutSetBase(BaseModel):
     is_drop: bool = False
     # Cuánto costó, de 1 (muy fácil) a 5 (al límite); None = sin anotar.
     effort: int | None = None
+    # Reps que se buscaban y peso sugerido por la app, en `unit`; None = no había.
+    target_reps: int | None = None
+    suggested_weight: float | None = None
 
 
 class WorkoutSetCreate(WorkoutSetBase):
@@ -35,6 +38,8 @@ class WorkoutSetCreate(WorkoutSetBase):
     order: int = Field(ge=0, le=10_000)
     rest_seconds: int | None = Field(default=None, ge=0, le=86_400)
     effort: int | None = Field(default=None, ge=1, le=5)
+    target_reps: int | None = Field(default=None, ge=1, le=10_000)
+    suggested_weight: float | None = Field(default=None, ge=0, le=10_000, allow_inf_nan=False)
 
 
 class WorkoutSet(WorkoutSetBase):

@@ -20,6 +20,7 @@ import Sheet, { SheetActions } from "../components/ui/Sheet";
 import ExerciseBands from "../components/ExerciseBands";
 import MonthCalendar from "../components/MonthCalendar";
 import SupersetBlock from "../components/SupersetBlock";
+import SupersetForm from "../components/SupersetForm";
 import { Scene, sceneGround } from "../components/Figures";
 import Ornament from "../components/Ornament";
 import SetRow from "../components/SetRow";
@@ -37,7 +38,7 @@ import { Workout, WorkoutSetCreate } from "../types/workout";
 import { parseDecimalInput } from "../utils/number";
 import { workoutLabel } from "../utils/workoutName";
 import { secondaryHint } from "../utils/exercisePicker";
-import { groupBySuperset, validSupersetGroups } from "../utils/superset";
+import { groupBySuperset, linkSuperset, validSupersetGroups } from "../utils/superset";
 import {
   EditExerciseGroup,
   EditSetDraft,
@@ -54,6 +55,7 @@ import {
   workoutStats,
 } from "../utils/workoutSummary";
 import { dropSets, inheritedDrops, newDrop } from "../utils/drops";
+import { planFields } from "../utils/plan";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 import { makeStyles, pigment, space } from "../theme/theme";
 
@@ -292,11 +294,13 @@ export default function HistorialScreen() {
         // en TodayScreen -- el mismo ejercicio suele pesar lo mismo en todas
         // sus series.
         const lastWeight = lastWorkingWeight(group.sets);
+        // Lo que se buscaba aquel día no pasa a una serie nueva.
+        const { drops } = inheritedDrops(group.sets, nextEditId);
         return {
           ...group,
           sets: [
             ...group.sets,
-            { id: nextEditId(), weight: lastWeight, reps: "", ...inheritedDrops(group.sets, nextEditId) },
+            { id: nextEditId(), weight: lastWeight, reps: "", ...(drops ? { drops: drops.map(({ target: _, ...d }) => d) } : {}) },
           ],
         };
       })
@@ -335,6 +339,43 @@ export default function HistorialScreen() {
           ? { ...group, sets: group.sets.filter((_, j) => j !== roundIndex) }
           : group
       )
+    );
+  }
+
+  // Para agrupar lo que se apuntó suelto (igual que en Sesión).
+  function editSuperset(groupIndex: number, nameOf: (id: number) => string) {
+    const own = editRows[groupIndex].exerciseId;
+    const options = editRows.flatMap((group, index) =>
+      group.supersetGroup == null && group.exerciseId !== own ? [{ index, name: nameOf(group.exerciseId) }] : []
+    );
+    if (options.length === 0) return undefined;
+    return {
+      form: (close: () => void) => (
+        <SupersetForm
+          options={options}
+          onCancel={close}
+          onDone={(others) =>
+            setEditRows((prev) =>
+              linkSuperset(
+                prev,
+                [groupIndex, ...others],
+                (group) => group.supersetGroup,
+                (group, supersetGroup) => ({ ...group, supersetGroup }),
+                // Lo hecho ya está hecho: aquí no se añaden rondas vacías.
+                () => [],
+                (group) => group,
+                () => null
+              )
+            )
+          }
+        />
+      ),
+    };
+  }
+
+  function separateEditSuperset(groupId: number) {
+    setEditRows((prev) =>
+      prev.map((group) => (group.supersetGroup === groupId ? { ...group, supersetGroup: null } : group))
     );
   }
 
@@ -394,6 +435,7 @@ export default function HistorialScreen() {
           unit: group.unit,
           rest_seconds: draft.restSeconds ?? null,
           effort: draft.warmup ? null : (draft.effort ?? null),
+          ...planFields(draft, group.unit),
           is_warmup: draft.warmup ?? false,
           superset_group:
             supersetGroup != null && validGroups.has(supersetGroup) ? supersetGroup : null,
@@ -549,6 +591,10 @@ export default function HistorialScreen() {
                                   onChangeUnit={(unit) =>
                                     changeEditUnit(groupIndex, unit, bodyWeightOn(state.bodyMetrics, workout.date))
                                   }
+                                  superset={editSuperset(
+                                    groupIndex,
+                                    (id) => exerciseById.get(id)?.name ?? `Ejercicio #${id}`
+                                  )}
                                   disabled={editSaving}
                                 />
                               </View>
@@ -584,7 +630,7 @@ export default function HistorialScreen() {
                                   onChangeEffort={(effort) => updateEditSet(groupIndex, setIndex, { effort })}
                                   drops={setDraft.drops}
                                   onChangeDrops={(drops) => updateEditSet(groupIndex, setIndex, { drops })}
-                                  newDrop={() => newDrop(group.sets, setIndex, nextEditId)}
+                                  newDrop={() => newDrop(group.sets, setIndex, nextEditId, false)}
                                 />
                               ))}
 
@@ -626,6 +672,7 @@ export default function HistorialScreen() {
                             onChangeSet={(memberIndex, roundIndex, patch) =>
                               updateEditSet(indices[memberIndex], roundIndex, patch)
                             }
+                            onSeparate={() => separateEditSuperset(entry.groupId)}
                             onAddRound={() => addEditRoundToGroup(indices)}
                             onRemoveRound={(roundIndex) =>
                               removeEditRoundFromGroup(indices, roundIndex)

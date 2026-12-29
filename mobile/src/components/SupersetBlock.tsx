@@ -32,8 +32,10 @@ export type SetDraft = {
   effort?: number | null;
   // Bajadas de un dropset (ver utils/drops.ts).
   drops?: DropDraft[];
-  // Reps que se buscan hoy (ver utils/plan.ts). No se guarda con el entreno.
+  // Reps que se buscan (ver utils/plan.ts).
   target?: number;
+  // Peso que sugería la app al apuntarla.
+  suggested?: number;
 };
 
 export type SupersetBlockMember = {
@@ -54,6 +56,7 @@ type Props = {
   onAddRound: () => void;
   onRemoveRound: (roundIndex: number) => void;
   onChangeUnit?: (memberIndex: number, unit: WeightUnit) => void;
+  onSeparate: () => void;
   latestBodyWeight?: number | null;
   // set.id -> badge de PR, calculado por SesionScreen (computePrFlags) porque
   // depende de TODAS las series de la sesión, no solo de este bloque. Undefined
@@ -102,6 +105,7 @@ export default function SupersetBlock({
   onAddRound,
   onRemoveRound,
   onChangeUnit,
+  onSeparate,
   latestBodyWeight = null,
   prBySetId,
   hints,
@@ -145,6 +149,7 @@ export default function SupersetBlock({
                 unit={member.unit}
                 onChangeUnit={onChangeUnit ? (unit) => onChangeUnit(memberIndex, unit) : undefined}
                 plan={member.plan}
+                superset={{ onSeparate }}
                 disabled={disabled}
               />
             </View>
@@ -209,7 +214,7 @@ export default function SupersetBlock({
                       onChangeDrops={(drops) => onChangeSet(memberIndex, roundIndex, { drops })}
                       newDrop={
                         editEverySet || lastDoneIndex(member.sets) === roundIndex
-                          ? () => newDrop(member.sets, roundIndex, nextId)
+                          ? () => newDrop(member.sets, roundIndex, nextId, !editEverySet)
                           : undefined
                       }
                     />

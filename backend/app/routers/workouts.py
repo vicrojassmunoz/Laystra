@@ -12,7 +12,7 @@ from app.services.superset import validate_superset_groups
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
 
-_EXPORT_HEADER = ["date", "exercise", "weight", "reps", "set_order", "unit", "superset_group", "notes", "rest_seconds", "warmup", "drop", "effort"]
+_EXPORT_HEADER = ["date", "exercise", "weight", "reps", "set_order", "unit", "superset_group", "notes", "rest_seconds", "warmup", "drop", "effort", "target_reps", "suggested_weight"]
 _EXPORT_FILENAME = "laystra-workouts.csv"
 
 
@@ -101,6 +101,8 @@ def export_workouts(db: Session = Depends(get_db)) -> Response:
                     "1" if workout_set.is_warmup else "",
                     "1" if workout_set.is_drop else "",
                     "" if workout_set.effort is None else workout_set.effort,
+                    "" if workout_set.target_reps is None else workout_set.target_reps,
+                    "" if workout_set.suggested_weight is None else workout_set.suggested_weight,
                 ]
             )
 

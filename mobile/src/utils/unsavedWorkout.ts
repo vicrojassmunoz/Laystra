@@ -2,6 +2,7 @@ import type { ExerciseDraft, FormTarget } from "../session/SessionContext";
 import { WorkoutCreate, WorkoutSetCreate } from "../types/workout";
 import { dropSets } from "./drops";
 import { parseDecimalInput } from "./number";
+import { planFields } from "./plan";
 import { validSupersetGroups } from "./superset";
 
 export type UnsavedDraft = {
@@ -46,6 +47,7 @@ export function draftToWorkout(
         unit,
         rest_seconds: s.restSeconds ?? null,
         effort: s.warmup ? null : (s.effort ?? null),
+        ...planFields(s, unit),
         is_warmup: s.warmup ?? false,
         superset_group: group != null && validGroups.has(group) ? group : null,
       };
