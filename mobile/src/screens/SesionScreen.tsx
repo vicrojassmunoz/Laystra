@@ -50,6 +50,7 @@ import { num } from "../utils/format";
 import { parseDecimalInput } from "../utils/number";
 import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags, parseReps } from "../utils/pr";
 import { restBefore } from "../utils/rest";
+import { getRestSeconds } from "../utils/restTimer";
 import { Closing, closingRecords } from "../utils/closing";
 import { workoutLabel } from "../utils/workoutName";
 import { workoutStats } from "../utils/workoutSummary";
@@ -792,6 +793,7 @@ export default function SesionScreen() {
               effort: set.effort ?? null,
               drops: set.drops?.filter((d) => d.reps.trim() !== "").length ?? 0,
               dropSets,
+              rest: set.restSeconds ?? null,
             }];
       })
     );
@@ -811,6 +813,7 @@ export default function SesionScreen() {
         goal: trainingGoal,
         bodyKg,
         today: state.data.date,
+        restSeconds: getRestSeconds(),
         injuredAreas: relatedAreas(exercise, injuries),
       };
       if (hasPlan) {
@@ -933,7 +936,7 @@ export default function SesionScreen() {
     );
   }
 
-  const neverDone = (exerciseId: number) => !suggestHistory.has(exerciseId);
+  const neverDone = (exerciseId: number) => !suggestHistory.sessions.has(exerciseId);
 
   // Objetivo en los tres puntos del ejercicio.
   function exercisePlan(exerciseIndex: number): ExercisePlan {
