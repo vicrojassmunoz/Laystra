@@ -6,6 +6,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [x] La app instalada es el build nuevo y recibe actualizaciones (la versión sale en Perfil; 2026-12-21)
 
 ## Sesión
+- [ ] Elegir ejercicio con los medallones de músculo (2026-12-29, sin publicar): la tira se desliza, filtra, y con el teclado abierto deja sitio a los resultados
 - [ ] Sesión rápida: empezar, loguear y guardar; aparece en Historial con su duración
 - [ ] "Guardar como rutina" crea una rutina usable en Semana
 - [ ] Cerrar la app a mitad de sesión y reabrir: siguen el cronómetro y las series

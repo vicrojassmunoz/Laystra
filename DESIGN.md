@@ -7,7 +7,7 @@ Lectura obligatoria antes de tocar la interfaz. Decidido con el dueño el 2026-1
 ## Idea
 Laystra se ve como una vasija griega: figuras de cerámica ática real, planas, en negro y dorado. Referencia: el juego *Apotheon*. Al abrirla debe dar épica, orgullo y ganas de entrenar.
 
-La épica vive en Home, en el cierre del entreno y en los récords. Los medallones identifican entrenos en las listas. Donde se apunta (Sesión, formularios) manda la rapidez: sin figuras, salvo el selector de Rutinas. Los mitos no entran en botones ni en textos normales.
+La épica vive en Home, en el cierre del entreno y en los récords. Los medallones identifican entrenos en las listas. Donde se apunta (Sesión, formularios) manda la rapidez: sin figuras, salvo el selector de figura de Rutinas y los medallones de músculo al elegir ejercicio, que ayudan a encontrarlo. Los mitos no entran en botones ni en textos normales.
 
 ## Color
 Tokens en `mobile/src/theme/theme.ts`. Nunca hex sueltos en una pantalla.
@@ -67,6 +67,7 @@ Componentes en `mobile/src/components/ui/`.
 - **Gráfica** (`BarChart`): barras `tint`; el récord, dorado con contorno en claro y marfil en oscuro.
 - **Hoja inferior**: fondo `bg` con filete `tint` de 3 pt arriba y velo de tinta al 60 %.
 
+- **Elegir ejercicio** (`ExercisePickerList`): el campo, una tira de medallones de músculo de 56 pt que se desliza (`MuscleButton`, la misma pieza que en Progreso) y la lista, sin filetes, con un lápiz para editar. Con el teclado abierto la tira se quita. "Nuevo ejercicio" cierra la lista y ya trae el músculo elegido.
 - **Crear** (`CreateButton`): enlace al acabar la lista; botón principal solo si la lista está vacía. El contenido va primero.
 
 ## Datos y textos
@@ -190,7 +191,7 @@ Toque mínimo de 44 pt. Texto normal con contraste de 4,5:1 o más. Las figuras 
 - Dorado metálico, degradados, brillos, sombras y desenfoques.
 - Grecas, columnas y laureles como adorno.
 - Figuras geométricas, 3D o con aspecto de IA.
-- Figuras en Sesión o en formularios (salvo el selector de figura de Rutinas).
+- Figuras en Sesión o en formularios (salvo el selector de figura de Rutinas y los medallones de músculo del selector de ejercicios).
 - Más de una escena por pantalla, salvo el friso de Home.
 - Tarjetas para agruparlo todo, esquinas redondeadas y píldoras.
 - Iconos decorativos y emoji.

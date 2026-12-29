@@ -194,6 +194,9 @@ const REST = {
   "09-sesion-en-marcha": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9", "8"])]],
   "10-sesion-super-serie": [{}, [label(`Empezar ${pull.name}`), fill("reps", ["9"]), down(520)]],
   "11-sesion-elegir": [{}, [label("Empezar entreno libre")]],
+  "11f-elegir-musculo": [{}, [label("Empezar entreno libre"), label(/^Espalda, /)]],
+  "11g-elegir-buscar": [{}, [label("Empezar entreno libre"), (p) => p.getByLabel("Buscar ejercicio").fill("curl")]],
+  "11h-elegir-final": [{}, [label("Empezar entreno libre"), label(/^Bíceps, /), text("Nuevo ejercicio")]],
   // La barra en sus casos difíciles: nombre largo y más de una hora, descanso acabado, pausa y todo hecho.
   "09c-barra-larga": [{}, [...barra, shift(75), nth("reps", 1, "8")]],
   "09d-barra-acabado": [{}, [...barra, shift(75)]],

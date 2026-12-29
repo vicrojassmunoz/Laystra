@@ -1,16 +1,20 @@
 import { ReactNode, useRef, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, ScrollViewInstance, View } from "react-native";
 
 import { createExercise, updateExercise } from "../api/exercises";
-import { SCRIM, makeStyles, sheetSurface, space } from "../theme/theme";
+import { SCRIM, TOUCH, makeStyles, sheetSurface, space, useTheme } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { findSimilar } from "../utils/exerciseMatch";
 import { MUSCLE_GROUP_ORDER, filterExercises, groupExercisesByMuscle } from "../utils/exercisePicker";
 import { relatedAreas, relatedInjuries } from "../utils/injuryMap";
 import { useActiveInjuries } from "../utils/useActiveInjuries";
 import { useKeyboardVisible } from "../utils/useKeyboardVisible";
+import MuscleButton from "./MuscleButton";
 import Button from "./ui/Button";
 import Chip from "./ui/Chip";
+import CreateButton from "./ui/CreateButton";
+import Icon from "./ui/Icon";
+import PressableScale from "./ui/PressableScale";
 import TextField from "./ui/TextField";
 import Txt from "./ui/Txt";
 
@@ -62,10 +66,14 @@ const useStyles = makeStyles(({ colors }) => ({
   // contenedor del modal (ver comentario "avoider" en cada pantalla que usa
   // este componente) y el sobrante queda cortado en vez de poder desplazarse.
   list: { flexShrink: 1 },
-  sectionHeader: { marginTop: space.md, marginBottom: space.xs },
+  sectionHeader: { marginTop: space.lg, marginBottom: space.xs },
   exerciseRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   exerciseSelection: { flex: 1 },
-  topActions: { gap: space.sm, marginBottom: space.sm },
+  editBox: { width: TOUCH, height: TOUCH, marginRight: -space.md, alignItems: "center", justifyContent: "center" },
+  topActions: { gap: space.lg, marginBottom: space.xs },
+  // De lado a lado de la hoja: el último asoma cortado y se ve que hay más.
+  muscles: { marginHorizontal: -space.xxl, flexGrow: 0 },
+  musclesContent: { paddingHorizontal: space.xxl, gap: space.md },
   backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
   avoider: { maxHeight: "92%" },
   sheet: {
@@ -99,6 +107,8 @@ export default function ExercisePickerList({
   onUpdated,
 }: Props) {
   const styles = useStyles();
+  const { colors } = useTheme();
+  const [muscle, setMuscle] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -107,6 +117,7 @@ export default function ExercisePickerList({
   // Ejercicio creado, a la espera de que el formulario termine de cerrarse. Si el
   // padre cierra su hoja a la vez, iOS solo cierra el formulario y deja la hoja
   // vacía encima de la pantalla, invisible y comiéndose los toques.
+  const listRef = useRef<ScrollViewInstance>(null);
   const createdRef = useRef<Exercise | null>(null);
   // Aviso no bloqueante: las lesiones activas se leen una vez al abrir el picker.
   const injuries = useActiveInjuries();
@@ -115,13 +126,16 @@ export default function ExercisePickerList({
   const keyboardVisible = useKeyboardVisible();
 
   const filtered = filterExercises(exercises, query);
-  const groups = groupExercisesByMuscle(filtered);
+  const typed = query.trim();
+  const allGroups = groupExercisesByMuscle(exercises);
+  // Escribir manda sobre el músculo elegido.
+  const byMuscle = typed === "" ? allGroups.filter((g) => g.label === muscle) : [];
+  const groups = byMuscle.length > 0 ? byMuscle : groupExercisesByMuscle(filtered);
   // Parecidos que la búsqueda exacta no ha encontrado.
   const found = new Set(filtered.map((e) => e.id));
   const suggestions = findSimilar(exercises, query).filter((e) => !found.has(e.id));
   // En el formulario de alta: avisa antes de crear un duplicado.
   const lookalikes = formOpen && editingId === null ? findSimilar(exercises, form.name) : [];
-  const typed = query.trim();
   const exactExists = exercises.some((e) => e.name.toLowerCase() === typed.toLowerCase());
   // Cabecera solo si alguna lesión activa se relaciona con algún ejercicio del catálogo
   // (p. ej. una lesión "otro" no genera avisos).
@@ -129,7 +143,8 @@ export default function ExercisePickerList({
 
   function openCreate(name = "") {
     setFormError(null);
-    setForm({ ...emptyForm(), name });
+    // Con un músculo elegido, el nuevo ya viene con él.
+    setForm({ ...emptyForm(), name, primary: name === "" && muscle && MUSCLE_GROUP_ORDER.includes(muscle) ? muscle : "" });
     setEditingId(null);
     setFormOpen(true);
   }
@@ -216,7 +231,14 @@ export default function ExercisePickerList({
       <View key={exercise.id}>
         <View style={styles.exerciseRow}>
           <View style={styles.exerciseSelection}>{renderItem(exercise)}</View>
-          <Button title="Editar" variant="plain" size="compact" onPress={() => openEdit(exercise)} />
+          <PressableScale
+            onPress={() => openEdit(exercise)}
+            accessibilityRole="button"
+            accessibilityLabel={`Editar ${exercise.name}`}
+            boxStyle={styles.editBox}
+          >
+            <Icon name="edit" size={16} color={colors.labelSecondary} />
+          </PressableScale>
         </View>
         {areas.length > 0 ? (
           <Txt variant="caption" tone="warning" style={{ marginTop: -space.xs, marginBottom: space.xs }}>
@@ -232,15 +254,39 @@ export default function ExercisePickerList({
     <>
       <View style={styles.topActions}>
         <TextField
-          placeholder="Buscar por nombre o músculo..."
+          placeholder="Buscar ejercicio"
           value={query}
-          onChangeText={onQueryChange}
+          onChangeText={(text) => {
+            setMuscle(null);
+            onQueryChange(text);
+          }}
           autoCapitalize="none"
           autoCorrect={false}
           accessibilityLabel="Buscar ejercicio"
         />
-        {keyboardVisible ? null : (
-          <Button title="Nuevo ejercicio" icon="plus" variant="tinted" fullWidth onPress={() => openCreate()} />
+        {keyboardVisible || typed !== "" || allGroups.length < 2 ? null : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.muscles}
+            contentContainerStyle={styles.musclesContent}
+          >
+            {allGroups.map((group) => (
+              <MuscleButton
+                key={group.label}
+                muscle={group.label}
+                count={group.exercises.length}
+                chosen={group.label === muscle}
+                size={56}
+                color={colors.label}
+                onChoose={(next) => {
+                  setMuscle(next);
+                  // La lista nueva se lee desde el principio.
+                  listRef.current?.scrollTo({ y: 0, animated: false });
+                }}
+              />
+            ))}
+          </ScrollView>
         )}
         {hasRelated && !keyboardVisible ? (
           <Txt variant="footnote" tone="warning">
@@ -252,6 +298,7 @@ export default function ExercisePickerList({
       </View>
 
       <ScrollView
+        ref={listRef}
         style={styles.list}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -265,7 +312,7 @@ export default function ExercisePickerList({
         {groups.map((group) => (
           <View key={group.label}>
             <View style={styles.sectionHeader}>
-              <Txt variant="headline">
+              <Txt variant="title3" accessibilityRole="header">
                 {group.label}
               </Txt>
             </View>
@@ -276,7 +323,7 @@ export default function ExercisePickerList({
         {suggestions.length > 0 ? (
           <View>
             <View style={styles.sectionHeader}>
-              <Txt variant="headline">
+              <Txt variant="title3" accessibilityRole="header">
                 ¿Querías decir…?
               </Txt>
             </View>
@@ -286,6 +333,9 @@ export default function ExercisePickerList({
 
         {typed !== "" && !exactExists ? (
           <Button title={`Crear «${typed}»`} icon="plus" variant="plain" onPress={() => openCreate(typed)} />
+        ) : null}
+        {typed === "" ? (
+          <CreateButton title="Nuevo ejercicio" empty={exercises.length === 0} onPress={() => openCreate()} />
         ) : null}
       </ScrollView>
 
