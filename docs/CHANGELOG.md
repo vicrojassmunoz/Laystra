@@ -4,6 +4,14 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 ---
 
+## 2026-12-29 — Sugerencias apoyadas en estudios
+
+- La relación entre peso y reps depende del peso: con mancuernas ligeras, cada rep cuenta más.
+- El cansancio por serie, el descanso corto y el parón se ajustan a lo medido en estudios ([detalle](../mobile/docs/SUGERENCIAS.md)).
+- La última serie de hoy pesa más que la primera, y entre dos discos se coge el de arriba si aun así salen las reps.
+
+---
+
 ## 2026-12-29 — Super-series en marcha y sugerencias ajustadas
 
 - Super-serie en cualquier momento: al añadir ejercicios o desde los tres puntos de uno ya puesto. También en Historial, para agrupar lo ya apuntado.
