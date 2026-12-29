@@ -15,6 +15,8 @@ const useStyles = makeStyles(() => ({
   row: { flex: 1, flexDirection: "row", flexWrap: "wrap", rowGap: space.xs, paddingRight: 6 },
   shield: { width: SHIELD, height: SHIELD, marginRight: -6, alignItems: "center", justifyContent: "center" },
   layer: { position: "absolute", width: SHIELD, height: SHIELD },
+  // Las bajadas de un dropset, junto al escudo de su serie.
+  drops: { justifyContent: "center", marginLeft: space.lg },
   weight: { alignItems: "flex-end" },
   record: { paddingHorizontal: space.sm, paddingVertical: 1 },
 }));
@@ -70,7 +72,7 @@ export default function ExerciseBands({
         const text = onInk ? pigment.ivory : pigment.ink;
         const record = records?.has(exercise.exerciseId) ?? false;
         const spoken = exercise.runs.map(
-          (run) => `${run.warmup ? "calentamiento, " : ""}${run.weight} por ${run.reps.join(", ")}`
+          (run) => `${run.warmup ? "calentamiento, " : ""}${run.weight} por ${run.reps.join(", ")}${run.drops ? `, con bajadas: ${run.drops.join(", ")}` : ""}`
         );
         return (
           <View
@@ -90,6 +92,15 @@ export default function ExerciseBands({
                       <Shield reps={reps} record={record && run.top} warmup={run.warmup} ink={text} />
                     </Animated.View>
                   ))}
+                  {run.drops ? (
+                    <View style={styles.drops}>
+                      {run.drops.map((drop, d) => (
+                        <Txt key={d} variant="subhead" numeric style={{ color: text }}>
+                          {drop}
+                        </Txt>
+                      ))}
+                    </View>
+                  ) : null}
                 </View>
                 <View style={styles.weight}>
                   <Txt variant={run.warmup ? "subhead" : "title2"} numeric style={{ color: text }}>

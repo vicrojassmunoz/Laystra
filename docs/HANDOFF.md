@@ -39,6 +39,10 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 
 **Desplegado y publicado el 2026-12-22, sin probar en el iPhone.** Columna nueva `workout_sets.is_warmup`; copia previa: `laystra-2026-12-22-previa-calentamiento.db`. No cuentan para volumen, récords, progreso ni número de series.
 
+## Dropsets y nombre del entreno libre (2026-12-29)
+
+En `dev`, **sin publicar ni probar en el iPhone**. Columna nueva `workout_sets.is_drop`: antes de desplegar, copia; el backend va antes que la app (uno viejo guardaría las bajadas como series normales). Sin cambios nativos: basta EAS Update. Los dropsets apuntados antes como series sueltas se quedan así (decisión del dueño).
+
 ## La vasija (2026-12-23)
 
 Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](../DESIGN.md)), figura elegible por rutina, pantalla de cierre, icono y arranque. Home son piezas que se hunden al pulsar y el icono es el casco del guerrero sobre hueso (1.3.0). Los guiones que generan figuras e icono están en `tools/figuras/`. **Publicado; faltan las pruebas en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `routines.figure`; copia previa: `laystra-2026-12-23-previa-figura.db`. Las capturas del README siguen siendo las del diseño anterior.

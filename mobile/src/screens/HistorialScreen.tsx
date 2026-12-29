@@ -53,6 +53,7 @@ import {
   weightRecords,
   workoutStats,
 } from "../utils/workoutSummary";
+import { dropSets, inheritedDrops, newDrop } from "../utils/drops";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 import { makeStyles, pigment, space } from "../theme/theme";
 
@@ -293,7 +294,10 @@ export default function HistorialScreen() {
         const lastWeight = lastWorkingWeight(group.sets);
         return {
           ...group,
-          sets: [...group.sets, { id: nextEditId(), weight: lastWeight, reps: "" }],
+          sets: [
+            ...group.sets,
+            { id: nextEditId(), weight: lastWeight, reps: "", ...inheritedDrops(group.sets, nextEditId) },
+          ],
         };
       })
     );
@@ -382,7 +386,7 @@ export default function HistorialScreen() {
 
         const supersetGroup = group.supersetGroup;
 
-        sets.push({
+        const main: WorkoutSetCreate = {
           exercise_id: group.exerciseId,
           weight: weight ?? 0,
           reps,
@@ -392,7 +396,15 @@ export default function HistorialScreen() {
           is_warmup: draft.warmup ?? false,
           superset_group:
             supersetGroup != null && validGroups.has(supersetGroup) ? supersetGroup : null,
-        });
+        };
+        // En PC, la bajada lleva el mismo peso corporal que su serie.
+        const drops = dropSets(draft, main, main.weight);
+        if (drops === null) {
+          setEditError(`Bajada inválida en "${exerciseName}", ${setLabels(group.sets)[i]}.`);
+          return;
+        }
+        sets.push(main, ...drops);
+        order += drops.length;
       }
     }
 
@@ -566,6 +578,9 @@ export default function HistorialScreen() {
                                   onChangeRest={(restSeconds) =>
                                     updateEditSet(groupIndex, setIndex, { restSeconds })
                                   }
+                                  drops={setDraft.drops}
+                                  onChangeDrops={(drops) => updateEditSet(groupIndex, setIndex, { drops })}
+                                  newDrop={() => newDrop(group.sets, setIndex, nextEditId)}
                                 />
                               ))}
 
@@ -597,6 +612,8 @@ export default function HistorialScreen() {
                           <SupersetBlock
                             key={`group-${entry.groupId}`}
                             showEmptyRest
+                            nextId={nextEditId}
+                            dropsOnEverySet
                             members={members}
                             disabled={editSaving}
                             onChangeUnit={(memberIndex, unit) =>

@@ -33,7 +33,7 @@ function list(items: string[]): string {
 // Nombre de un entreno sin rutina, según las series efectivas de cada músculo
 // principal. Se calcula al enseñarlo: no se guarda, así que editarlo lo actualiza.
 export function freeWorkoutLabel(sets: Workout["sets"], exerciseById: Map<number, Exercise>): WorkoutLabel {
-  const working = sets.filter((s) => !s.is_warmup);
+  const working = sets.filter((s) => !s.is_warmup && !s.is_drop);
   // En el orden en que se entrenaron.
   const count = new Map<string, number>();
   for (const set of working.length > 0 ? working : sets) {

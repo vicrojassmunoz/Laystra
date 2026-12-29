@@ -85,5 +85,11 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Se ven la comparación con los 7 días anteriores, la carrera de 8 semanas y los récords
 - [ ] El atleta sale entero y bien teñido; al tocar un músculo se enciende en marfil y al repetir se apaga
 
+## Dropsets y entreno libre (2026-12-29)
+- [ ] Añadir dos bajadas con el teclado abierto: el botón responde al primer toque
+- [ ] "Añadir serie" copia las bajadas con su peso; el descanso cuenta desde la última
+- [ ] Cerrar la app a mitad y reabrir: siguen las bajadas
+- [ ] Al completar un entreno libre, el cierre dice "Empuje" (o lo que toque) y "Libre: …"
+
 ## Tacto (arrastrado del 2026-11-02)
 - [ ] Hápticos, pulsación de botones y modo oscuro se sienten bien

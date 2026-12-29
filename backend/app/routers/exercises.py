@@ -76,8 +76,10 @@ def _progress(exercise: models.Exercise, workouts: list[models.Workout]) -> Prog
         ]
         if not matching_sets:
             continue
+        # Las bajadas suman reps, pero la marca del día es de una serie principal.
+        main_sets = [s for s in matching_sets if not s.is_drop] or matching_sets
         best = max(
-            matching_sets,
+            main_sets,
             key=lambda workout_set: to_kg(
                 workout_set.weight, workout_set.unit or exercise.unit
             ),
@@ -90,7 +92,7 @@ def _progress(exercise: models.Exercise, workouts: list[models.Workout]) -> Prog
                 total_reps=sum(s.reps for s in matching_sets),
                 unit=best.unit or exercise.unit,
                 best_set_volume_kg=max(
-                    to_kg(s.weight, s.unit or exercise.unit) * s.reps for s in matching_sets
+                    to_kg(s.weight, s.unit or exercise.unit) * s.reps for s in main_sets
                 ),
             )
         )

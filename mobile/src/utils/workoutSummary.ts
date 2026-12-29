@@ -1,6 +1,6 @@
 import { Exercise } from "../types/exercise";
 import { Workout, WorkoutSet } from "../types/workout";
-import { formatWeight, parseIso } from "./format";
+import { formatSetLine, formatWeight, parseIso } from "./format";
 import { toKg } from "./weightUnit";
 
 // Series seguidas con el mismo peso.
@@ -10,6 +10,8 @@ type SetRun = {
   warmup: boolean;
   // Es el peso más alto del ejercicio en ese entreno.
   top: boolean;
+  // Bajadas de un dropset ("25 kg × 8"): la serie va sola en su tramo.
+  drops?: string[];
 };
 
 export type ExerciseSummary = {
@@ -38,10 +40,23 @@ export function summarizeByExercise(
     const runs: SetRun[] = [];
     // El calentamiento va primero, separado de las series efectivas.
     for (const set of [...own.filter((s) => s.is_warmup), ...working]) {
+      const previous = runs[runs.length - 1];
+      if (set.is_drop && previous) {
+        const line = formatSetLine(set.weight, unitOf(set), set.reps);
+        if (previous.drops) {
+          previous.drops.push(line);
+        } else if (previous.reps.length > 1) {
+          // La serie con bajadas se separa de las iguales que llevaba delante.
+          runs.push({ ...previous, reps: [previous.reps.pop()!], drops: [line] });
+        } else {
+          previous.drops = [line];
+        }
+        continue;
+      }
       const weight = formatWeight(set.weight, unitOf(set));
       const warmup = !!set.is_warmup;
       const last = runs[runs.length - 1];
-      if (last && last.weight === weight && last.warmup === warmup) {
+      if (last && !last.drops && last.weight === weight && last.warmup === warmup) {
         last.reps.push(set.reps);
       } else {
         runs.push({ weight, reps: [set.reps], warmup, top: !warmup && toKg(set.weight, unitOf(set)) === topKg });
@@ -62,7 +77,7 @@ export function weightRecords(
     const best = new Map<number, number>();
     for (const set of sets) {
       const unit = set.unit ?? exerciseById.get(set.exercise_id)?.unit ?? "kg";
-      if (set.is_warmup || unit === "bw") continue;
+      if (set.is_warmup || set.is_drop || unit === "bw") continue;
       best.set(set.exercise_id, Math.max(best.get(set.exercise_id) ?? 0, toKg(set.weight, unit)));
     }
     return best;
@@ -84,7 +99,7 @@ export function workoutStats(workout: Workout): { exercises: number; sets: numbe
     (sum, s) => sum + toKg(s.weight, s.unit ?? "kg") * s.reps,
     0
   );
-  return { exercises, sets: working.length, volumeKg };
+  return { exercises, sets: working.filter((s) => !s.is_drop).length, volumeKg };
 }
 
 function capitalize(text: string): string {

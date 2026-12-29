@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 
 import { TOUCH, makeStyles, space, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
+import { DropDraft, lastDoneIndex, newDrop } from "../utils/drops";
 import { NO_PR, PrFlags } from "../utils/pr";
 import ExerciseMenu from "./ExerciseMenu";
 import SetRow from "./SetRow";
@@ -26,6 +27,8 @@ export type SetDraft = {
   restSeconds?: number | null;
   // Serie de calentamiento (ver utils/warmup.ts).
   warmup?: boolean;
+  // Bajadas de un dropset (ver utils/drops.ts).
+  drops?: DropDraft[];
 };
 
 export type SupersetBlockMember = {
@@ -56,6 +59,9 @@ type Props = {
   onToggleCollapse?: () => void;
   // Historial: ofrecer anotar el descanso aunque no se midiera.
   showEmptyRest?: boolean;
+  nextId: () => number;
+  // Historial: ofrecer bajadas en todas las series, no solo en la última hecha.
+  dropsOnEverySet?: boolean;
 };
 
 const useStyles = makeStyles(() => ({
@@ -92,6 +98,8 @@ export default function SupersetBlock({
   collapsed = false,
   onToggleCollapse,
   showEmptyRest = false,
+  nextId,
+  dropsOnEverySet = false,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -180,6 +188,13 @@ export default function SupersetBlock({
                       showEmptyRest={showEmptyRest}
                       onChangeRest={(restSeconds) => onChangeSet(memberIndex, roundIndex, { restSeconds })}
                       flags={prBySetId?.get(setDraft.id) ?? NO_PR}
+                      drops={setDraft.drops}
+                      onChangeDrops={(drops) => onChangeSet(memberIndex, roundIndex, { drops })}
+                      newDrop={
+                        dropsOnEverySet || lastDoneIndex(member.sets) === roundIndex
+                          ? () => newDrop(member.sets, roundIndex, nextId)
+                          : undefined
+                      }
                     />
                   );
                 })}

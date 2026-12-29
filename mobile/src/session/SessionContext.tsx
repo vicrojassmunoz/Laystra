@@ -152,7 +152,7 @@ function maxSetId(rows: ExerciseDraft[]): number {
   let max = 0;
   for (const row of rows) {
     for (const s of row.sets) {
-      max = Math.max(max, s.id);
+      max = Math.max(max, s.id, ...(s.drops ?? []).map((d) => d.id));
     }
   }
   return max;

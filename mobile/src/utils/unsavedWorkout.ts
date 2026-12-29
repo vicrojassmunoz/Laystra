@@ -1,5 +1,6 @@
 import type { ExerciseDraft, FormTarget } from "../session/SessionContext";
 import { WorkoutCreate, WorkoutSetCreate } from "../types/workout";
+import { dropSets } from "./drops";
 import { parseDecimalInput } from "./number";
 import { validSupersetGroups } from "./superset";
 
@@ -37,7 +38,7 @@ export function draftToWorkout(
     const { unit, superset_group: group, exercise_id } = row.exercise;
     for (const s of rowSets) {
       const typed = parseDecimalInput(s.weight);
-      sets.push({
+      const main: WorkoutSetCreate = {
         exercise_id,
         weight: (unit === "bw" ? (bodyKg ?? typed) : typed) ?? 0,
         reps: Number(s.reps),
@@ -46,7 +47,12 @@ export function draftToWorkout(
         rest_seconds: s.restSeconds ?? null,
         is_warmup: s.warmup ?? false,
         superset_group: group != null && validGroups.has(group) ? group : null,
-      });
+      };
+      // Como el peso vacío de la serie: a 0 antes que perder la bajada.
+      const drops = s.drops
+        ?.filter((d) => /^\d+$/.test(d.reps.trim()))
+        .map((d) => ({ ...d, weight: parseDecimalInput(d.weight) === null ? "0" : d.weight }));
+      sets.push(main, ...(dropSets({ ...s, drops }, main, bodyKg) ?? []));
     }
   }
   if (sets.length === 0) {

@@ -113,6 +113,10 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
 **Calentamiento:** tocar la etiqueta de la serie (`SetRow`) alterna `SetDraft.warmup`, que viaja como `is_warmup` por los mismos tres caminos que el descanso. No cuenta para PR, volumen, número de series, progreso ni "Guardar como rutina"; `utils/autofill` no le copia peso ni reparte el suyo, y `utils/warmup` numera las efectivas desde 1.
 
+**Dropsets (`utils/drops.ts`):** en el formulario las bajadas van dentro de su serie (`SetDraft.drops`), así las rondas de una super-serie siguen alineadas; al guardar, `dropSets` las convierte en filas `is_drop` detrás de ella por los mismos tres caminos, y `buildEditGroups` las vuelve a meter. "Añadir bajada" sale en la última serie hecha (en Historial, en todas); una serie nueva copia las bajadas de la anterior. Sin reps no se guardan. Apuntar una reinicia el descanso. Suman volumen, pero no cuentan como serie ni dan récord.
+
+**Nombre del entreno libre (`utils/workoutName.ts`):** `workoutLabel` da título, marca de libre y figura de un entreno guardado. Sin rutina, según las series efectivas por músculo principal: el 70 % de un tipo da "Empuje", "Tirón" o "Pierna" (o el músculo, si es uno solo); repartido, "Tren superior" o "Full body". No se guarda: se calcula al enseñarlo.
+
 **Entreno olvidado (`session/unsaved.ts`, `utils/unsavedWorkout.ts`):** un borrador caducado con series sin guardar no se descarta: se aparta en `laystra.unsaved.v1` y al abrir la app se pregunta si guardarlo con su fecha. Solo se borra al descartarlo o al guardarlo.
 
 **Añadir/Quitar ejercicio en sesión (`SesionScreen`):** `openAddExercise()` abre el paso `"add"` del picker (hoja "Añadir ejercicio"); `addExerciseToForm` añade un ejercicio con 1 serie vacía y `target_sets: 1` a `formRows` (también en sesión preparada). `removeExercise(index)` lo quita con confirmación si tiene series con reps (no aplica a bloques de superserie: ahí se quitan rondas). Ambos llaman a `touch()`.

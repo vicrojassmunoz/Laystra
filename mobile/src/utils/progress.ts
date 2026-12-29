@@ -23,7 +23,7 @@ export function buildOverviews(exercises: Exercise[], workouts: Workout[]): Over
   for (const workout of workouts) {
     for (const set of workout.sets) {
       const exercise = exerciseById.get(set.exercise_id);
-      if (!exercise || set.is_warmup) continue;
+      if (!exercise || set.is_warmup || set.is_drop) continue;
       const unit = set.unit ?? exercise.unit;
       const mark = { kg: toKg(set.weight, unit), weight: set.weight, unit, date: workout.date };
       const entry = acc.get(exercise.id);

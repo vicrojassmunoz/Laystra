@@ -12,6 +12,8 @@ export type WorkoutSetCreate = {
   rest_seconds?: number | null;
   // Calentamiento. Como el descanso: un PUT que no lo reenvíe lo borra.
   is_warmup?: boolean;
+  // Bajada de un dropset: sigue a su serie (ver utils/drops.ts).
+  is_drop?: boolean;
   superset_group: number | null;
 };
 

@@ -100,7 +100,9 @@ La figura se elige al crear o editar la rutina. Si no se elige, sale del nombre:
 | Pull | Heracles | "pull", "tirón", "espalda", "bíceps", "dominad…" |
 | Push | Atenea | "push", "empuje", "pecho", "hombro", "tríceps" |
 | Pierna o cardio | Corredores | "leg", "pierna", "cardio", "correr", "carrera" |
-| Libre | Cástor | sin rutina |
+| Libre, sin hacer o repartido | Cástor | sin rutina |
+
+Un entreno libre ya hecho se llama por lo que se entrenó ("Empuje", "Tirón", "Pecho") y lleva la figura de ese tipo. Debajo, la marca: "Libre: pecho, hombros y tríceps".
 
 Aquiles, Áyax, Hermes y Nike solo salen si se eligen.
 
@@ -127,6 +129,7 @@ Se usa entre series, con prisa: a la vista solo lo que se toca en cada serie.
 
 - Un ejercicio es su nombre, su unidad y sus series. Tocar la unidad (`ExerciseMenu`) abre la hoja para cambiarla o quitar el ejercicio.
 - Descanso: a la vista, −15 s, +15 s y Saltar. Los tiempos fijos salen al tocar el reloj.
+- Dropset: las bajadas van bajo su serie, con "Bajada" en el hueco del octógono. "Añadir bajada" sale solo en la última serie hecha.
 - Quitar una serie o una ronda es el icono de menos, en gris. El rojo queda para terminar sin guardar y descartar.
 - "Completar" es la acción principal, arriba y al final.
 
@@ -148,7 +151,7 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 - **El mes** (`MonthCalendar`): barniz negro de lado a lado en los dos modos, pegado a la cabecera, con sus entrenos y sus kilos. Cada día entrenado lleva el medallón de su rutina; los demás, su número, y los que faltan, más apagados. Hoy, subrayado en dorado. Con varios entrenos en un día, cuántos son.
 - Un mes cada vez: las flechas saltan a los que tienen entrenos. Así, al tocar un día el calendario no se mueve.
 - **El entreno**: el del día con marco marfil, pegado al calendario como el cuerpo de la vasija: greca, nombre y datos, su escena entera, greca y los ejercicios. Al entrar, el último.
-- **Los ejercicios** (`ExerciseBands`, también en Hoy): franjas negras y doradas alternas, con el peso a la derecha y los rayos al pie. Cada serie es el escudo de Atenea con sus reps de emblema, hombro con hombro como una falange. Campo marfil y "Récord" si ese día batió el peso de todos los anteriores; solo el aro, calentamiento. El peso corporal no hace récord aquí.
+- **Los ejercicios** (`ExerciseBands`, también en Hoy): franjas negras y doradas alternas, con el peso a la derecha y los rayos al pie. Cada serie es el escudo de Atenea con sus reps de emblema, hombro con hombro como una falange. Campo marfil y "Récord" si ese día batió el peso de todos los anteriores; solo el aro, calentamiento. Una serie con bajadas va sola en su fila, con ellas junto al escudo. El peso corporal no hace récord aquí.
 
 ## Cierre
 Al completar una sesión (`ClosingScreen`). De arriba abajo: rutina, series y tiempo, su escena, los kilos en grande, los récords y "Hecho".
