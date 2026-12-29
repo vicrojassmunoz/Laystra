@@ -51,15 +51,13 @@ export default function PickerOption({
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(() => ({
   row: {
     minHeight: TOUCH,
-    paddingVertical: space.md,
+    paddingVertical: space.sm,
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.separator,
   },
   pressed: { opacity: 0.6 },
   text: { flex: 1, gap: 1 },

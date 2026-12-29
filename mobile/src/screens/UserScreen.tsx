@@ -7,13 +7,16 @@ import { todayIsoDate } from "../api/today";
 import { exportWorkoutsCsv } from "../api/workouts";
 import { exportWaterCsv } from "../api/water";
 import PickerField from "../components/PickerField";
-import Avatar from "../components/profile/Avatar";
 import BodyProgress from "../components/profile/BodyProgress";
+import GoalPicker from "../components/profile/GoalPicker";
 import InjuriesSection from "../components/profile/InjuriesSection";
+import Portrait from "../components/profile/Portrait";
 import VersionSection from "../components/profile/VersionSection";
 import Button from "../components/ui/Button";
 import { Card, Section, SectionHeader } from "../components/ui/Card";
 import Chip from "../components/ui/Chip";
+import Icon from "../components/ui/Icon";
+import PressableScale from "../components/ui/PressableScale";
 import Row from "../components/ui/Row";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
@@ -22,7 +25,7 @@ import { API_BASE_URL } from "../config";
 import { useOfflineStatus } from "../offline/status";
 import { INACTIVITY_LABEL } from "../session/SessionContext";
 import { AppearancePreference, useAppearancePreference } from "../theme/appearance";
-import { makeStyles, space } from "../theme/theme";
+import { TOUCH, makeStyles, space, useTheme } from "../theme/theme";
 import { BodyMetric } from "../types/bodyMetric";
 import { showAlert } from "../utils/alert";
 import { dateLabel, dayLabel, num } from "../utils/format";
@@ -36,7 +39,7 @@ import {
   saveProfileName,
 } from "../utils/profilePhoto";
 import { REST_OPTIONS, formatRestLabel, useRestSeconds } from "../utils/restTimer";
-import { TRAINING_GOALS, goalInfo, useTrainingGoal } from "../utils/trainingGoal";
+import { useTrainingGoal } from "../utils/trainingGoal";
 import { shareCsv } from "../utils/shareCsv";
 
 type State =
@@ -53,10 +56,9 @@ const APPEARANCE_OPTIONS: { value: AppearancePreference; label: string }[] = [
 const VISIBLE_METRICS = 6;
 
 const useStyles = makeStyles(() => ({
-  header: { alignItems: "center", gap: space.md, paddingVertical: space.sm },
-  photoActions: { flexDirection: "row", gap: space.sm },
-  nameField: { alignSelf: "stretch" },
-  inline: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  // El retrato toca la cabecera.
+  content: { paddingTop: 0, gap: space.block },
+  remove: { width: TOUCH, height: TOUCH, marginRight: -space.md, alignItems: "center", justifyContent: "center" },
   twoCols: { flexDirection: "row", gap: space.sm },
   grow: { flex: 1 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
@@ -69,7 +71,8 @@ export default function UserScreen() {
   const navigation = useNavigation();
   const styles = useStyles();
   const { cachedAt } = useOfflineStatus();
-    const [appearance, setAppearance] = useAppearancePreference();
+  const { colors } = useTheme();
+  const [appearance, setAppearance] = useAppearancePreference();
   const [restSeconds, setRestSeconds] = useRestSeconds();
   const [trainingGoal, setTrainingGoal] = useTrainingGoal();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -214,35 +217,15 @@ export default function UserScreen() {
   const host = API_BASE_URL.replace(/^https?:\/\//, "");
 
   return (
-    <Screen>
-      <View style={styles.header}>
-        <Avatar uri={photoUri} name={name} />
-        <View style={styles.photoActions}>
-          <Button
-            title={photoUri ? "Cambiar foto" : "Elegir foto"}
-            variant="tinted"
-            size="compact"
-            onPress={() => void handlePickPhoto()}
-          />
-          {photoUri ? (
-            <Button
-              title="Quitar"
-              variant="plainDestructive"
-              size="compact"
-              onPress={() => void handleRemovePhoto()}
-            />
-          ) : null}
-        </View>
-        <TextField
-          style={styles.nameField}
-          value={name}
-          onChangeText={setName}
-          onEndEditing={() => void saveProfileName(name)}
-          placeholder="Tu nombre"
-          autoCorrect={false}
-          accessibilityLabel="Tu nombre"
-        />
-      </View>
+    <Screen contentStyle={styles.content}>
+      <Portrait
+        uri={photoUri}
+        name={name}
+        onName={setName}
+        onNameEnd={() => void saveProfileName(name)}
+        onPick={() => void handlePickPhoto()}
+        onRemove={() => void handleRemovePhoto()}
+      />
 
       <BodyProgress metrics={metrics} />
 
@@ -257,7 +240,7 @@ export default function UserScreen() {
       ) : null}
 
       {showForm ? (
-      <Card>
+      <Card rule={false}>
         <Txt variant="title3">Nueva medición</Txt>
         <PickerField mode="date" label="Fecha" value={date} required onChange={(d) => setDate(d ?? "")} />
         <View style={styles.twoCols}>
@@ -303,19 +286,21 @@ export default function UserScreen() {
 
       {metrics.length > 0 ? (
         <View>
-          <Section title="Mediciones">
+          <Section rule={false} title="Mediciones">
             {visible.map((metric) => (
               <Row
                 key={metric.id}
                 title={`${num(metric.weight)} kg`}
                 subtitle={`${dayLabel(metric.date)}${metric.body_fat_pct != null ? ` · ${num(metric.body_fat_pct)} % grasa` : ""}`}
                 value={
-                  <Button
-                    title="Borrar"
-                    variant="plainDestructive"
-                    size="compact"
+                  <PressableScale
                     onPress={() => confirmDelete(metric)}
-                  />
+                    accessibilityRole="button"
+                    accessibilityLabel={`Borrar la medición del ${dateLabel(metric.date)}`}
+                    boxStyle={styles.remove}
+                  >
+                    <Icon name="remove" size={20} color={colors.labelSecondary} />
+                  </PressableScale>
                 }
               />
             ))}
@@ -337,7 +322,7 @@ export default function UserScreen() {
 
       <View>
         <SectionHeader>Apariencia</SectionHeader>
-        <Card>
+        <Card rule={false}>
           <View style={styles.chips}>
             {APPEARANCE_OPTIONS.map((option) => (
               <Chip
@@ -353,26 +338,12 @@ export default function UserScreen() {
 
       <View>
         <SectionHeader>Objetivo</SectionHeader>
-        <Card>
-          <View style={styles.chips}>
-            {TRAINING_GOALS.map((goal) => (
-              <Chip
-                key={goal.value}
-                label={goal.label}
-                selected={trainingGoal === goal.value}
-                onPress={() => setTrainingGoal(goal.value)}
-              />
-            ))}
-          </View>
-          <Txt variant="footnote" tone="secondary">
-            {goalInfo(trainingGoal).detail} Marca los pesos y las reps que te sugiere la sesión.
-          </Txt>
-        </Card>
+        <GoalPicker value={trainingGoal} onChange={setTrainingGoal} />
       </View>
 
       <View>
         <SectionHeader>Descanso entre series</SectionHeader>
-        <Card>
+        <Card rule={false}>
           <View style={styles.chips}>
             {REST_OPTIONS.map((seconds) => (
               <Chip
@@ -389,7 +360,7 @@ export default function UserScreen() {
         </Card>
       </View>
 
-      <Section title="Ajustes">
+      <Section rule={false} title="Ajustes">
         <Row
           title="Objetivo de agua"
           onPress={() => navigation.navigate("Agua")}
@@ -403,7 +374,7 @@ export default function UserScreen() {
 
       <VersionSection />
 
-      <Section title="Tus datos" footer={`Servidor: ${host}\n${cachedAt ? `Copia sin conexión: ${formatDateTime(new Date(cachedAt))}` : "Sin copia para usar sin conexión"}`}>
+      <Section rule={false} title="Tus datos" footer={`Servidor: ${host}\n${cachedAt ? `Copia sin conexión: ${formatDateTime(new Date(cachedAt))}` : "Sin copia para usar sin conexión"}`}>
         <Row
           title="Exportar entrenos (CSV)"
           onPress={exporting ? undefined : () => void handleExport("workouts")}

@@ -1,9 +1,10 @@
-import { ReactNode } from "react";
+import { ReactNode, Ref } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ScrollViewInstance,
   StyleProp,
   View,
   ViewStyle,
@@ -30,11 +31,13 @@ const useStyles = makeStyles(({ colors }) => ({
 type Props = {
   children: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
+  // Para llevar el scroll a un sitio concreto.
+  scrollRef?: Ref<ScrollViewInstance>;
 };
 
 // Pantalla con scroll, fondo del tema y los insets que iOS espera. El título va
 // en la cabecera nativa (en línea, centrado), no en el cuerpo.
-export default function Screen({ children, contentStyle }: Props) {
+export default function Screen({ children, contentStyle, scrollRef }: Props) {
   const styles = useStyles();
 
   return (
@@ -44,6 +47,7 @@ export default function Screen({ children, contentStyle }: Props) {
       keyboardVerticalOffset={0}
     >
       <ScrollView
+        ref={scrollRef}
         style={styles.root}
         contentContainerStyle={[styles.content, contentStyle]}
         contentInsetAdjustmentBehavior="automatic"

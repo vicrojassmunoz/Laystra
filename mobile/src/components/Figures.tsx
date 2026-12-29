@@ -1,4 +1,4 @@
-import { Image, ImageSourcePropType, View } from "react-native";
+import { Image, ImageSourcePropType, View, useWindowDimensions } from "react-native";
 
 import { makeStyles, pigment, useTheme } from "../theme/theme";
 import { Figure } from "../utils/figure";
@@ -137,13 +137,34 @@ export function Scene({ figure, framed = true }: { figure: Figure; framed?: bool
   );
 }
 
+// La figura de una escena junto a un texto, apoyada abajo a la derecha. Va sobre
+// sceneGround: el borde de la imagen no se nota.
+export function Metope({ figure }: { figure: Figure }) {
+  const { width } = useWindowDimensions();
+  const { source, ratio } = SCENES[figure];
+  const box = Math.round(width * (width < 360 ? 0.48 : 0.56));
+  return (
+    <Image
+      source={source}
+      style={{
+        width: box,
+        height: box / ratio,
+        alignSelf: "flex-end",
+        // Su escena corta a Aquiles por la izquierda: girado, el corte cae en el borde de la pantalla.
+        transform: [{ scaleX: figure === "aquiles" ? -1 : 1 }],
+      }}
+      accessible={false}
+    />
+  );
+}
+
 // La letra del icono: la lambda ática, con forma de L.
-export function Letter({ size }: { size: number }) {
+export function Letter({ size, color }: { size: number; color?: string }) {
   const { colors } = useTheme();
   return (
     <Image
       source={require("../../assets/figuras/letra.png")}
-      style={{ width: size, height: size, tintColor: colors.tint }}
+      style={{ width: size, height: size, tintColor: color ?? colors.tint }}
       accessible={false}
     />
   );

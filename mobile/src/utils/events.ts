@@ -17,6 +17,14 @@ export function countdownLabel(days: number): string {
   return `pasó hace ${-days} días`;
 }
 
+// Lo que falta, como cifra: "12 días", "Mañana", "Hoy", "Hace 3 días".
+export function daysLabel(days: number): string {
+  if (days === 0) return "Hoy";
+  if (days === 1) return "Mañana";
+  if (days === -1) return "Ayer";
+  return days > 0 ? `${days} días` : `Hace ${-days} días`;
+}
+
 // Evento pendiente con fecha más cercano (hoy o futuro). null si no hay.
 export function nextEvent(goals: Goal[], todayIso: string): Goal | null {
   const upcoming = goals

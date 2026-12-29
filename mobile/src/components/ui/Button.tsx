@@ -41,6 +41,8 @@ type Props = {
   fullWidth?: boolean;
   // Solo icono (el título pasa a ser la etiqueta de accesibilidad).
   iconOnly?: boolean;
+  // Sobre barniz o dorado: texto y contorno de este color, igual en los dos modos.
+  color?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -56,13 +58,14 @@ export default function Button({
   disabled = false,
   fullWidth = false,
   iconOnly = false,
+  color,
   style,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
 
   const textColor =
-    variant === "filled"
+    color ? color : variant === "filled"
       ? colors.onTint
       : variant === "destructive" || variant === "plainDestructive"
         ? colors.danger
@@ -85,6 +88,7 @@ export default function Button({
         styles[variant],
         fullWidth && styles.full,
         iconOnly && styles.iconOnly,
+        color && variant === "tinted" ? { borderColor: color } : null,
         disabled && styles.disabled,
       ]}
     >

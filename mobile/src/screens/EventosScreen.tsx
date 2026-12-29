@@ -4,20 +4,23 @@ import { Pressable, View } from "react-native";
 
 import { createGoal, deleteGoal, fetchGoals, updateGoal } from "../api/goals";
 import { todayIsoDate } from "../api/today";
+import EventScene from "../components/EventScene";
+import { Medallion } from "../components/Figures";
+import Ornament from "../components/Ornament";
 import PickerField from "../components/PickerField";
 import Button from "../components/ui/Button";
 import CreateButton from "../components/ui/CreateButton";
-import { Card, SectionHeader } from "../components/ui/Card";
+import { Card } from "../components/ui/Card";
 import OctagonMark from "../components/ui/OctagonMark";
 import Screen, { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import { haptic } from "../motion/motion";
-import { makeStyles, space } from "../theme/theme";
+import { makeStyles, pigment, space } from "../theme/theme";
 import { Goal } from "../types/goal";
 import { showAlert } from "../utils/alert";
 import { dateLabel, num } from "../utils/format";
-import { countdownLabel, daysUntil } from "../utils/events";
+import { daysLabel, daysUntil, nextEvent } from "../utils/events";
 import { parseDecimalInput } from "../utils/number";
 
 type State =
@@ -203,51 +206,62 @@ export default function EventosScreen() {
   const done = goals.filter((g) => g.done);
   const today = todayIsoDate();
 
-  function renderGoal(goal: Goal) {
-    const days = goal.target_date ? daysUntil(goal.target_date, today) : null;
+  // Lo próximo lo cuenta la escena; en la lista, el resto.
+  const next = nextEvent(goals, today);
+  const rest = pending.filter((g) => g !== next);
+  const daysOf = (goal: Goal) => (goal.target_date ? daysUntil(goal.target_date, today) : null);
+  const detailOf = (goal: Goal) =>
+    [
+      goal.target_date ? dateLabel(goal.target_date) : null,
+      goal.target_value !== null ? `objetivo ${num(goal.target_value)}` : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+  // Casilla para cumplirlo (o deshacerlo) y, al tocar el resto de la fila, editarlo.
+  function renderGoal(goal: Goal, ink?: string) {
+    const days = daysOf(goal);
+    const detail = detailOf(goal);
+    const color = ink ? { color: ink } : undefined;
     return (
-      <Card key={goal.id}>
-        <View style={styles.goalRow}>
-          <Pressable
-            onPress={() => toggleDone(goal)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: goal.done }}
-            accessibilityLabel={goal.done ? "Marcar como pendiente" : "Marcar como completado"}
-            style={styles.toggle}
-          >
-            <OctagonMark filled={goal.done} size={32} />
-          </Pressable>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt
-              variant="headline"
-              tone={goal.done ? "secondary" : "label"}
-              style={goal.done ? { textDecorationLine: "line-through" } : undefined}
-            >
+      <View key={goal.id} style={styles.goalRow}>
+        <Pressable
+          onPress={() => toggleDone(goal)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: goal.done }}
+          accessibilityLabel={`${goal.text}, cumplido`}
+          style={styles.toggle}
+        >
+          <OctagonMark filled={goal.done} size={32} color={ink} />
+        </Pressable>
+        <Pressable
+          onPress={() => startEdit(goal)}
+          accessibilityRole="button"
+          accessibilityHint="Editar el evento"
+          style={({ pressed }) => [styles.goal, pressed && styles.pressed]}
+        >
+          <View style={styles.goalText}>
+            <Txt weight="700" style={color}>
               {goal.text}
             </Txt>
-            {goal.target_value !== null ? (
-              <Txt variant="subhead" tone="secondary" numeric>
-                Objetivo: {num(goal.target_value)}
-              </Txt>
-            ) : null}
-            {goal.target_date !== null && days !== null ? (
-              <Txt
-                variant="subhead"
-                tone={days < 0 && !goal.done ? "danger" : "secondary"}
-                numeric
-              >
-                {dateLabel(goal.target_date)} · {goal.done ? "completado" : countdownLabel(days)}
+            {detail ? (
+              <Txt variant="footnote" tone="secondary" numeric style={color}>
+                {detail}
               </Txt>
             ) : null}
           </View>
-          <Button title="Editar" variant="plain" size="compact" onPress={() => startEdit(goal)} />
-        </View>
-      </Card>
+          {days !== null && !goal.done ? (
+            <Txt variant="title3" numeric style={color}>
+              {daysLabel(days)}
+            </Txt>
+          ) : null}
+        </Pressable>
+      </View>
     );
   }
 
   return (
-    <Screen>
+    <Screen contentStyle={formOpen ? undefined : styles.content}>
       {formOpen ? (
         <Card rule={false}>
           <Txt variant="title3">{editingId !== null ? "Editar evento" : "Nuevo evento"}</Txt>
@@ -308,31 +322,69 @@ export default function EventosScreen() {
         </Txt>
       ) : null}
 
-      {goals.length === 0 && !formOpen ? (
-        <Card rule={false}>
-          <Txt variant="title3">Todavía no hay eventos</Txt>
-          <Txt variant="subhead" tone="secondary">
-            Apunta lo que viene (una competición, un peso para una fecha) y márcalo al cumplirlo.
-          </Txt>
-        </Card>
+      {/* Con el formulario abierto no se enseña la lista: se edita sin buscarlo. */}
+      {!formOpen ? (
+        <EventScene>
+          {next ? (
+            <>
+              <View accessible>
+                <Txt variant="subhead" style={styles.ivory}>
+                  Lo próximo
+                </Txt>
+                <Txt variant="largeTitle" numeric maxFontSizeMultiplier={1.3} style={styles.gold}>
+                  {daysLabel(daysOf(next) ?? 0)}
+                </Txt>
+                <Txt weight="700" style={styles.ivory}>
+                  {next.text}
+                </Txt>
+                <Txt variant="subhead" numeric style={styles.ivory}>
+                  {detailOf(next)}
+                </Txt>
+              </View>
+              <View style={styles.sceneActions}>
+                <Button title="Cumplido" size="compact" color={pigment.ivory} onPress={() => toggleDone(next)} />
+                <Button title="Editar" variant="plain" size="compact" color={pigment.ivory} onPress={() => startEdit(next)} />
+              </View>
+            </>
+          ) : (
+            <>
+              <Txt variant="title2" style={styles.gold}>
+                Nada a la vista
+              </Txt>
+              <Txt variant="subhead" style={styles.ivory}>
+                Una carrera, un viaje, un peso para una fecha.
+              </Txt>
+            </>
+          )}
+        </EventScene>
       ) : null}
 
-      {/* Con el formulario abierto no se enseña la lista: se edita sin buscarlo. */}
-      {!formOpen && pending.length > 0 ? (
-        <View style={{ gap: space.md }}>
-          <SectionHeader>{`Pendientes (${pending.length})`}</SectionHeader>
-          {pending.map(renderGoal)}
+      {!formOpen && rest.length > 0 ? (
+        <View style={styles.list}>
+          <Txt variant="title2" accessibilityRole="header">
+            Pendientes
+          </Txt>
+          {rest.map((goal) => renderGoal(goal))}
         </View>
       ) : null}
 
       {!formOpen ? (
-        <CreateButton title="Nuevo evento" empty={goals.length === 0} onPress={() => setCreating(true)} />
+        <CreateButton title="Nuevo evento" empty={pending.length === 0} onPress={() => setCreating(true)} />
       ) : null}
 
       {!formOpen && done.length > 0 ? (
-        <View style={{ gap: space.md }}>
-          <SectionHeader>{`Completados (${done.length})`}</SectionHeader>
-          {done.map(renderGoal)}
+        <View>
+          <View style={styles.done}>
+            <View style={styles.doneHead}>
+              {/* Nike, la victoria: guarda lo cumplido, como los récords en Análisis. */}
+              <Medallion figure="nike" size={72} onInk />
+              <Txt variant="title2" accessibilityRole="header" style={styles.ink}>
+                {done.length === 1 ? "Cumplido" : "Cumplidos"}
+              </Txt>
+            </View>
+            {done.map((goal) => renderGoal(goal, pigment.ink))}
+          </View>
+          <Ornament kind="rays" />
         </View>
       ) : null}
     </Screen>
@@ -340,6 +392,24 @@ export default function EventosScreen() {
 }
 
 const useStyles = makeStyles(() => ({
+  // La escena toca la cabecera.
+  content: { paddingTop: 0, gap: space.block },
+  ivory: { color: pigment.ivory },
+  gold: { color: pigment.gold },
+  ink: { color: pigment.ink },
+  sceneActions: { flexDirection: "row", alignItems: "center", gap: space.lg, marginTop: space.sm },
+  list: { gap: space.md },
   goalRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  goal: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", gap: space.md },
+  goalText: { flex: 1, gap: 1 },
+  pressed: { opacity: 0.6 },
+  done: {
+    marginHorizontal: -space.xxl,
+    paddingHorizontal: space.xxl,
+    paddingVertical: space.xxl,
+    gap: space.md,
+    backgroundColor: pigment.gold,
+  },
+  doneHead: { flexDirection: "row", alignItems: "center", gap: space.lg },
   toggle: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginLeft: -space.sm },
 }));

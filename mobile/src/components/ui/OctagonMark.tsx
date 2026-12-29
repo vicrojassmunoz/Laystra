@@ -17,10 +17,13 @@ export default function OctagonMark({
   label,
   filled,
   size = 44,
+  color,
 }: {
   label?: string;
   filled: boolean;
   size?: number;
+  // Sobre barniz o dorado, igual en los dos modos.
+  color?: string;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -29,7 +32,7 @@ export default function OctagonMark({
     <View style={[styles.box, box]}>
       <Image
         source={filled ? FILLED : OUTLINE}
-        style={[styles.shape, box, { tintColor: colors.tint }]}
+        style={[styles.shape, box, { tintColor: color ?? colors.tint }]}
         accessible={false}
       />
       {label ? (

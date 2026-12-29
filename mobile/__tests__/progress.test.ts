@@ -2,7 +2,7 @@ import { Exercise } from "../src/types/exercise";
 import { Workout } from "../src/types/workout";
 import { monthCells } from "../src/utils/calendar";
 import { weightRecords } from "../src/utils/workoutSummary";
-import { buildOverviews, gainLabel, topGain, weightSteps } from "../src/utils/progress";
+import { buildOverviews, filterGroups, gainLabel, topGain, weightSteps } from "../src/utils/progress";
 
 const exercise = (id: number, unit: string) => ({ id, name: `E${id}`, unit }) as Exercise;
 const workout = (id: number, date: string, sets: [number, number, boolean?][]) =>
@@ -29,6 +29,34 @@ test("la subida va de lo más pesado del primer día a la mejor marca", () => {
   expect(of(1).best).toMatchObject({ weight: 110, date: "2026-12-10" });
   expect(gainLabel(of(1))).toBe("+10 kg");
   expect(gainLabel(of(2))).toBe("+5 kg"); // el calentamiento no cuenta
+});
+
+test("una hoja por entreno, de más antiguo a más reciente, con baya al superar el peso", () => {
+  expect(of(1).leaves).toEqual([
+    { workoutId: 1, best: false, beaten: false },
+    { workoutId: 2, best: true, beaten: true },
+    { workoutId: 3, best: false, beaten: false },
+  ]);
+  // El peso corporal no da bayas y todas sus hojas valen igual.
+  expect(of(3).leaves).toEqual([
+    { workoutId: 1, best: true, beaten: false },
+    { workoutId: 3, best: true, beaten: false },
+  ]);
+});
+
+test("buscar encuentra por nombre, músculo o con erratas, y manda sobre el músculo elegido", () => {
+  const named = (id: number, name: string, muscle: string) =>
+    ({ id, name, unit: "kg", muscle_group_primary: muscle }) as Exercise;
+  const all = [named(1, "Press banca", "Pecho"), named(2, "Curl martillo", "Bíceps"), named(3, "Pullover", "Espalda")];
+  const ids = (query: string, muscle: string | null = null) =>
+    filterGroups(all, { query, muscle }).flatMap((g) => g.exercises.map((e) => e.id));
+  expect(ids("")).toEqual([1, 3, 2]);
+  expect(ids("", "Pecho")).toEqual([1]);
+  expect(ids("", "Core")).toEqual([1, 3, 2]); // sin ejercicios, como si no hubiera filtro
+  expect(ids("biceps")).toEqual([2]);
+  expect(ids("curl", "Pecho")).toEqual([2]);
+  expect(ids("pulover")).toEqual([3]);
+  expect(ids("zzzz")).toEqual([]);
 });
 
 test("el peso corporal no es una subida, y manda la proporción", () => {

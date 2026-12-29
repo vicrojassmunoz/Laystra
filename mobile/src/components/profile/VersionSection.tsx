@@ -23,7 +23,7 @@ export default function VersionSection() {
   }
 
   return (
-    <Section title="Versión" footer={appVersionLabel()}>
+    <Section rule={false} title="Versión" footer={appVersionLabel()}>
       {!Updates.isEnabled ? (
         // Expo Go y la web cargan el código del ordenador.
         <Row title="Buscar actualizaciones" subtitle="Solo en la app instalada" />

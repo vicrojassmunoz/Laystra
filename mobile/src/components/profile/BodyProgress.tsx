@@ -23,6 +23,9 @@ function trendText(chron: BodyMetric[]): string | null {
   return `${delta > 0 ? "Subiendo" : "Bajando"}: ${signed(delta)} kg en ${days} días`;
 }
 
+// Con menos mediciones la gráfica no dice más que la lista.
+const MIN_BARS = 6;
+
 // Bloque de progreso corporal del Perfil: peso actual, cambio desde la primera
 // medición, tendencia y gráfica del peso (reutiliza BarChart de Progreso). `metrics`
 // llega ordenado de más nueva a más vieja.
@@ -88,7 +91,7 @@ export default function BodyProgress({ metrics }: { metrics: BodyMetric[] }) {
         </Txt>
       ) : null}
 
-      {recent.length >= 3 ? (
+      {recent.length >= MIN_BARS ? (
         <BarChart
           bars={recent.map((m) => ({ value: m.weight }))}
           floor={floor}
