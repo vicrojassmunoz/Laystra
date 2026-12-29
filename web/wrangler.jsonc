@@ -1,0 +1,12 @@
+{
+  // Web estática en vicrojas.com/laystra. La ruta deja libre el resto del dominio
+  // y no toca laystra.vicrojas.com, que es el backend.
+  "name": "laystra-web",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "vicrojas.com/laystra", "zone_name": "vicrojas.com" },
+    { "pattern": "vicrojas.com/laystra/*", "zone_name": "vicrojas.com" }
+  ]
+}

@@ -6,6 +6,7 @@ Responsable senior en Python/FastAPI y nuevo en React Native: explica brevemente
 ## Stack y comandos
 - `backend/` (FastAPI, SQLAlchemy, SQLite, uv): `uv sync` · `uv run uvicorn app.main:app --reload --host 0.0.0.0`
 - `mobile/` (Expo SDK 58, TypeScript): `npm install` · `npx expo start` (`--web` solo para diseño)
+- `web/`: página estática de presentación (`vicrojas.com/laystra`, Cloudflare). Solo en `dev`; se publica con `npx wrangler@4 deploy` desde `web/`.
 - El iPhone llega al backend por la IP LAN (`mobile/.env` → `EXPO_PUBLIC_API_URL`), no por `localhost`.
 
 ## Verificación

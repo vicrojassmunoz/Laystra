@@ -22,6 +22,21 @@ El navegador se lanza con el ejecutable de **Helium** (`C:\Users\victo\AppData\L
 | `shoot-screen.mjs` | `node shoot-screen.mjs <carpeta> <light\|dark> <historial\|rutinas\|progreso\|analisis\|semana\|objetivos\|picker>` — flujos concretos (tarjeta abierta, edición, hoja…) |
 | `check-motion.mjs` | Comprueba en el DOM la escala al pulsar (0.97), la transición de las barras y que no haya errores de consola |
 
+## La página web (`web/`)
+
+Las capturas de la web salen de la app real con una base de datos inventada: nunca de la tuya.
+
+```
+cd backend && uv run python ../tools/visual/demo.py <ruta>/demo.db      # la ruta no puede existir
+LAYSTRA_DB_PATH=<ruta>/demo.db uv run uvicorn app.main:app --port 8010  # en backend/
+EXPO_PUBLIC_API_URL=http://localhost:8010 npx expo start --web --port 8082   # en mobile/
+cd tools/visual && node web.mjs [nombre]      # capturas/web/{claro,oscuro}/
+uv run --no-project --with pillow --with fonttools --with brotli python tools/visual/web_imagenes.py   # desde la raíz
+node tools/visual/web-revisar.mjs <carpeta>   # comprueba la página y crea compartir.jpg
+```
+
+Las cifras de los músculos están escritas a mano en `index.html`: si cambian las capturas, cópialas de Análisis.
+
 ## Cuidado
 
 - El `goBack` del navegador no vuelve atrás en la app: usa la flecha (`getByLabel(/back/i)`).

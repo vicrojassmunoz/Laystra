@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laystra, mi app para entrenar</title>
+<meta name="description" content="Rutinas, series, récords y hábitos en una app de iPhone pintada como una vasija griega.">
+<meta name="theme-color" content="#C9973F">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Laystra, mi app para entrenar">
+<meta property="og:description" content="Rutinas, series, récords y hábitos en una app de iPhone pintada como una vasija griega.">
+<meta property="og:url" content="https://vicrojas.com/laystra/">
+<meta property="og:image" content="https://vicrojas.com/laystra/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://vicrojas.com/laystra/">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="preload" href="fuentes/Piazzolla-Black.woff2" as="font" type="font/woff2" crossorigin>
+<script>if (matchMedia("(prefers-color-scheme: light)").matches) document.documentElement.dataset.tema = "claro";</script>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="oro portada">
+    <div class="ancho">
+      <div class="presentacion">
+        <h1>Laystra</h1>
+        <p>Mi app para entrenar. Apunto las series en el gimnasio y ella me cuenta cuánto he subido.</p>
+        <div class="tema" role="group" aria-label="Modo de las pantallas">
+          <button type="button" data-tema="claro" aria-pressed="false">Claro</button>
+          <button type="button" data-tema="oscuro" aria-pressed="true">Oscuro</button>
+        </div>
+      </div>
+      <img class="atenea" src="figuras/escena-atenea.webp" width="1200" height="860" alt="Atenea con casco y escudo, de una vasija griega">
+      <div class="captura alzada">
+          <img class="en-claro" src="capturas/inicio-claro.webp" width="780" height="1688" alt="Inicio de Laystra: hoy toca Tirón, con Heracles y el botón de empezar sesión">
+          <img class="en-oscuro" src="capturas/inicio-oscuro.webp" width="780" height="1688" alt="Inicio de Laystra: hoy toca Tirón, con Heracles y el botón de empezar sesión">
+        </div>
+    </div>
+    <div class="cenefa palmetas"></div>
+  </header>
+
+  <main>
+    <section class="bloque">
+      <div class="ancho sesion">
+        <div class="texto">
+          <h2>Entre serie y serie</h2>
+          <p>Peso, repeticiones y listo. El descanso empieza solo y, para la siguiente serie, me propone un peso según lo que hice el último día.</p>
+          <p>Al guardar, los kilos que he movido y los récords que han caído.</p>
+        </div>
+        <div class="par" tabindex="0" role="group" aria-label="Dos pantallas"><div class="captura">
+          <img class="en-claro" src="capturas/sesion-claro.webp" width="780" height="1688" loading="lazy" alt="Sesión en marcha: descanso en cuenta atrás y series de dominadas">
+          <img class="en-oscuro" src="capturas/sesion-oscuro.webp" width="780" height="1688" loading="lazy" alt="Sesión en marcha: descanso en cuenta atrás y series de dominadas">
+        </div>
+        <div class="captura">
+          <img class="en-claro" src="capturas/cierre-claro.webp" width="780" height="1688" loading="lazy" alt="Cierre del entreno: kilos totales y récords">
+          <img class="en-oscuro" src="capturas/cierre-oscuro.webp" width="780" height="1688" loading="lazy" alt="Cierre del entreno: kilos totales y récords">
+        </div></div>
+      </div>
+    </section>
+
+    <section class="barniz analisis">
+      <div class="ancho">
+        <div class="texto">
+          <h2>Los músculos de la semana</h2>
+          <p>Dorado, lo entrenado. Bronce, lo que falta. Toca un músculo.</p>
+          <ul class="musculos">
+          <li><button type="button" aria-pressed="false" data-musculo="piernas" class="entrenado"><b>Piernas</b><span>9 t, hace 5 días</span></button></li>
+          <li><button type="button" aria-pressed="false" data-musculo="pecho" class="entrenado"><b>Pecho</b><span>6 t, ayer</span></button></li>
+          <li><button type="button" aria-pressed="false" data-musculo="espalda" class="entrenado"><b>Espalda</b><span>4,7 t, hace 3 días</span></button></li>
+          <li><button type="button" aria-pressed="false" data-musculo="hombros" class="entrenado"><b>Hombros</b><span>1,6 t, ayer</span></button></li>
+          <li><button type="button" aria-pressed="false" data-musculo="triceps" class="entrenado"><b>Tríceps</b><span>1,6 t, ayer</span></button></li>
+          <li><button type="button" aria-pressed="false" data-musculo="biceps" class="entrenado"><b>Bíceps</b><span>560 kg, hace 3 días</span></button></li>
+          <li><button type="button" aria-pressed="false" data-musculo="core"><b>Core</b><span>Sin registros</span></button></li>
+          </ul>
+        </div>
+        <div class="atleta" role="img" aria-label="Atleta griego con halteras; los músculos entrenados, en dorado">
+          <i style="--m:url(figuras/atleta-cuerpo.webp)"></i>
+          <i class="pesas" style="--m:url(figuras/atleta-pesas.webp)"></i>
+          <i class="pieza entrenado" data-musculo="piernas" style="--m:url(figuras/atleta-piernas.webp)"></i>
+          <i class="pieza entrenado" data-musculo="pecho" style="--m:url(figuras/atleta-pecho.webp)"></i>
+          <i class="pieza entrenado" data-musculo="espalda" style="--m:url(figuras/atleta-espalda.webp)"></i>
+          <i class="pieza entrenado" data-musculo="hombros" style="--m:url(figuras/atleta-hombros.webp)"></i>
+          <i class="pieza entrenado" data-musculo="triceps" style="--m:url(figuras/atleta-triceps.webp)"></i>
+          <i class="pieza entrenado" data-musculo="biceps" style="--m:url(figuras/atleta-biceps.webp)"></i>
+          <i class="pieza" data-musculo="core" style="--m:url(figuras/atleta-core.webp)"></i>
+        </div>
+      </div>
+    </section>
+
+    <section class="oro progreso">
+      <div class="ancho">
+        <img class="jabali" src="figuras/heracles-jabali.webp" width="640" height="907" loading="lazy" alt="Heracles carga con el jabalí de Erimanto y el rey se esconde en una tinaja">
+        <div class="texto">
+          <h2>Cada sesión, una hoja</h2>
+          <p>Cada ejercicio es una rama de laurel que crece con los entrenos. Cuando supero mi peso, sale una baya.</p>
+        </div>
+        <div class="captura">
+          <img class="en-claro" src="capturas/ejercicio-claro.webp" width="780" height="1688" loading="lazy" alt="Progreso de press banca: 70 kilos y una rama de laurel con 25 sesiones">
+          <img class="en-oscuro" src="capturas/ejercicio-oscuro.webp" width="780" height="1688" loading="lazy" alt="Progreso de press banca: 70 kilos y una rama de laurel con 25 sesiones">
+        </div>
+      </div>
+      <div class="cenefa grecas"></div>
+    </section>
+
+    <section class="barniz historial">
+      <div class="ancho">
+        <div class="par" tabindex="0" role="group" aria-label="Dos pantallas"><div class="captura">
+          <img class="en-claro" src="capturas/historial-claro.webp" width="780" height="1688" loading="lazy" alt="Historial de diciembre: un calendario con la figura de cada entreno">
+          <img class="en-oscuro" src="capturas/historial-oscuro.webp" width="780" height="1688" loading="lazy" alt="Historial de diciembre: un calendario con la figura de cada entreno">
+        </div>
+        <div class="captura">
+          <img class="en-claro" src="capturas/escudos-claro.webp" width="780" height="1688" loading="lazy" alt="Un entreno por dentro: cada serie es un escudo con sus repeticiones">
+          <img class="en-oscuro" src="capturas/escudos-oscuro.webp" width="780" height="1688" loading="lazy" alt="Un entreno por dentro: cada serie es un escudo con sus repeticiones">
+        </div></div>
+        <div class="texto">
+          <h2>El mes entero de un vistazo</h2>
+          <p>Cada día entrenado lleva su figura. Dentro, cada serie es un escudo con sus repeticiones; si es de marfil, ese día hubo récord.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloque resto">
+      <h2 class="ancho">Y el resto del día</h2>
+      <ul class="tira" tabindex="0" aria-label="Más pantallas">
+        <li><div class="captura">
+          <img class="en-claro" src="capturas/rutinas-claro.webp" width="780" height="1688" loading="lazy" alt="Pantalla de rutinas: una franja por rutina, cada una con su figura">
+          <img class="en-oscuro" src="capturas/rutinas-oscuro.webp" width="780" height="1688" loading="lazy" alt="Pantalla de rutinas: una franja por rutina, cada una con su figura">
+        </div><h3>Rutinas</h3></li>
+        <li><div class="captura">
+          <img class="en-claro" src="capturas/agua-claro.webp" width="780" height="1688" loading="lazy" alt="Pantalla de agua: un ánfora que se llena hasta 1,75 litros de 2,5">
+          <img class="en-oscuro" src="capturas/agua-oscuro.webp" width="780" height="1688" loading="lazy" alt="Pantalla de agua: un ánfora que se llena hasta 1,75 litros de 2,5">
+        </div><h3>Agua</h3></li>
+        <li><div class="captura">
+          <img class="en-claro" src="capturas/habitos-claro.webp" width="780" height="1688" loading="lazy" alt="Pantalla de hábitos: agua, pasos, creatina y estirar">
+          <img class="en-oscuro" src="capturas/habitos-oscuro.webp" width="780" height="1688" loading="lazy" alt="Pantalla de hábitos: agua, pasos, creatina y estirar">
+        </div><h3>Hábitos</h3></li>
+        <li><div class="captura">
+          <img class="en-claro" src="capturas/eventos-claro.webp" width="780" height="1688" loading="lazy" alt="Pantalla de eventos: faltan 26 días para una carrera de 10 km">
+          <img class="en-oscuro" src="capturas/eventos-oscuro.webp" width="780" height="1688" loading="lazy" alt="Pantalla de eventos: faltan 26 días para una carrera de 10 km">
+        </div><h3>Eventos</h3></li>
+        <li><div class="captura">
+          <img class="en-claro" src="capturas/carrera-claro.webp" width="780" height="1688" loading="lazy" alt="Final de Análisis: las últimas semanas como una carrera y los récords del mes">
+          <img class="en-oscuro" src="capturas/carrera-oscuro.webp" width="780" height="1688" loading="lazy" alt="Final de Análisis: las últimas semanas como una carrera y los récords del mes">
+        </div><h3>Récords</h3></li>
+      </ul>
+    </section>
+
+    <section class="oro figuras">
+      <div class="ancho">
+        <h2>Las figuras existen</h2>
+        <p>Salen de fotos de cerámica griega de hace unos 2500 años, limpiadas y pasadas a colores planos.</p>
+        <ul>
+        <li><img src="figuras/medallon-atenea-oscuro.webp" width="360" height="360" loading="lazy" alt=""><div><h3>Atenea</h3><p>Ánfora panatenaica, hacia el 530&nbsp;a.&nbsp;C.</p><p>Met, Nueva York</p></div></li>
+        <li><img src="figuras/medallon-heracles-oscuro.webp" width="360" height="360" loading="lazy" alt=""><div><h3>Heracles</h3><p>Crátera del pintor de los Nióbidas, hacia el 460&nbsp;a.&nbsp;C.</p><p>Louvre, París</p></div></li>
+        <li><img src="figuras/medallon-aquiles-oscuro.webp" width="360" height="360" loading="lazy" alt=""><div><h3>Aquiles</h3><p>Ánfora de Exequias, hacia el 540&nbsp;a.&nbsp;C.</p><p>Museos Vaticanos</p></div></li>
+        <li><img src="figuras/medallon-ayax-oscuro.webp" width="360" height="360" loading="lazy" alt=""><div><h3>Áyax</h3><p>La misma ánfora, al otro lado del tablero</p><p>Museos Vaticanos</p></div></li>
+        <li><img src="figuras/medallon-nike-oscuro.webp" width="360" height="360" loading="lazy" alt=""><div><h3>Nike</h3><p>Lécito a la manera de Duris, hacia el 480&nbsp;a.&nbsp;C.</p><p>Met, Nueva York</p></div></li>
+        <li><img src="figuras/medallon-hermes-oscuro.webp" width="360" height="360" loading="lazy" alt=""><div><h3>Hermes</h3><p>Lécito del pintor de Titono, hacia el 480&nbsp;a.&nbsp;C.</p><p>Met, Nueva York</p></div></li>
+        </ul>
+      </div>
+      <div class="cenefa rayos"></div>
+    </section>
+  </main>
+
+  <footer class="bloque">
+    <div class="ancho">
+      <p class="firma">Hecha por Victor Rojas</p>
+      <a class="boton" href="https://github.com/vicrojassmunoz/Laystra">Ver el código en GitHub</a>
+      <p class="nota">Las pantallas son de la app real, con datos inventados.</p>
+      <p class="nota">Heracles y Cástor: fotografías de <a href="https://commons.wikimedia.org/wiki/File:Herakles_Niobid_krater_Louvre_G341.jpg">Jastrow</a>, <a href="https://creativecommons.org/licenses/by/2.5/deed.es">CC BY 2.5</a>, modificadas. Las demás figuras son de dominio público; <a href="https://github.com/vicrojassmunoz/Laystra/blob/main/mobile/assets/figuras/CREDITOS.md">aquí están todas</a>.</p>
+    </div>
+  </footer>
+
+  <script src="pagina.js"></script>
+</body>
+</html>

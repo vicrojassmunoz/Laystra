@@ -1,0 +1,142 @@
+/* Los mismos pigmentos y letras que la app (DESIGN.md). Esquinas rectas, colores planos. */
+@font-face { font-family: Piazzolla; src: url(fuentes/Piazzolla-Black.woff2) format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: Sofia; src: url(fuentes/SofiaSans-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: Sofia; src: url(fuentes/SofiaSans-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  --oro: #c9973f; --tinta: #110e09; --marfil: #f6e8cc; --bronce: #7a381c;
+  --margen: clamp(20px, 5vw, 64px);
+  --aire: clamp(64px, 9vw, 128px);
+  --movil: 300px;
+}
+[data-tema="oscuro"] { color-scheme: dark; --fondo: #110e09; --texto: #f6e8cc; --suave: #bbaa85; --borde: #c9973f; --canto: #c9973f; }
+[data-tema="claro"] { color-scheme: light; --fondo: #e9dcbf; --texto: #110e09; --suave: #5a4d34; --borde: #110e09; --canto: #110e09; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; background: var(--fondo); }
+body { background: var(--fondo); color: var(--texto); font: 500 1.125rem/1.5 Sofia, system-ui, sans-serif; overflow-x: hidden; }
+img { display: block; max-width: 100%; height: auto; }
+ul { list-style: none; padding: 0; }
+h1, h2, h3, .firma { font-family: Piazzolla, Georgia, serif; font-weight: 900; line-height: 1.1; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 4.2vw, 3.25rem); }
+h3 { font-size: 1.25rem; }
+p { text-wrap: pretty; }
+button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+.ancho { max-width: 1240px; margin-inline: auto; padding-inline: var(--margen); }
+.bloque { padding-block: var(--aire); }
+.oro { background: var(--oro); color: var(--tinta); }
+.barniz { background: var(--tinta); color: var(--marfil); }
+.texto { max-width: 27rem; }
+.texto h2 { margin-bottom: 20px; }
+.texto p + p { margin-top: 12px; }
+
+/* Cada pantalla es una pieza de Home: contorno y canto. */
+.captura { width: min(var(--movil), 100%); border: 1.5px solid var(--borde); border-bottom: 6px solid var(--canto); background: var(--fondo); }
+.oro .captura { border-color: var(--tinta); }
+.barniz .captura { border-color: var(--oro); }
+[data-tema="claro"] .en-oscuro, [data-tema="oscuro"] .en-claro { display: none; }
+
+/* Cenefas del ánfora: una pieza repetida, teñida. */
+.cenefa { position: relative; background: var(--oro); }
+.cenefa::before { content: ""; position: absolute; inset: 0; background: var(--tinta); -webkit-mask: var(--m) 50% 0 / auto 100% round; mask: var(--m) 50% 0 / auto 100% round; -webkit-mask-repeat: round no-repeat; mask-repeat: round no-repeat; }
+.palmetas { height: 84px; --m: url(figuras/palmeta.webp); border-top: 3px solid var(--tinta); }
+.grecas { height: 32px; --m: url(figuras/greca.webp); }
+.rayos { height: 56px; --m: url(figuras/rayo.webp); }
+
+/* Portada: Atenea y el móvil, de pie sobre las palmetas. */
+.portada .ancho { display: grid; grid-template-columns: minmax(0, 1fr) var(--movil); grid-template-rows: auto 1fr; column-gap: clamp(24px, 5vw, 80px); padding-top: clamp(32px, 5vw, 72px); }
+.presentacion { grid-area: 1 / 1; }
+h1 { font-size: clamp(4rem, 12vw, 9.5rem); line-height: .95; letter-spacing: -.02em; margin-left: -.03em; }
+.presentacion p { font-size: clamp(1.25rem, 1.8vw, 1.5rem); line-height: 1.35; max-width: 28rem; margin: 20px 0 28px; }
+.atenea { grid-area: 2 / 1; align-self: end; width: min(100%, 560px); }
+.alzada { grid-area: 1 / 2 / span 2; align-self: end; border-bottom: 0; }
+
+.tema { display: inline-flex; border: 1.5px solid var(--tinta); }
+.tema button { min-height: 44px; padding: 0 20px; font-weight: 700; }
+.tema [aria-pressed="true"] { background: var(--tinta); color: var(--marfil); }
+
+.par { display: contents; }
+.par .captura:last-child { margin-top: 72px; }
+
+.sesion { display: grid; grid-template-columns: minmax(0, 1fr) var(--movil) var(--movil); gap: clamp(24px, 4vw, 56px); align-items: center; }
+
+.analisis { border-block: 3px solid var(--oro); }
+.analisis .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: end; }
+.analisis .texto { padding-block: clamp(56px, 7vw, 96px); }
+.atleta { position: relative; aspect-ratio: 972 / 733; }
+.atleta i { position: absolute; inset: 0; background: var(--bronce); -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; mask: var(--m) 0 0 / 100% 100% no-repeat; transition: background-color .2s cubic-bezier(.23, 1, .32, 1); }
+.atleta .pesas { background: var(--marfil); }
+.atleta .entrenado { background: var(--oro); }
+.atleta .elegido { background: var(--marfil); }
+.musculos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin: 28px 0 0 -12px; }
+.musculos button { position: relative; width: 100%; min-height: 60px; padding: 8px 12px 8px 44px; text-align: left; line-height: 1.25; }
+.musculos button::before { content: ""; position: absolute; left: 12px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: var(--oro); clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+/* Hueco, sin entrenar: el mismo octógono con otro dentro. */
+.musculos button:not(.entrenado)::after { content: ""; position: absolute; left: 14px; top: 50%; width: 16px; height: 16px; margin-top: -8px; background: var(--tinta); clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+.musculos b, .musculos span { display: block; }
+.musculos span { font-size: .9375rem; color: #bbaa85; }
+.musculos [aria-pressed="true"] { background: #3a2e1a; }
+.musculos [aria-pressed="true"]::before { background: var(--marfil); }
+
+.progreso .ancho { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) var(--movil); gap: clamp(24px, 4vw, 64px); align-items: end; padding-top: var(--aire); }
+.progreso .texto { align-self: center; padding-bottom: 48px; }
+.progreso .captura { margin-bottom: var(--aire); }
+
+.historial .ancho { display: grid; grid-template-columns: var(--movil) var(--movil) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; padding-block: var(--aire); }
+[data-tema="oscuro"] .historial + .resto { padding-top: 0; }
+
+.tira { display: flex; gap: 24px; margin-top: 40px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: max(var(--margen), calc((100vw - 1240px) / 2 + var(--margen))); padding: 4px max(var(--margen), calc((100vw - 1240px) / 2 + var(--margen))) 24px; scrollbar-color: var(--borde) transparent; }
+.tira li { flex: none; width: 260px; scroll-snap-align: start; }
+.tira h3 { margin-top: 16px; }
+
+.figuras .ancho { padding-block: var(--aire) 72px; }
+.figuras .ancho > p { max-width: 34rem; margin-top: 16px; }
+.figuras ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 32px; margin-top: 48px; }
+.figuras li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: center; }
+.figuras li p { font-size: 1rem; line-height: 1.35; margin-top: 4px; }
+
+footer .ancho { display: grid; gap: 20px; justify-items: start; }
+.firma { font-size: 1.75rem; }
+.boton { display: inline-flex; align-items: center; min-height: 54px; padding: 0 28px; background: var(--texto); color: var(--fondo); font: 900 1.125rem Piazzolla, Georgia, serif; text-decoration: none; }
+.nota { font-size: 1rem; color: var(--suave); max-width: 44rem; }
+.nota:first-of-type { margin-top: 12px; }
+.nota a { color: inherit; text-underline-offset: 3px; }
+
+.boton, .tema button, .musculos button { transition: transform .12s cubic-bezier(.23, 1, .32, 1), opacity .12s; }
+.boton:active, .tema button:active, .musculos button:active { transform: scale(.97); opacity: .8; }
+@media (hover: hover) { .boton:hover { opacity: .88; } .nota a:hover { color: var(--texto); } .musculos button:hover { background: #241d12; } .musculos [aria-pressed="true"]:hover { background: #3a2e1a; } }
+
+@media (max-width: 1080px) {
+  :root { --movil: 270px; }
+  .sesion, .historial .ancho { grid-template-columns: var(--movil) var(--movil); justify-content: center; }
+  .sesion .texto, .historial .texto { grid-column: 1 / -1; max-width: 36rem; justify-self: start; }
+  .historial .texto { order: -1; }
+  .progreso .ancho { grid-template-columns: minmax(0, 1fr) var(--movil); }
+  .progreso .texto { grid-area: 1 / 1; align-self: start; padding-bottom: 0; }
+  .progreso .jabali { grid-area: 2 / 1; width: min(100%, 320px); }
+  .progreso .captura { grid-area: 1 / 2 / span 2; }
+  .figuras ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .portada .ancho, .analisis .ancho, .progreso .ancho { grid-template-columns: minmax(0, 1fr); }
+  .portada .ancho > *, .progreso .ancho > * { grid-area: auto; }
+  .atenea { order: 3; justify-self: center; width: 100%; margin-top: 32px; }
+  .alzada { order: 2; justify-self: center; border-bottom: 6px solid; margin-top: 36px; }
+  .palmetas { height: 65px; }
+  .sesion, .historial .ancho { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .par { display: flex; gap: 16px; margin-inline: calc(-1 * var(--margen)); padding: 0 var(--margen) 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--margen); scrollbar-color: var(--oro) transparent; }
+  .par .captura { flex: none; width: 260px; scroll-snap-align: start; }
+  .par .captura:last-child { margin-top: 0; }
+  .analisis .ancho { gap: 0; padding-inline: 0; }
+  .analisis .texto { padding: 56px var(--margen) 32px; max-width: none; }
+  .progreso .captura { justify-self: center; margin: 8px 0 0; }
+  .progreso .jabali { justify-self: center; width: 240px; }
+  .progreso .texto { order: -2; }
+  .progreso .captura { order: -1; }
+  .figuras ul { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 32px; }
+  .figuras li { grid-template-columns: 88px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .boton:active, .tema button:active, .musculos button:active { transform: none; } }
