@@ -83,6 +83,8 @@ const steady = Array.from({ length: 80 }, (_, n) => n)
     sets: workouts[0].sets.map((s, i) => ({ ...s, is_warmup: i === 5, reps: s.reps - ((n + i) % 4), weight: s.unit === "bw" ? s.weight : s.weight - Math.floor((n + 1) / 14) * 0.5 })),
   }));
 const exercises = await get("/exercises");
+// Un ejercicio de cada músculo, para ver el buscador completo.
+const allMuscles = [{ ...workouts[0], sets: [...new Map(exercises.map((e) => [e.muscle_group_primary, e])).values()].map((e, i) => ({ ...workouts[0].sets[0], id: i, exercise_id: e.id, unit: "kg", weight: 20, is_warmup: false, is_drop: false })) }];
 const curl = exercises.find((e) => e.name === "Curl martillo");
 // Un entreno libre de empuje con dropsets: [ejercicio, peso, reps, ¿bajada?].
 const freeSets = [
@@ -254,6 +256,11 @@ const REST = {
   "progreso-toque": [busyMonths, [text("Progreso"), text("Curl martillo"), label(/^mar 15 dic/)]],
   "progreso-abajo": [busyMonths, [text("Progreso"), text("Curl martillo"), down(420)]],
   "progreso-lleno": [busyMonths, [text("Progreso")]],
+  "progreso-musculo": [busyMonths, [text("Progreso"), down(330), label(/^Bíceps, /)]],
+  "progreso-buscar": [busyMonths, [text("Progreso"), (p) => p.getByLabel("Buscar ejercicio").click(), (p) => p.keyboard.type("remo")]],
+  "progreso-buscar-nada": [busyMonths, [text("Progreso"), (p) => p.getByLabel("Buscar ejercicio").click(), (p) => p.keyboard.type("zzzz")]],
+  "progreso-volver": [busyMonths, [text("Progreso"), label(/^Bíceps, /), label(/^Curl martillo, /), text("Todos")]],
+  "progreso-todos": [{ "/workouts": allMuscles }, [text("Progreso"), down(330)]],
   "progreso-lista": [busyMonths, [text("Progreso"), down(560)]],
   "progreso-pie": [busyMonths, [text("Progreso"), down(6000)]],
   "progreso-sube": [busyMonths, [text("Progreso"), text("Curl martillo")]],

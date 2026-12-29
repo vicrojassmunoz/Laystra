@@ -1,6 +1,6 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollViewInstance, View } from "react-native";
 
 import { fetchExercises } from "../api/exercises";
 import { fetchProgress } from "../api/progress";
@@ -16,7 +16,7 @@ import { makeStyles, pigment, space } from "../theme/theme";
 import { Exercise } from "../types/exercise";
 import { ProgressPoint, ProgressResponse } from "../types/progress";
 import { Workout } from "../types/workout";
-import { buildOverviews, gainLabel, topGain } from "../utils/progress";
+import { ProgressFilter, buildOverviews, gainLabel, topGain } from "../utils/progress";
 import { toKg } from "../utils/weightUnit";
 import { dateLabel, formatWeight } from "../utils/format";
 
@@ -51,6 +51,10 @@ export default function ProgressScreen() {
   const selectedRef = useRef<Exercise | null>(null);
   const [detail, setDetail] = useState<DetailState>({ status: "loading" });
   const requestRef = useRef(0);
+  // Aquí y no en la lista: al volver de un ejercicio sigue lo que buscabas.
+  const [filter, setFilter] = useState<ProgressFilter>({ query: "", muscle: null });
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const friezeY = useRef(0);
 
   const load = useCallback(() => {
     if (!hasDataRef.current) {
@@ -175,7 +179,7 @@ export default function ProgressScreen() {
   const top = topGain(overviews);
 
   return (
-    <Screen contentStyle={overviews.length > 0 ? [styles.content, styles.vase] : undefined}>
+    <Screen scrollRef={scrollRef} contentStyle={overviews.length > 0 ? [styles.content, styles.vase] : undefined}>
       {overviews.length === 0 ? (
         <Card rule={false}>
           <Txt variant="title3">Aún no hay datos</Txt>
@@ -209,7 +213,16 @@ export default function ProgressScreen() {
             )}
           </BoarScene>
 
-          <ExerciseFrieze overviews={overviews} onSelect={select} />
+          <View onLayout={(e) => (friezeY.current = e.nativeEvent.layout.y)}>
+            <ExerciseFrieze
+              overviews={overviews}
+              onSelect={select}
+              filter={filter}
+              onFilter={setFilter}
+              // Al buscar, el campo sube arriba para dejar sitio al teclado.
+              onSearch={(y) => scrollRef.current?.scrollTo({ y: friezeY.current + y - space.md, animated: true })}
+            />
+          </View>
         </>
       )}
     </Screen>

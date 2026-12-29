@@ -9,6 +9,7 @@ Desde la raíz del repo, con `uv run --no-project --with pillow python tools/fig
 | `medallones.py` | `mobile/assets/figuras` | Medallones y escenas de Aquiles, Áyax, Nike y Hermes |
 | `friso.py` | `mobile/assets/figuras` | Los cuatro cuadros del friso |
 | `atleta.py` | `mobile/assets/figuras` | El atleta de Análisis, cortado por músculos |
+| `musculos.py` | `mobile/assets/figuras` | Los medallones de músculo de Progreso (después de `atleta.py` y `corredor.py`) |
 | `anfora.py` | `mobile/assets/figuras` | El ánfora del agua: contorno e interior |
 | `bota.py` | `mobile/assets/figuras` | La bota alada de los pasos: contorno e interior |
 | `corredor.py` | `mobile/assets/figuras` | El corredor de las semanas de Análisis |

@@ -1,6 +1,8 @@
 import { Exercise } from "../types/exercise";
 import { ProgressPoint } from "../types/progress";
 import { Workout } from "../types/workout";
+import { findSimilar } from "./exerciseMatch";
+import { ExerciseGroup, filterExercises, groupExercisesByMuscle } from "./exercisePicker";
 import { formatWeight } from "./format";
 import { toKg } from "./weightUnit";
 
@@ -87,6 +89,20 @@ export function topGain(overviews: Overview[]): Overview | null {
   return overviews
     .filter((o) => gainLabel(o) !== null && o.first.kg > 0)
     .reduce<Overview | null>((top, o) => (top && ratio(top) >= ratio(o) ? top : o), null);
+}
+
+export type ProgressFilter = { query: string; muscle: string | null };
+
+// Lo que se ve en la lista: lo buscado (también por músculo, y perdonando erratas si no hay
+// nada exacto) o el músculo elegido. Escribir manda sobre el músculo.
+export function filterGroups(exercises: Exercise[], { query, muscle }: ProgressFilter): ExerciseGroup[] {
+  if (query.trim()) {
+    const exact = filterExercises(exercises, query);
+    return groupExercisesByMuscle(exact.length > 0 ? exact : findSimilar(exercises, query));
+  }
+  const groups = groupExercisesByMuscle(exercises);
+  // Un músculo que ya no tiene ejercicios no deja la lista vacía.
+  return groups.some((g) => g.label === muscle) ? groups.filter((g) => g.label === muscle) : groups;
 }
 
 export type WeightStep = { bodyweight: boolean; points: ProgressPoint[] };

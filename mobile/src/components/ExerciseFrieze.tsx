@@ -1,11 +1,13 @@
+import { useRef } from "react";
 import { Image, View, useWindowDimensions } from "react-native";
 
 import { makeStyles, pigment, space } from "../theme/theme";
 import { Exercise } from "../types/exercise";
 import { groupExercisesByMuscle } from "../utils/exercisePicker";
 import { formatWeight } from "../utils/format";
-import { Overview, SessionLeaf, gainLabel } from "../utils/progress";
+import { Overview, ProgressFilter, SessionLeaf, filterGroups, gainLabel } from "../utils/progress";
 import { BERRY, BERRY_X, LOWER, STEM, STEP, UPPER } from "./LaurelBranch";
+import ExerciseFinder from "./ExerciseFinder";
 import Ornament from "./Ornament";
 import PressableScale from "./ui/PressableScale";
 import Txt from "./ui/Txt";
@@ -80,37 +82,66 @@ function Sprig({ leaves, ink }: { leaves: SessionLeaf[]; ink: Ink }) {
 }
 
 // Tus ejercicios como el cuerpo de la vasija: una franja por músculo, negra y dorada por
-// turnos, y en cada ejercicio su mejor peso y su rama de laurel.
+// turnos bajo la del buscador, y en cada ejercicio su mejor peso y su rama de laurel.
 export default function ExerciseFrieze({
   overviews,
   onSelect,
+  filter,
+  onFilter,
+  onSearch,
 }: {
   overviews: Overview[];
   onSelect: (exercise: Exercise) => void;
+  filter: ProgressFilter;
+  onFilter: (filter: ProgressFilter) => void;
+  // Al empezar a buscar: a qué altura de este componente está el buscador.
+  onSearch: (y: number) => void;
 }) {
   const styles = useStyles();
   const byId = new Map(overviews.map((o) => [o.exercise.id, o]));
-  const groups = groupExercisesByMuscle(overviews.map((o) => o.exercise));
+  const all = overviews.map((o) => o.exercise);
+  const groups = filterGroups(all, filter);
+  const muscles = groupExercisesByMuscle(all).map((g) => ({ label: g.label, count: g.exercises.length }));
+  const { height } = useWindowDimensions();
+  const panelY = useRef(0);
+  const finderY = useRef(0);
+  const filtering = filter.query !== "" || filter.muscle !== null;
   const berries = overviews.some((o) => o.leaves.some((leaf) => leaf.beaten));
   return (
-    <View>
+    // Con pocos resultados la pantalla no se encoge: el buscador se queda donde estaba.
+    <View style={filtering ? { minHeight: height } : null}>
       <Ornament kind="palmette" />
+      <View
+        style={[styles.band, { backgroundColor: pigment.ink }]}
+        onLayout={(e) => (panelY.current = e.nativeEvent.layout.y)}
+      >
+        <View>
+          <Txt variant="title2" accessibilityRole="header" style={{ color: pigment.ivory }}>
+            Tus mejores pesos
+          </Txt>
+          <Txt variant="footnote" style={{ color: pigment.ivory }}>
+            {berries ? "Cada hoja es una sesión; cada baya, un peso superado." : "Cada hoja es una sesión."}
+          </Txt>
+        </View>
+        <ExerciseFinder
+          muscles={muscles}
+          muscle={filter.muscle}
+          onMuscle={(muscle) => onFilter({ query: "", muscle })}
+          query={filter.query}
+          onQuery={(query) => onFilter({ query, muscle: null })}
+          onFocus={() => onSearch(panelY.current + finderY.current)}
+          onLayout={(e) => (finderY.current = e.nativeEvent.layout.y)}
+        />
+        {groups.length === 0 ? (
+          <Txt style={{ color: pigment.ivory }}>{`Ningún ejercicio con registros para «${filter.query.trim()}».`}</Txt>
+        ) : null}
+      </View>
       {groups.map(({ label, exercises }, index) => {
-        const onInk = index % 2 === 0;
+        const onInk = index % 2 === 1; // la del buscador es negra
         const ink = onInk ? ON_INK : ON_GOLD;
         const color = { color: ink.text };
         return (
           <View key={label} style={[styles.band, { backgroundColor: onInk ? pigment.ink : pigment.gold }]}>
-            {index === 0 ? (
-              <View>
-                <Txt variant="title2" accessibilityRole="header" style={color}>
-                  Tus mejores pesos
-                </Txt>
-                <Txt variant="footnote" style={color}>
-                  {berries ? "Cada hoja es una sesión; cada baya, un peso superado." : "Cada hoja es una sesión."}
-                </Txt>
-              </View>
-            ) : null}
             <Txt variant="title3" accessibilityRole="header" style={{ color: onInk ? pigment.gold : pigment.ink }}>
               {label}
             </Txt>
