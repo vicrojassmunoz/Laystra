@@ -161,6 +161,11 @@ Sin filetes ni barras: los datos los cuenta el atleta de las halteras. Bloques a
 - El formulario sustituye a la lista. Borrar está dentro, al final.
 - Aquiles va girado: su escena lo corta por la izquierda, y así el corte cae en el borde de la pantalla.
 
+## Eventos
+- **La escena** (`EventScene`): Hermes, el mensajero, sobre barniz negro. Trae lo próximo, con los días que faltan de cifra protagonista, y se cumple o se edita ahí. Sin nada por delante: "Nada a la vista".
+- **Pendientes**: su casilla, el nombre y los días a la derecha. Tocar la fila edita. Lo pasado se dice en neutro ("Hace 3 días").
+- **Cumplidos**: panel dorado con Nike y rayos al pie, como los récords de Análisis. Sin tachar.
+
 ## Historial
 - **El mes** (`MonthCalendar`): barniz negro de lado a lado en los dos modos, pegado a la cabecera, con sus entrenos y sus kilos. Cada día entrenado lleva el medallón de su rutina; los demás, su número, y los que faltan, más apagados. Hoy, subrayado en dorado. Con varios entrenos en un día, cuántos son.
 - Un mes cada vez: las flechas saltan a los que tienen entrenos. Así, al tocar un día el calendario no se mueve.

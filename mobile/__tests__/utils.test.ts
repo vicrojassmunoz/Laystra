@@ -1,6 +1,6 @@
 import { computePrFlags } from "../src/utils/pr";
 import { equalizeSupersetRounds, groupBySuperset, validSupersetGroups } from "../src/utils/superset";
-import { countdownLabel, daysUntil } from "../src/utils/events";
+import { countdownLabel, daysLabel, daysUntil } from "../src/utils/events";
 import { formatDuration } from "../src/utils/duration";
 
 const row = (sets: [string, string][], unit = "kg") => ({
@@ -65,6 +65,7 @@ describe("dates and durations", () => {
   it("counts days across a month boundary", () => {
     expect(daysUntil("2027-01-02", "2026-12-30")).toBe(3);
     expect(countdownLabel(1)).toBe("falta 1 día");
+    expect([12, 1, 0, -1, -3].map(daysLabel)).toEqual(["12 días", "Mañana", "Hoy", "Ayer", "Hace 3 días"]);
   });
 
   it("formats durations", () => {

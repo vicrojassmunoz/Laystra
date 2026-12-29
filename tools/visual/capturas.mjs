@@ -163,6 +163,10 @@ const drinking = {
   "/water/history": [1750, 3000, 2250, 0, 2750, 3250, 1500].map((total_ml, i) => ({ date: daysAgo(i), total_ml })),
   "/habits/today": habitsToday.map((h) => (h.habit.kind === "water" ? { ...h, progress: 1750, target: 3000 } : h.habit.kind === "steps" ? { ...h, progress: 5200, target: 8000 } : h)),
 };
+const events = [
+  ["Media maratón de Salamanca", 12, null], ["Vuelta al gimnasio con Marta", 40, null], ["Peso corporal", 96, 75],
+  ["Revisión del fisio", -3, null], ["Aprender el pino", null, null], ["10 km del barrio", -40, null, true], ["Primera dominada", null, null, true],
+].map(([text, inDays, target_value, done = false], i) => ({ id: i + 1, text, target_value, target_date: inDays === null ? null : daysAgo(-inDays), done }));
 const HOME = {
   "01-home-sin-plan": [{}, []],
   "02-home-preparado": [planned, []],
@@ -278,6 +282,9 @@ const REST = {
     {},
     [text("Rutinas"), text(pull.name), text("Editar"), label("Cástor"), (p) => p.getByText("Figura", { exact: true }).scrollIntoViewIfNeeded()],
   ],
+  // Una rutina por figura, para ver el friso entero.
+  "17c-rutinas-todas": [{ "/routines": ["heracles", "atenea", "aquiles", "ayax"].map((figure, i) => ({ ...push, id: 50 + i, name: ["Tirón", "Empuje", "Fuerza", "Torso"][i], figure })) }, [text("Rutinas")]],
+  "17d-rutinas-todas": [{ "/routines": ["hermes", "nike", "corredor", "castor"].map((figure, i) => ({ ...push, id: 60 + i, name: ["Pierna y cardio", "Competición", "Carrera", "Todo el cuerpo"][i], figure })) }, [text("Rutinas")]],
   "20-progreso": [{}, [text("Progreso")]],
   "21-progreso-ejercicio": [{}, [text("Progreso"), text("Dominadas")]],
   "22-analisis": [analytics, [text("Análisis")]],
@@ -287,6 +294,9 @@ const REST = {
   "24-semana": [planned, [label("Planificar la semana")]],
   "25-semana-elegir": [planned, [label("Planificar la semana"), text("Jueves")]],
   "26-eventos": [{}, [text("Eventos")]],
+  "26b-eventos-llenos": [{ "/goals": events }, [text("Media maratón de Salamanca")]],
+  "26c-eventos-abajo": [{ "/goals": events }, [text("Media maratón de Salamanca"), down(3000)]],
+  "26d-eventos-editar": [{ "/goals": events }, [text("Media maratón de Salamanca"), text("Editar")]],
   "27-eventos-nuevo": [{}, [text("Eventos"), text("Nuevo evento")]],
   "28-habitos": [{}, [text("Hábitos")]],
   "28b-habitos-nuevo": [{}, [text("Hábitos"), text("Nuevo hábito")]],
