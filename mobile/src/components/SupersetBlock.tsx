@@ -5,7 +5,7 @@ import { WeightUnit } from "../types/exercise";
 import { Suggestion } from "../utils/suggest";
 import { DropDraft, lastDoneIndex, newDrop } from "../utils/drops";
 import { NO_PR, PrFlags } from "../utils/pr";
-import ExerciseMenu from "./ExerciseMenu";
+import ExerciseMenu, { ExercisePlan } from "./ExerciseMenu";
 import SetRow from "./SetRow";
 import Button from "./ui/Button";
 import { Card } from "./ui/Card";
@@ -32,6 +32,8 @@ export type SetDraft = {
   effort?: number | null;
   // Bajadas de un dropset (ver utils/drops.ts).
   drops?: DropDraft[];
+  // Reps que se buscan hoy (ver utils/plan.ts). No se guarda con el entreno.
+  target?: number;
 };
 
 export type SupersetBlockMember = {
@@ -41,6 +43,8 @@ export type SupersetBlockMember = {
   name: string;
   unit: WeightUnit;
   sets: SetDraft[];
+  // Objetivo de hoy (solo en Sesión).
+  plan?: ExercisePlan;
 };
 
 type Props = {
@@ -140,6 +144,7 @@ export default function SupersetBlock({
                 name={member.name}
                 unit={member.unit}
                 onChangeUnit={onChangeUnit ? (unit) => onChangeUnit(memberIndex, unit) : undefined}
+                plan={member.plan}
                 disabled={disabled}
               />
             </View>
@@ -195,6 +200,7 @@ export default function SupersetBlock({
                       onChangeRest={(restSeconds) => onChangeSet(memberIndex, roundIndex, { restSeconds })}
                       flags={prBySetId?.get(setDraft.id) ?? NO_PR}
                       hint={hints?.get(setDraft.id)}
+                      target={setDraft.target}
                       effort={setDraft.effort}
                       askEffort={!editEverySet && lastDoneIndex(member.sets) === roundIndex}
                       showEmptyEffort={editEverySet}

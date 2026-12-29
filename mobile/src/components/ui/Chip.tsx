@@ -21,11 +21,14 @@ const useStyles = makeStyles(({ colors }) => ({
 // Elegir una opción nueva da un "tick" háptico (un valor que cambia de paso).
 export default function Chip({
   label,
+  accessibilityLabel,
   selected = false,
   onPress,
   disabled = false,
 }: {
   label: string;
+  // Si la etiqueta sola no se entiende al leerla en voz alta ("2").
+  accessibilityLabel?: string;
   selected?: boolean;
   onPress: () => void;
   disabled?: boolean;
@@ -42,6 +45,7 @@ export default function Chip({
       }}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected, disabled }}
       hitSlop={{ top: 4, bottom: 4 }}
       boxStyle={[styles.chip, selected && styles.selected, disabled && styles.disabled]}

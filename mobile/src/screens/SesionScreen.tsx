@@ -29,7 +29,8 @@ import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import SessionBar from "../components/SessionBar";
 import SupersetBlock, { SetDraft } from "../components/SupersetBlock";
-import ExerciseMenu from "../components/ExerciseMenu";
+import ExerciseMenu, { ExercisePlan } from "../components/ExerciseMenu";
+import PlanForm from "../components/PlanForm";
 import { ExerciseDraft, FormTarget, useSession } from "../session/SessionContext";
 import { findNextSet } from "../liveActivity/content";
 import { haptic } from "../motion/motion";
@@ -40,7 +41,8 @@ import { Workout, WorkoutSetCreate } from "../types/workout";
 import { applySetPatch } from "../utils/autofill";
 import { keepsStartDay, sessionEnd } from "../utils/sessionDay";
 import { relatedAreas } from "../utils/injuryMap";
-import { DoneSet, Suggestion, buildSuggestHistory, suggest } from "../utils/suggest";
+import { Plan, applyPlan, clearPlan, planDraft, planOf, planSummary } from "../utils/plan";
+import { DoneSet, Suggestion, buildSuggestHistory, suggest, suggestPlan } from "../utils/suggest";
 import { useTrainingGoal } from "../utils/trainingGoal";
 import { useActiveInjuries } from "../utils/useActiveInjuries";
 import { secondaryHint } from "../utils/exercisePicker";
@@ -48,6 +50,7 @@ import { num } from "../utils/format";
 import { parseDecimalInput } from "../utils/number";
 import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags, parseReps } from "../utils/pr";
 import { restBefore } from "../utils/rest";
+import { getRestSeconds } from "../utils/restTimer";
 import { Closing, closingRecords } from "../utils/closing";
 import { workoutLabel } from "../utils/workoutName";
 import { workoutStats } from "../utils/workoutSummary";
@@ -241,6 +244,7 @@ const PICKER_TITLES = {
   target: "¿Qué vas a entrenar?",
   exercises: "Elige ejercicios",
   add: "Añadir ejercicio",
+  plan: "¿Qué vas a hacer?",
   "free-superset": "Elige ejercicios para la super-serie",
 } as const;
 
@@ -354,8 +358,11 @@ export default function SesionScreen() {
   // marcados) forman un bloque de super-serie para el entreno libre. Al
   // confirmar, vuelve a "exercises" (no cierra todo el picker).
   const [pickerStep, setPickerStep] = useState<
-    "target" | "exercises" | "free-superset" | "add" | null
+    "target" | "exercises" | "free-superset" | "add" | "plan" | null
   >(null);
+  // Ejercicios recién añadidos (posición en formRows) a los que falta preguntar qué se va a
+  // hacer. Ya están en el formulario: cerrar la hoja los deja sin objetivo.
+  const [planQueue, setPlanQueue] = useState<number[]>([]);
   const [addExerciseQuery, setAddExerciseQuery] = useState("");
   const [freeSelection, setFreeSelection] = useState<number[]>([]);
   // Búsqueda del picker de ejercicios de entreno libre, aparte de la del
@@ -760,7 +767,8 @@ export default function SesionScreen() {
     [pastWorkouts, exerciseById]
   );
 
-  // Sugerencia para la primera serie sin hacer de cada ejercicio (set.id -> sugerencia).
+  // Sugerencia para la primera serie sin hacer de cada ejercicio (set.id -> sugerencia);
+  // con objetivo, para todas las que queden.
   function buildHints(): Map<number, Suggestion> {
     const hints = new Map<number, Suggestion>();
     if (state.status !== "ready" || submitted || skipped) {
@@ -771,6 +779,10 @@ export default function SesionScreen() {
       sets.flatMap((set) => {
         const reps = parseReps(set.reps);
         const weight = exercise.unit === "bw" ? bodyKg : parseDecimalInput(set.weight);
+        const dropSets = (set.drops ?? []).flatMap((d) => {
+          const [w, r] = [parseDecimalInput(d.weight), parseReps(d.reps)];
+          return w && r ? [{ weight: w, reps: r }] : [];
+        });
         return set.warmup || !reps || weight === null
           ? []
           : [{
@@ -780,6 +792,8 @@ export default function SesionScreen() {
               reps,
               effort: set.effort ?? null,
               drops: set.drops?.filter((d) => d.reps.trim() !== "").length ?? 0,
+              dropSets,
+              rest: set.restSeconds ?? null,
             }];
       })
     );
@@ -787,9 +801,10 @@ export default function SesionScreen() {
     for (const { exercise: planned, sets } of formRows) {
       const exercise = exerciseById.get(planned.exercise_id);
       const next = sets.find((s) => !s.warmup && s.reps.trim() === "");
-      if (!exercise || !next || seen.has(exercise.id)) continue;
+      const hasPlan = sets.some((s) => !s.warmup && s.target !== undefined);
+      if (!exercise || (!next && !hasPlan) || seen.has(exercise.id)) continue;
       seen.add(exercise.id);
-      const hint = suggest({
+      const input = {
         exercise,
         unit: planned.unit,
         history: suggestHistory,
@@ -798,13 +813,35 @@ export default function SesionScreen() {
         goal: trainingGoal,
         bodyKg,
         today: state.data.date,
+        restSeconds: getRestSeconds(),
         injuredAreas: relatedAreas(exercise, injuries),
-      });
-      if (hint) hints.set(next.id, hint);
+      };
+      if (hasPlan) {
+        const typed = (draft: { weight: string; reps: string }) => ({
+          weight: planned.unit === "bw" ? bodyKg : parseDecimalInput(draft.weight),
+          reps: parseReps(draft.reps),
+        });
+        const planHints = suggestPlan(
+          input,
+          sets
+            .filter((s) => !s.warmup)
+            .map((s) => ({
+              id: s.id,
+              target: s.target,
+              ...typed(s),
+              drops: (s.drops ?? []).map((d) => ({ target: d.target, ...typed(d) })),
+            }))
+        );
+        planHints.forEach((hint, id) => hints.set(id, hint));
+        continue;
+      }
+      const hint = suggest(input);
+      if (hint && next) hints.set(next.id, hint);
     }
     return hints;
   }
   const hints = buildHints();
+  const planRow: ExerciseDraft | undefined = formRows[planQueue[0]];
 
   function updateSet(exerciseIndex: number, setIndex: number, patch: Partial<SetDraft>) {
     // Asistencia en sesión: cualquier edición cuenta como actividad (reprograma
@@ -859,17 +896,76 @@ export default function SesionScreen() {
         // La fila nueva hereda el peso de la última serie efectiva (si la
         // hay y no está vacía) -- el mismo ejercicio suele pesar lo mismo en
         // todas sus series, así que ahorra tener que volver a escribirlo.
-        const lastWeight = lastWorkingWeight(row.sets);
+        // Con objetivo hereda las reps que se buscan, y el peso sale de la sugerencia.
+        const target = [...row.sets].reverse().find((s) => !s.warmup)?.target;
+        const lastWeight = target === undefined ? lastWorkingWeight(row.sets) : "";
+        const { drops } = inheritedDrops(row.sets, nextSetId);
 
         return {
           ...row,
           sets: [
             ...row.sets,
-            { id: nextSetId(), weight: lastWeight, reps: "", ...inheritedDrops(row.sets, nextSetId) },
+            {
+              id: nextSetId(),
+              weight: lastWeight,
+              reps: "",
+              ...(target === undefined ? {} : { target }),
+              ...(drops ? { drops: target === undefined ? drops : drops.map((d) => ({ ...d, weight: "" })) } : {}),
+            },
           ],
         };
       })
     );
+  }
+
+  // null = sin objetivo. En una super-serie se igualan las rondas de los demás.
+  function setPlan(exerciseIndex: number, plan: Plan | null) {
+    touch();
+    setFormRows((prev) =>
+      equalizeSupersetRounds(
+        prev.map((row, i) =>
+          i === exerciseIndex
+            ? { ...row, sets: plan ? applyPlan(row.sets, plan, nextSetId) : clearPlan(row.sets) }
+            : row
+        ),
+        (row) => row.exercise.superset_group,
+        (row) => row.sets,
+        (row, sets) => ({ ...row, sets }),
+        () => ({ id: nextSetId(), weight: "", reps: "" })
+      )
+    );
+  }
+
+  const neverDone = (exerciseId: number) => !suggestHistory.sessions.has(exerciseId);
+
+  // Objetivo en los tres puntos del ejercicio.
+  function exercisePlan(exerciseIndex: number): ExercisePlan {
+    const { exercise, sets } = formRows[exerciseIndex];
+    const plan = planOf(sets);
+    return {
+      summary: plan ? planSummary(plan) : null,
+      form: (close) => (
+        <PlanForm
+          initial={planDraft(sets)}
+          firstTime={neverDone(exercise.exercise_id)}
+          skipLabel={plan ? "Quitar objetivo" : "Cancelar"}
+          onSkip={() => {
+            if (plan) setPlan(exerciseIndex, null);
+            close();
+          }}
+          onDone={(next) => {
+            setPlan(exerciseIndex, next);
+            close();
+          }}
+        />
+      ),
+    };
+  }
+
+  // Pregunta qué se va a hacer con cada ejercicio recién añadido, uno detrás de otro.
+  function askPlans(indices: number[]) {
+    setPlanQueue(indices);
+    setPickerStep(indices.length > 0 ? "plan" : null);
   }
 
   function removeSet(exerciseIndex: number, setIndex: number) {
@@ -979,7 +1075,7 @@ export default function SesionScreen() {
     touch();
     // formRows es la fuente de verdad del formulario: formTarget.exercises no se toca.
     setFormRows((prev) => [...prev, ...buildDraft([item], nextSetId)]);
-    setPickerStep(null);
+    askPlans([formRows.length]);
   }
 
   // Quita un ejercicio entero del formulario (no de superseries: ahí se quitan rondas).
@@ -1122,7 +1218,7 @@ export default function SesionScreen() {
     setSubmitted(false);
     setSkipped(false);
     resetSession();
-    setPickerStep(null);
+    askPlans(exercises.map((_, i) => i));
   }
 
   // Descarta el entreno pre-rellenado de hoy (o el que se estuviera montando
@@ -1584,6 +1680,7 @@ export default function SesionScreen() {
                             unit={row.exercise.unit}
                             onChangeUnit={(unit) => changeRowUnit(exerciseIndex, unit)}
                             onRemove={() => removeExercise(exerciseIndex)}
+                            plan={exercisePlan(exerciseIndex)}
                             disabled={submitted || saving}
                           />
                         ) : null}
@@ -1616,6 +1713,7 @@ export default function SesionScreen() {
                               }
                               flags={prBySetId.get(setDraft.id) ?? NO_PR}
                               hint={hints.get(setDraft.id)}
+                              target={setDraft.target}
                               restSeconds={setDraft.restSeconds}
                               onChangeRest={(restSeconds) =>
                                 updateSet(exerciseIndex, setIndex, { restSeconds })
@@ -1656,6 +1754,7 @@ export default function SesionScreen() {
                   name: it.row.exercise.exercise_name,
                   unit: it.row.exercise.unit,
                   sets: it.row.sets,
+                  plan: exercisePlan(it.index),
                 }));
 
                 return (
@@ -1793,7 +1892,13 @@ export default function SesionScreen() {
               comentario en la declaración de pickerStep. */}
           <Sheet
             visible={pickerStep !== null}
-            title={pickerStep ? PICKER_TITLES[pickerStep] : ""}
+            title={
+              pickerStep === "plan" && planRow
+                ? planRow.exercise.exercise_name
+                : pickerStep
+                  ? PICKER_TITLES[pickerStep]
+                  : ""
+            }
             onClose={() => setPickerStep(pickerStep === "free-superset" ? "exercises" : null)}
           >
             {pickerStep === "target" && (
@@ -1843,6 +1948,26 @@ export default function SesionScreen() {
                 <SheetActions
                   onCancel={() => setPickerStep(null)}
                   done={{ count: freeSelection.length, min: 1, onPress: confirmFreeSelection }}
+                />
+              </>
+            )}
+
+            {pickerStep === "plan" && planRow && (
+              <>
+                <Txt variant="subhead" tone="secondary" style={{ marginBottom: space.md }}>
+                  {PICKER_TITLES.plan}
+                  {planQueue.length > 1 ? ` Quedan ${planQueue.length} ejercicios.` : ""}
+                </Txt>
+                <PlanForm
+                  key={planQueue[0]}
+                  initial={planDraft(planRow.sets)}
+                  firstTime={neverDone(planRow.exercise.exercise_id)}
+                  skipLabel="Sin objetivo"
+                  onSkip={() => askPlans(planQueue.slice(1))}
+                  onDone={(plan) => {
+                    setPlan(planQueue[0], plan);
+                    askPlans(planQueue.slice(1));
+                  }}
                 />
               </>
             )}

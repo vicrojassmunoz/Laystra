@@ -18,7 +18,7 @@ export default function HintLine({ hint, onUse }: { hint: Suggestion; onUse?: ()
       onPress={onUse}
       disabled={!onUse}
       accessibilityRole={onUse ? "button" : "text"}
-      accessibilityLabel={`Sugerencia: ${line}. ${hint.why}${onUse ? " Usar este peso" : ""}`}
+      accessibilityLabel={`Sugerencia: ${line}.${hint.why ? ` ${hint.why}` : ""}${onUse ? " Usar este peso" : ""}`}
       hitSlop={{ top: 6, bottom: 6 }}
       boxStyle={styles.line}
     >
@@ -26,7 +26,7 @@ export default function HintLine({ hint, onUse }: { hint: Suggestion; onUse?: ()
         <Txt variant="footnote" weight="700" tone={onUse ? "tint" : "label"} numeric>
           {line}
         </Txt>
-        {`. ${hint.why}`}
+        {hint.why ? `. ${hint.why}` : null}
       </Txt>
     </PressableScale>
   );
