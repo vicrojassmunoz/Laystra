@@ -211,6 +211,7 @@ export function buildSuggestHistory(workouts: Workout[], exerciseById: Map<numbe
         drops: 0,
         rest: raw.rest_seconds ?? null,
         partner,
+        target: raw.target_reps ?? undefined,
         capacity: 1,
         fresh: 0,
       };

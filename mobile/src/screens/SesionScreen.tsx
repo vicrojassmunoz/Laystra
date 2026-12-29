@@ -42,7 +42,7 @@ import { Workout, WorkoutSetCreate } from "../types/workout";
 import { applySetPatch } from "../utils/autofill";
 import { keepsStartDay, sessionEnd } from "../utils/sessionDay";
 import { relatedAreas } from "../utils/injuryMap";
-import { Plan, applyPlan, clearPlan, planDraft, planOf, planSummary } from "../utils/plan";
+import { Plan, applyPlan, clearPlan, planDraft, planFields, planOf, planSummary } from "../utils/plan";
 import { DoneSet, Suggestion, buildSuggestHistory, suggest, suggestPlan } from "../utils/suggest";
 import { useTrainingGoal } from "../utils/trainingGoal";
 import { useActiveInjuries } from "../utils/useActiveInjuries";
@@ -67,6 +67,7 @@ import {
   lastDoneIndex,
   mapWeights,
   newDrop,
+  withSuggested,
 } from "../utils/drops";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 
@@ -871,6 +872,10 @@ export default function SesionScreen() {
       if (hint && hint.unit !== "bw" && current.weight.trim() === "") {
         patch = { ...patch, weight: num(hint.weight) };
       }
+      // Se apunta ahora: con la serie hecha, la sugerencia ya es otra.
+      if (hint && hint.unit !== "bw") {
+        patch = { ...patch, suggested: hint.weight };
+      }
       // Primera serie completada de una sesión "preparada": aquí arranca el
       // cronómetro (y con él la duración y el aviso de inactividad).
       if (sessionStartedAt === null) {
@@ -883,6 +888,13 @@ export default function SesionScreen() {
       setLastSetAt(Date.now());
       // Cuenta atrás de descanso (y su notificación); reinicia la anterior si la había.
       startRest();
+    }
+    if (patch.drops) {
+      const current = formRows[exerciseIndex]?.sets[setIndex];
+      const offered = current && hints.get(current.id);
+      if (offered && offered.unit !== "bw") {
+        patch = { ...patch, drops: withSuggested(current.drops, patch.drops, offered.drops) };
+      }
     }
     // Dropset: el descanso cuenta desde la última bajada.
     if (dropJustDone(formRows[exerciseIndex]?.sets[setIndex]?.drops, patch.drops)) {
@@ -1476,6 +1488,7 @@ export default function SesionScreen() {
           unit,
           rest_seconds: draft.restSeconds ?? null,
           effort: draft.warmup ? null : (draft.effort ?? null),
+          ...planFields(draft, unit),
           is_warmup: draft.warmup ?? false,
           superset_group: group != null && validGroups.has(group) ? group : null,
         };

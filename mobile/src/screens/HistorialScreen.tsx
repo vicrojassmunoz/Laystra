@@ -55,6 +55,7 @@ import {
   workoutStats,
 } from "../utils/workoutSummary";
 import { dropSets, inheritedDrops, newDrop } from "../utils/drops";
+import { planFields } from "../utils/plan";
 import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 import { makeStyles, pigment, space } from "../theme/theme";
 
@@ -293,11 +294,13 @@ export default function HistorialScreen() {
         // en TodayScreen -- el mismo ejercicio suele pesar lo mismo en todas
         // sus series.
         const lastWeight = lastWorkingWeight(group.sets);
+        // Lo que se buscaba aquel día no pasa a una serie nueva.
+        const { drops } = inheritedDrops(group.sets, nextEditId);
         return {
           ...group,
           sets: [
             ...group.sets,
-            { id: nextEditId(), weight: lastWeight, reps: "", ...inheritedDrops(group.sets, nextEditId) },
+            { id: nextEditId(), weight: lastWeight, reps: "", ...(drops ? { drops: drops.map(({ target: _, ...d }) => d) } : {}) },
           ],
         };
       })
@@ -432,6 +435,7 @@ export default function HistorialScreen() {
           unit: group.unit,
           rest_seconds: draft.restSeconds ?? null,
           effort: draft.warmup ? null : (draft.effort ?? null),
+          ...planFields(draft, group.unit),
           is_warmup: draft.warmup ?? false,
           superset_group:
             supersetGroup != null && validGroups.has(supersetGroup) ? supersetGroup : null,
@@ -626,7 +630,7 @@ export default function HistorialScreen() {
                                   onChangeEffort={(effort) => updateEditSet(groupIndex, setIndex, { effort })}
                                   drops={setDraft.drops}
                                   onChangeDrops={(drops) => updateEditSet(groupIndex, setIndex, { drops })}
-                                  newDrop={() => newDrop(group.sets, setIndex, nextEditId)}
+                                  newDrop={() => newDrop(group.sets, setIndex, nextEditId, false)}
                                 />
                               ))}
 

@@ -8,6 +8,7 @@ Historial de ítems que empezaron en [ROADMAP.md](ROADMAP.md) y ya están hechos
 
 - Super-serie en cualquier momento: al añadir ejercicios o desde los tres puntos de uno ya puesto. También en Historial, para agrupar lo ya apuntado.
 - Sugerencias: cuentan que el segundo ejercicio de una super-serie llega sin descanso, no bajan de un peso que hoy ha salido con margen y tienen en cuenta si se llegó a las reps buscadas.
+- Cada serie guarda las reps que se buscaban y el peso sugerido, para comparar con lo hecho.
 
 ---
 

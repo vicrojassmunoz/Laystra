@@ -50,8 +50,8 @@ Sin IA: un algoritmo calculado en el móvil, para que funcione sin conexión. De
 
 1. **Esfuerzo de cada serie** y 2. **sugerencias con objetivo en Perfil: publicados, sin probar en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `workout_sets.effort` (1-5, opcional); copia previa: `laystra-2026-12-29-previa-esfuerzo.db`.
    **Objetivo por ejercicio** (series, reps y bajadas al añadirlo o en sus tres puntos): **publicado, sin probar en el iPhone**; solo JS. Guardarlo en la rutina pediría una columna nueva: sin decidir.
-   **Ajuste con el entreno del 2026-12-29** (super-series, suelo de lo hecho hoy, reps buscadas): en `dev`, **sin publicar**; solo JS. Repitiendo ese entreno, el error medio del peso sugerido baja del 14 % al 10-11 % (31 series, las mismas con las que se ajustó).
-3. **Ajustar la fatiga al usuario:** pendiente, con 6-8 semanas de datos (hacia mediados de febrero de 2027). Las constantes de `utils/suggest.ts` (fatiga, descanso, arrastre de otros días, bajadas) son estimaciones. Todo se puede recalcular con los entrenos guardados, salvo el objetivo de cada ejercicio, que no se guarda. Se compara cada sugerencia con lo hecho y con "repite lo del último día"; si no lo mejora, sobra.
+   **Ajuste con el entreno del 2026-12-29** (super-series, suelo de lo hecho hoy, reps buscadas): en `dev`, **sin publicar**; solo JS. Repitiendo ese entreno, el error medio del peso sugerido baja del 14 % al 10-11 % (31 series, las mismas con las que se ajustó). Columnas nuevas `workout_sets.target_reps` y `suggested_weight`: **backend desplegado desde `dev`, sin pasar aún a `main`**; copia previa: `laystra-2026-12-29-previa-objetivo.db`. Se rellenan cuando se publique la app.
+3. **Ajustar la fatiga al usuario:** pendiente, con 6-8 semanas de datos (hacia mediados de febrero de 2027). Las constantes de `utils/suggest.ts` (fatiga, descanso, arrastre de otros días, bajadas) son estimaciones. Desde que se publiquen, cada serie lleva lo buscado y lo sugerido; las anteriores hay que recalcularlas. Se compara cada sugerencia con lo hecho y con "repite lo del último día"; si no lo mejora, sobra.
 
 ## La vasija (2026-12-23)
 

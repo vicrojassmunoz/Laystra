@@ -16,6 +16,9 @@ export type WorkoutSetCreate = {
   is_drop?: boolean;
   // Cuánto costó, de 1 a 5 (ver utils/effort.ts); null/omitido = sin anotar.
   effort?: number | null;
+  // Reps que se buscaban y peso que sugirió la app, en `unit` (ver utils/plan.ts).
+  target_reps?: number | null;
+  suggested_weight?: number | null;
   superset_group: number | null;
 };
 

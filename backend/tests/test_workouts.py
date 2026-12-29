@@ -16,6 +16,8 @@ _EXPORT_HEADER = [
     "warmup",
     "drop",
     "effort",
+    "target_reps",
+    "suggested_weight",
 ]
 
 
@@ -341,6 +343,8 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         "",
         "",
         "",
+        "",
+        "",
     ]
     assert rows[2] == [
         "2026-08-09",
@@ -349,6 +353,8 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         "5",
         "1",
         exercises[1]["unit"],
+        "",
+        "",
         "",
         "",
         "",
@@ -561,3 +567,20 @@ def test_effort_is_optional_saved_and_exported(client: TestClient) -> None:
     for invalid in (0, 6):
         rated["effort"] = invalid
         assert client.post("/workouts", json=payload).status_code == 422
+
+
+def test_target_reps_and_suggested_weight_are_saved_and_exported(client: TestClient) -> None:
+    exercise_id = client.get("/exercises").json()[0]["id"]
+    planned = {"exercise_id": exercise_id, "weight": 25, "reps": 8, "order": 0, "target_reps": 10, "suggested_weight": 22.5}
+    plain = {"exercise_id": exercise_id, "weight": 25, "reps": 7, "order": 1}
+    payload = {"date": "2026-08-09", "sets": [planned, plain]}
+
+    workout = client.post("/workouts", json=payload).json()
+    assert [(s["target_reps"], s["suggested_weight"]) for s in workout["sets"]] == [(10, 22.5), (None, None)]
+    rows = _parse_export_csv(client.get("/workouts/export").content)
+    assert [row[12:] for row in rows] == [["target_reps", "suggested_weight"], ["10", "22.5"], ["", ""]]
+
+    updated = client.put(f"/workouts/{workout['id']}", json=payload).json()
+    assert updated["sets"][0]["suggested_weight"] == 22.5
+    for field, invalid in (("target_reps", 0), ("suggested_weight", -1)):
+        assert client.post("/workouts", json={**payload, "sets": [{**planned, field: invalid}]}).status_code == 422

@@ -29,6 +29,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] Tres puntos > "Hacer super-serie" con un ejercicio ya empezado: no se pierde nada y la hoja se cierra sin bloquear la pantalla
 - [ ] "Separar la super-serie" deja cada ejercicio con sus series
 - [ ] Historial > Editar: agrupar dos ejercicios y guardar
+- [ ] Un entreno con objetivo se guarda bien (el CSV lleva `target_reps` y `suggested_weight`)
 
 ## Barra de Sesión en dos franjas (2026-12-29, publicada)
 - [ ] Con más de una hora de entreno, pausa, rojo y "Guardar" siguen en su fila
