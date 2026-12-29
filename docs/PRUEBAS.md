@@ -23,7 +23,7 @@ Build de referencia: EAS `preview` `552b388a` (1.3.0, 2026-12-23). La versión e
 - [ ] En Historial, cambiar una serie a PC pone tu peso corporal
 - [ ] Dejar series sin guardar, cerrar la app y abrirla al día siguiente: pregunta y guarda con la fecha de ayer
 
-## Barra de Sesión en dos franjas (2026-12-29, sin publicar)
+## Barra de Sesión en dos franjas (2026-12-29, publicada)
 - [ ] Con más de una hora de entreno, pausa, rojo y "Guardar" siguen en su fila
 - [ ] Un ejercicio de nombre largo ocupa dos líneas y "Serie 3 de 5" no se mueve
 - [ ] Con el teclado abierto queda sitio para la serie que se apunta
