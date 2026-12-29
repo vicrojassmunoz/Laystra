@@ -1,4 +1,4 @@
-# Handoff — estado de Laystra (2026-12-23)
+# Handoff — estado de Laystra (2026-12-29)
 
 Documento para arrancar una sesión nueva (humana o de Claude) con todo el contexto. Léelo antes de planificar. Complementa: [PRODUCT.md](../PRODUCT.md) (quién usa la app y por qué), [DESIGN.md](../DESIGN.md) (sistema visual y de movimiento), [ROADMAP.md](ROADMAP.md) (ideas), [CHANGELOG.md](CHANGELOG.md) (qué se entregó y cuándo), `mobile/docs/ARCHITECTURE.md` y `backend/docs/ARCHITECTURE.md` (detalle técnico).
 
@@ -11,7 +11,7 @@ Laystra es una app **personal** de progreso físico para iPhone (rutinas por dí
 | Qué | Dónde |
 |---|---|
 | Repo | `github.com/vicrojassmunoz/Laystra`. `dev` = desarrollo (único con `CLAUDE.md`, `docs/`, `PRODUCT.md`, `DESIGN.md`, `tools/`); `main` = solo `backend/`, `mobile/`, `.gitignore`, `.github/`, `README.md`, `LICENSE` y `docs/assets/` |
-| Último estado | `main` 3d83f47 (2026-12-26: crear un ejercicio en sesión ya no bloquea la pantalla; sin confirmar en el iPhone), por EAS Update sobre el build 1.3.0; el backend no cambió |
+| Último estado | `main` 8edc2b1 (2026-12-29: dropsets y nombre del entreno libre; sin probar en el iPhone), por EAS Update sobre el build 1.3.0 y con el backend desplegado |
 | Backend en producción | `https://laystra.vicrojas.com` — Docker Compose en el PC del dueño (FastAPI + SQLite) + Cloudflare Tunnel |
 | App instalada | Build EAS `preview` `552b388a` (1.3.0, anunciado el 2026-12-23; sustituye a `92f810ce`, 1.2.0). Los EAS Update nuevos solo llegan a la 1.3.0. Pruebas a medias ([PRUEBAS.md](PRUEBAS.md)) |
 | Desarrollo diario | backend local (`uv run uvicorn app.main:app --reload --host 0.0.0.0`) + Expo Go (SDK 58) o vista web (`npx expo start --web`) |
@@ -41,7 +41,7 @@ Spec en [V3.md](V3.md), resumen en [CHANGELOG.md](CHANGELOG.md). Comprobado el 2
 
 ## Dropsets y nombre del entreno libre (2026-12-29)
 
-En `dev`, **sin publicar ni probar en el iPhone**. Columna nueva `workout_sets.is_drop`: antes de desplegar, copia; el backend va antes que la app (uno viejo guardaría las bajadas como series normales). Sin cambios nativos: basta EAS Update. Los dropsets apuntados antes como series sueltas se quedan así (decisión del dueño).
+**Desplegado y publicado el 2026-12-29 por EAS Update, sin probar en el iPhone ([PRUEBAS.md](PRUEBAS.md)).** Columna nueva `workout_sets.is_drop`; copia previa: `laystra-2026-12-29-previa-bajadas.db`. Los dropsets apuntados antes como series sueltas se quedan así (decisión del dueño).
 
 ## La vasija (2026-12-23)
 
@@ -49,7 +49,7 @@ Rediseño completo en negro y dorado con figuras de cerámica real ([DESIGN.md](
 
 ## Pantallas con figuras, sin filetes (2026-12-23)
 
-Análisis (atleta y carrera), Agua (ánforas), Hoy, Hábitos, Semana, Progreso (jabalí y rama de laurel) e Historial (calendario y entrenos como vasijas). El descanso es Heracles recostado y los pasos, la bota alada de Hermes (Hábitos y Home). Solo JS e imágenes. **Publicado por EAS Update sin haberlo probado en el iPhone: hay animaciones nuevas y muchas imágenes teñidas ([PRUEBAS.md](PRUEBAS.md)).** Hay tres actualizaciones de la 1.3.0: pantallas, bota y, el 2026-12-26, el bloqueo al crear un ejercicio. Para volver a una anterior, elegirla con: `npx eas-cli update:republish --channel preview`. Si falla todo, volver a lo que trae el build: `npx eas-cli update:roll-back-to-embedded --channel preview --runtime-version 1.3.0 --platform ios`, desde `mobile/`.
+Análisis (atleta y carrera), Agua (ánforas), Hoy, Hábitos, Semana, Progreso (jabalí y rama de laurel) e Historial (calendario y entrenos como vasijas). El descanso es Heracles recostado y los pasos, la bota alada de Hermes (Hábitos y Home). Solo JS e imágenes. **Publicado por EAS Update sin haberlo probado en el iPhone: hay animaciones nuevas y muchas imágenes teñidas ([PRUEBAS.md](PRUEBAS.md)).** Hay cuatro actualizaciones de la 1.3.0: pantallas, bota, el bloqueo al crear un ejercicio (2026-12-26) y los dropsets (2026-12-29). Para volver a una anterior, elegirla con: `npx eas-cli update:republish --channel preview`. Si falla todo, volver a lo que trae el build: `npx eas-cli update:roll-back-to-embedded --channel preview --runtime-version 1.3.0 --platform ios`, desde `mobile/`.
 
 Siguen con filetes: Rutinas, Eventos, Perfil, Sesión (y la edición de Historial, que comparte formulario), el cierre y los selectores.
 
