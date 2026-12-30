@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Pressable, View } from "react-native";
 
 import { makeStyles, space, TOUCH, useTheme } from "../theme/theme";
@@ -10,6 +11,7 @@ import { Suggestion } from "../utils/suggest";
 import { formatWeightUnit } from "../utils/weightUnit";
 import EffortLine from "./EffortLine";
 import HintLine from "./HintLine";
+import OddRepsLine from "./OddRepsLine";
 import PrBadge from "./PrBadge";
 import RestLine from "./RestLine";
 import Button from "./ui/Button";
@@ -175,6 +177,7 @@ export default function SetRow({
           </Pressable>
         ) : null}
       </View>
+      {editable ? <OddRepsLine reps={reps} target={target} onChange={onChangeReps} /> : null}
       {tip && (tip.why || otherWeight) ? (
         <HintLine hint={tip} onUse={otherWeight ? () => onChangeWeight(String(tip.weight)) : undefined} />
       ) : null}
@@ -197,56 +200,61 @@ export default function SetRow({
         const dropHint = editable ? hint?.drops?.[index] : undefined;
         const name = `bajada ${index + 1}, ${text}`;
         return (
-          <View key={drop.id} style={styles.row}>
-            <View style={styles.dropMark} accessible={false}>
-              <Txt variant="caption" tone="secondary" numberOfLines={1} maxFontSizeMultiplier={1}>
-                Bajada
+          <Fragment key={drop.id}>
+            <View style={styles.row}>
+              <View style={styles.dropMark} accessible={false}>
+                <Txt variant="caption" tone="secondary" numberOfLines={1} maxFontSizeMultiplier={1}>
+                  Bajada
+                </Txt>
+              </View>
+              {unit === "bw" ? (
+                <LockedBodyweightLabel bodyWeightKg={bodyWeightKg} />
+              ) : (
+                <TextField
+                  style={styles.field}
+                  placeholder={dropHint ? num(dropHint) : formatWeightUnit(unit)}
+                  keyboardType="decimal-pad"
+                  value={drop.weight.replace(".", ",")}
+                  editable={editable}
+                  selectTextOnFocus
+                  onChangeText={(weight) => patchDrop(drop.id, { weight })}
+                  accessibilityLabel={`Peso, ${name}`}
+                />
+              )}
+              <Txt variant="callout" tone="tertiary">
+                ×
               </Txt>
-            </View>
-            {unit === "bw" ? (
-              <LockedBodyweightLabel bodyWeightKg={bodyWeightKg} />
-            ) : (
               <TextField
                 style={styles.field}
-                placeholder={dropHint ? num(dropHint) : formatWeightUnit(unit)}
-                keyboardType="decimal-pad"
-                value={drop.weight.replace(".", ",")}
+                placeholder={drop.target ? String(drop.target) : "reps"}
+                keyboardType="number-pad"
+                value={drop.reps}
                 editable={editable}
                 selectTextOnFocus
-                onChangeText={(weight) => patchDrop(drop.id, { weight })}
-                accessibilityLabel={`Peso, ${name}`}
+                onChangeText={(value) =>
+                  // Como en la serie: apuntar las reps acepta el peso en gris.
+                  patchDrop(drop.id, {
+                    reps: value,
+                    ...(dropHint && drop.weight.trim() === "" && value.trim() !== "" ? { weight: num(dropHint) } : {}),
+                  })
+                }
+                accessibilityLabel={`Repeticiones, ${name}`}
               />
-            )}
-            <Txt variant="callout" tone="tertiary">
-              ×
-            </Txt>
-            <TextField
-              style={styles.field}
-              placeholder={drop.target ? String(drop.target) : "reps"}
-              keyboardType="number-pad"
-              value={drop.reps}
-              editable={editable}
-              selectTextOnFocus
-              onChangeText={(value) =>
-                // Como en la serie: apuntar las reps acepta el peso en gris.
-                patchDrop(drop.id, {
-                  reps: value,
-                  ...(dropHint && drop.weight.trim() === "" && value.trim() !== "" ? { weight: num(dropHint) } : {}),
-                })
-              }
-              accessibilityLabel={`Repeticiones, ${name}`}
-            />
+              {editable ? (
+                <Pressable
+                  onPress={() => onChangeDrops?.(drops.filter((d) => d.id !== drop.id))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Quitar ${name}`}
+                  style={styles.remove}
+                >
+                  <Icon name="remove" size={22} color={colors.labelSecondary} />
+                </Pressable>
+              ) : null}
+            </View>
             {editable ? (
-              <Pressable
-                onPress={() => onChangeDrops?.(drops.filter((d) => d.id !== drop.id))}
-                accessibilityRole="button"
-                accessibilityLabel={`Quitar ${name}`}
-                style={styles.remove}
-              >
-                <Icon name="remove" size={22} color={colors.labelSecondary} />
-              </Pressable>
+              <OddRepsLine reps={drop.reps} target={drop.target} onChange={(value) => patchDrop(drop.id, { reps: value })} />
             ) : null}
-          </View>
+          </Fragment>
         );
       })}
       {newDrop && onChangeDrops && editable && done && !warmup ? (

@@ -411,3 +411,35 @@ test("un atleta simulado sigue el plan 12-10-8 sin quedarse corto de reps", () =
   expect(short.filter((s) => s > 0).length / short.length).toBeLessThan(0.3);
   expect(Math.max(...past.at(-1)!.sets.map((s) => s.weight))).toBeGreaterThan(44);
 });
+
+test("en otra máquina manda la serie de hoy, y al volver se recupera la de siempre", () => {
+  const mine = workout("2026-12-22", [PRESS, 25, 12, 4], [PRESS, 25, 11, 4]);
+  const other = workout("2026-12-26", [PRESS, 45, 12, 4], [PRESS, 45, 11, 4]);
+  const next = (past: Workout[], done: DoneSet[]) => plan(past, planned([12]), { done })[0]!.weight;
+  // Lo mismo que si nunca se hubiera hecho en la otra.
+  expect(next([mine], [did(PRESS, 45, 12, 4)])).toBe(next([], [did(PRESS, 45, 12, 4)]));
+  // Antes de la primera serie, la del último día; después, la que cuadre.
+  expect(next([mine, other], [])).toBeGreaterThanOrEqual(40);
+  expect(next([mine, other], [did(PRESS, 25, 12, 4)])).toBe(next([mine], [did(PRESS, 25, 12, 4)]));
+  expect(ask([mine], { done: [did(PRESS, 45, 12, 4)] })!.weight).toBeGreaterThanOrEqual(40);
+});
+
+test("una serie de tanteo no es otra máquina", () => {
+  const past = [workout("2026-12-22", [PRESS, 40, 12, 4], [PRESS, 40, 11, 4])];
+  const after = (effort: number | null) => plan(past, planned([12]), { done: [did(PRESS, 20, 12, effort)] })[0]!.weight;
+  expect(after(null)).toBeGreaterThan(after(5));
+});
+
+test("entre dos placas separadas, la más cercana si se pasa poco", () => {
+  const past = [workout("2026-12-22", [PRESS, 25, 15, 3], [PRESS, 32, 15, 3], [PRESS, 39, 12, 4], [PRESS, 45, 8, 4])];
+  // Tras 32 × 15 fácil, 12 reps no se quedan otra vez en 32.
+  expect(plan(past, planned([12]), { done: [did(PRESS, 32, 15, 2)] })[0]!.weight).toBe(39);
+});
+
+test("101 reps buscando 10 es una errata, no un récord", () => {
+  const past = (reps: number) => [workout("2026-12-22", [CURL, 14, 12, 4], [CURL, 14, reps, 4, { target_reps: 10 }])];
+  const next = (reps: number, done: DoneSet[] = []) => plan(past(reps), planned([10]), { exercise: CURL, done })[0]!;
+  expect(next(101)).toEqual(next(10));
+  const today = (reps: number) => next(10, [{ ...did(CURL, 14, reps, 4), target: 10 }]).weight;
+  expect(today(101)).toBe(today(10));
+});

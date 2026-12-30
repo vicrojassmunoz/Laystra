@@ -49,6 +49,13 @@ const SESSIONS = 5;
 const AGING = 0.6;
 // Lo de hoy frente al historial, en cuanto hay una serie hecha.
 const TODAY_SHARE = 0.7;
+// De un día a otro, la fuerza en la misma máquina cambia un 15 % como mucho. Pasado esto es
+// otra máquina (otro gimnasio, otra polea) y sus pesos no se pueden comparar.
+const OTHER_MACHINE = 1.3;
+// Con saltos grandes entre placas, cuánto se puede pasar del peso calculado la de arriba.
+const ROUND_UP = 1.06;
+// Hacer cinco veces las reps que se buscaban es una errata (101 por 10).
+const TYPO = 5;
 // Empujón para progresar: alrededor de una rep más que la última vez.
 const PROGRESS = 1.025;
 // Parón: desde tres semanas, medio punto por día, hasta un 15 %.
@@ -131,12 +138,14 @@ export type Suggestion = { weight: number; unit: string; reps: number; why: stri
 
 const reserveOf = (effort: number | null) => (effort === null ? UNKNOWN_RESERVE : (RESERVE[effort - 1] ?? UNKNOWN_RESERVE));
 
+const cleanReps = (reps: number, target?: number | null) => (target && reps >= target * TYPO ? target : reps);
+
 const missed = (set: DoneSet) => set.target !== undefined && set.reps < set.target;
 // Sin esfuerzo anotado, no llegar a las reps que se buscaban es ir al límite.
 const effortOf = (set: DoneSet) => set.effort ?? (missed(set) ? 5 : null);
 
 function strength(set: DoneSet): number {
-  return maxFrom(toKg(set.weight, set.unit), set.reps + reserveOf(effortOf(set)));
+  return maxFrom(toKg(set.weight, set.unit), cleanReps(set.reps, set.target) + reserveOf(effortOf(set)));
 }
 
 function overlap(before: Muscles | undefined, now: Muscles): number {
@@ -235,7 +244,7 @@ export function buildSuggestHistory(workouts: Workout[], exerciseById: Map<numbe
         exerciseId: raw.exercise_id,
         weight: raw.weight,
         unit: raw.unit ?? exercise?.unit ?? "kg",
-        reps: raw.reps,
+        reps: cleanReps(raw.reps, raw.target_reps),
         effort: raw.effort ?? null,
         drops: 0,
         rest: raw.rest_seconds ?? null,
@@ -322,13 +331,34 @@ function carryReason({ exercise, today }: Input, carry: { sets: number; from: st
   return `${ago === 1 ? "Ayer" : `El ${dateLabel(carry.from)}`} entrenaste ${muscle}.`;
 }
 
-// Fuerza en fresco (kg): el historial y, si ya hay series, lo de hoy. null = sin datos.
-function estimate(input: Input, sessions: Session[], mine: DoneSet[], push: boolean) {
+const comparable = (a: number, b: number) => Math.max(a, b) <= Math.min(a, b) * OTHER_MACHINE;
+
+// Fuerza en fresco de cada serie de hoy.
+function freshToday(input: Input, mine: DoneSet[]): number[] {
   const { exercise, exerciseById, done } = input;
   const carry = carried(exercise, input.today, input.history.days, exerciseById).sets;
+  return mine.map((set) => strength(set) / capacityFor(exercise, done.slice(0, done.indexOf(set)), exerciseById, carry, set.rest, set.partner));
+}
+
+// Los días hechos en la misma máquina: la del último día y, en cuanto hay series hoy, la que
+// cuadre con ellas. Vacío = la de hoy es nueva.
+function sameMachine(input: Input, sessions: Session[], mine: DoneSet[]): Session[] {
+  if (sessions.length === 0) return sessions;
+  const latest = sessions.filter((s) => comparable(best(s.sets), best(sessions[0].sets)));
+  if (mine.length === 0) return latest;
+  const today = Math.max(...freshToday(input, mine));
+  // Quedarse muy por debajo sin haber apretado es una serie de tanteo, no otra máquina.
+  const pushed = mine.some((s) => (effortOf(s) ?? 0) >= 4);
+  const fits = (s: Session) => comparable(best(s.sets), today) || (today < best(s.sets) && !pushed);
+  if (latest.some(fits)) return latest;
+  return sessions.filter(fits);
+}
+
+// Fuerza en fresco (kg): el historial y, si ya hay series, lo de hoy. null = sin datos.
+function estimate(input: Input, sessions: Session[], mine: DoneSet[], push: boolean) {
   const idle = sessions.length > 0 ? daysBetween(sessions[0].date, input.today) : 0;
   const paused = idle > BREAK_DAYS;
-  const strengths = mine.map((set) => strength(set) / capacityFor(exercise, done.slice(0, done.indexOf(set)), exerciseById, carry, set.rest, set.partner));
+  const strengths = freshToday(input, mine);
   // La última serie dice más que la primera, que muchas veces es de tanteo.
   const today = strengths.length > 0 ? faded([...strengths].reverse()) : null;
   if (sessions.length === 0) {
@@ -358,7 +388,8 @@ function provenToday(mine: DoneSet[], target: number): number {
   for (const set of [...mine].reverse()) {
     const effort = effortOf(set);
     if (effort === 5) break;
-    if (effort !== null && effort <= 3 ? set.reps >= target : set.reps > target) floor = Math.max(floor, set.weight);
+    const reps = cleanReps(set.reps, set.target);
+    if (effort !== null && effort <= 3 ? reps >= target : reps > target) floor = Math.max(floor, set.weight);
   }
   return floor;
 }
@@ -366,11 +397,12 @@ function provenToday(mine: DoneSet[], target: number): number {
 // null = no hay un día anterior con el que comparar.
 export function suggest(input: Input): Suggestion | null {
   const { exercise, unit, exerciseById, done, bodyKg, injuredAreas } = input;
-  const sessions = sessionsOf(input);
-  const last = sessions[0];
-  if (!last) return null;
+  const all = sessionsOf(input);
+  if (all.length === 0) return null;
 
   const mine = doneToday(input);
+  const sessions = sameMachine(input, all, mine);
+  const last = sessions[0] ?? all[0];
   const position = mine.length;
   // La misma serie del último día: respeta a quien va subiendo o bajando de peso.
   const reference = last.sets[Math.min(position, last.sets.length - 1)];
@@ -477,6 +509,8 @@ function loadable(ideal: number, known: number[], most = ideal): number {
   const below = [...known].reverse().find((w) => w <= Math.max(limit, most));
   if (below !== undefined && below >= limit) return below;
   const above = known.find((w) => w > limit);
+  // Entre dos placas separadas (32 y 39), la de arriba si es la más cercana y se pasa poco.
+  if (most > ideal && above !== undefined && above <= ideal * ROUND_UP && above - ideal < ideal - (below ?? 0)) return above;
   if (below !== undefined && above !== undefined && below >= above * 0.75) return below;
   const fives = known.length >= 3 && known.every((w) => w % 5 === 0);
   const step = fives ? 5 : limit < 10 ? 1 : limit < 20 ? 2 : 2.5;
@@ -494,8 +528,8 @@ function loadable(ideal: number, known: number[], most = ideal): number {
 export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Suggestion> {
   const { exercise, unit, exerciseById, bodyKg, injuredAreas } = input;
   const hints = new Map<number, Suggestion>();
-  const sessions = sessionsOf(input);
   const mine = doneToday(input);
+  const sessions = sameMachine(input, sessionsOf(input), mine);
   const last = sessions[0];
   const previous = mine[mine.length - 1];
   const hurt = injuredAreas.length > 0;
