@@ -27,7 +27,7 @@ def ensure_builtin_habits(db: Session) -> None:
             db.commit()
         except IntegrityError:
             # Carrera: otra petición sembró el mismo kind entre el SELECT y el
-            # INSERT (índice único parcial uq_habits_builtin_kind). Ya existe: ok.
+            # INSERT (índice único parcial uq_habits_user_builtin_kind). Ya existe: ok.
             db.rollback()
 
 
@@ -40,11 +40,11 @@ def resolve_progress(db: Session, habit: models.Habit, day: date_) -> tuple[floa
             .filter(models.WaterEntry.date == day)
             .scalar()
         )
-        settings = db.get(models.WaterSettings, 1)
+        settings = db.query(models.WaterSettings).one_or_none()
         target: float | None = float(settings.goal_ml if settings else DEFAULT_WATER_GOAL_ML)
         progress = float(total)
     elif habit.kind == "steps":
-        row = db.get(models.StepsDay, day)
+        row = db.query(models.StepsDay).filter(models.StepsDay.date == day).one_or_none()
         progress = float(row.steps) if row else 0.0
         target = habit.target if habit.target is not None else DEFAULT_STEPS_TARGET
     else:

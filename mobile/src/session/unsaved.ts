@@ -9,10 +9,10 @@ import { UnsavedDraft, draftToWorkout } from "../utils/unsavedWorkout";
 // Entrenos olvidados sin guardar. Viven aparte del borrador de sesión y solo se
 // borran al descartarlos o al guardarlos: si algo falla, se vuelve a preguntar
 // la próxima vez que se abra la app.
-const KEY = "laystra.unsaved.v1";
+export const UNSAVED_KEY = "laystra.unsaved.v1";
 
 async function read(): Promise<UnsavedDraft[]> {
-  const raw = await AsyncStorage.getItem(KEY);
+  const raw = await AsyncStorage.getItem(UNSAVED_KEY);
   return raw === null ? [] : (JSON.parse(raw) as UnsavedDraft[]);
 }
 
@@ -20,12 +20,12 @@ export async function keepUnsaved(draft: UnsavedDraft): Promise<void> {
   // El id se fija ya: reintentar un guardado no debe duplicar el entreno.
   const clientId = draft.clientId ?? newClientId();
   const others = (await read()).filter((d) => d.clientId !== clientId);
-  await AsyncStorage.setItem(KEY, JSON.stringify([...others, { ...draft, clientId }]));
+  await AsyncStorage.setItem(UNSAVED_KEY, JSON.stringify([...others, { ...draft, clientId }]));
 }
 
 async function forget(clientId: string | null): Promise<void> {
   const rest = (await read()).filter((d) => d.clientId !== clientId);
-  await AsyncStorage.setItem(KEY, JSON.stringify(rest));
+  await AsyncStorage.setItem(UNSAVED_KEY, JSON.stringify(rest));
 }
 
 async function save(draft: UnsavedDraft): Promise<void> {

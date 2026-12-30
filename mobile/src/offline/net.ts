@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { buildErrorMessage } from "../api/http";
+import { getToken } from "../config";
 import { getStatus, setStatus } from "./status";
 
 const CACHE_PREFIX = "laystra.cache.v1.";
@@ -77,12 +78,17 @@ export async function saveInCache<T extends { id: number }>(key: string, item: T
 
 // GET que guarda la última respuesta buena y la devuelve si el servidor cae.
 export async function cachedGet<T>(key: string, url: string): Promise<T> {
+  const token = getToken();
   try {
     const response = await request(url);
     if (!response.ok) {
       throw new Error(await buildErrorMessage(response as Response));
     }
     const data = (await response.json()) as T;
+    if (getToken() !== token) {
+      // Se cerró la sesión mientras tanto: la copia ya puede ser de otra persona.
+      throw new Error("La sesión ha cambiado.");
+    }
     setStatus({ offline: false });
     // La copia es "best effort": si no se puede escribir, los datos valen igual.
     AsyncStorage.setItem(CACHE_PREFIX + key, JSON.stringify(data)).catch(() => {});

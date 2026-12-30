@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models
@@ -29,15 +30,20 @@ _EXPORT_FILENAME = "laystra-water.csv"
 
 
 def _get_settings(db: Session) -> models.WaterSettings:
-    """Fila única de ajustes. La primera vez que se usa el módulo de agua
+    """Los ajustes del usuario. La primera vez que se usa el módulo de agua
     también siembra los recipientes por defecto (y solo entonces: si el usuario
     los borra todos después, no reaparecen)."""
-    settings = db.get(models.WaterSettings, 1)
+    settings = db.query(models.WaterSettings).one_or_none()
     if settings is None:
-        settings = models.WaterSettings(id=1, goal_ml=_DEFAULT_GOAL_ML)
+        settings = models.WaterSettings(goal_ml=_DEFAULT_GOAL_ML)
         db.add(settings)
         db.add_all(models.WaterContainer(name=n, ml=ml) for n, ml in _DEFAULT_CONTAINERS)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            # Otra petición a la vez los creó antes (la app pide el día y los recipientes juntos).
+            db.rollback()
+            return db.query(models.WaterSettings).one()
         db.refresh(settings)
     return settings
 

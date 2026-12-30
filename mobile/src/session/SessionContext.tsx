@@ -52,7 +52,7 @@ type Snapshot = { formTarget: FormTarget; formRows: ExerciseDraft[]; notes: stri
 // IMPORTANTE: cualquier cambio en la forma de ExerciseDraft (o de lo que contiene:
 // TodayExercise, SetDraft) obliga a subir esta clave a ".v2": un borrador viejo
 // con otra forma se restauraría sin validar y podría romper la pantalla Sesión.
-const DRAFT_KEY = "laystra.sessionDraft.v1";
+export const DRAFT_KEY = "laystra.sessionDraft.v1";
 // Último espacio elegido: con él empieza la siguiente sesión.
 const GYM_KEY = "laystra.gym.v1";
 // Un borrador más viejo que esto no se restaura (sesión olvidada).
@@ -350,6 +350,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const pausedAtRef = useRef<number | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const writeRef = useRef<() => void>(() => {});
 
   const cancelInactivity = useCallback(async () => {
     if (!NOTIFICATIONS_SUPPORTED) {
@@ -815,6 +816,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       write();
       return;
     }
+    writeRef.current = write;
     persistTimerRef.current = setTimeout(write, PERSIST_DEBOUNCE_MS);
   }, [
     hydrated,
@@ -839,8 +841,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (debounceRef.current !== null) {
         clearTimeout(debounceRef.current);
       }
+      // Se desmonta al caducar la sesión: lo último tecleado se escribe ya.
       if (persistTimerRef.current !== null) {
         clearTimeout(persistTimerRef.current);
+        writeRef.current();
       }
     },
     []

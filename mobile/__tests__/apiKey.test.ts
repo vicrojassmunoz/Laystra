@@ -3,7 +3,7 @@ test("envía X-API-Key al backend y a ningún otro sitio", async () => {
   const fetchMock = jest.fn().mockResolvedValue({ ok: true });
   globalThis.fetch = fetchMock;
 
-  jest.isolateModules(() => require("../src/config"));
+  jest.isolateModules(() => require("../src/config").setToken(""));
 
   await fetch("http://localhost:8000/workouts", { headers: { "Content-Type": "application/json" } });
   expect(fetchMock.mock.calls[0][1].headers).toEqual({

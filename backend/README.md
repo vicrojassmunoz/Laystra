@@ -23,6 +23,14 @@ curl http://127.0.0.1:8000/health
 # {"status":"ok"}
 ```
 
+Every data endpoint needs a signed-in user. Create an invite and register from the app, or set `LAYSTRA_LEGACY_USER=<username>` to act as that user without signing in (local only):
+
+```
+uv run python -m app.manage invite            # single-use registration code
+uv run python -m app.manage users
+uv run python -m app.manage password <username>
+```
+
 ## Test
 
 ```
@@ -67,7 +75,10 @@ app/
   schemas/      # Pydantic request/response models
   db.py         # SQLAlchemy engine, SessionLocal, get_db dependency
   models.py     # SQLAlchemy ORM models
-  seed.py       # idempotent dev seed (only runs against an empty DB)
+  seed.py       # exercise catalog given to each new user
+  tenancy.py    # per-user isolation of every query
+  auth.py       # passwords, tokens, invites
+  manage.py     # users from the terminal
 tests/
 ```
 

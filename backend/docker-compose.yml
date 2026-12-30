@@ -5,6 +5,7 @@ services:
     environment:
       LAYSTRA_DB_PATH: /data/laystra.db
       LAYSTRA_API_KEY: ${LAYSTRA_API_KEY:?define LAYSTRA_API_KEY en backend/.env}
+      LAYSTRA_LEGACY_USER: ${LAYSTRA_LEGACY_USER:-}
     volumes:
       - laystra-db:/data
 

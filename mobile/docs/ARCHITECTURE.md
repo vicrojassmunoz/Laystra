@@ -26,6 +26,15 @@ Sin bottom tab bar (ROADMAP #10 del Home hub, 2026-09-07). Home es el hub: pieza
 
 Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 
+## Cuenta (`src/account/`)
+
+Sin haber entrado, `App.tsx` solo enseña `LoginScreen`; el resto de la app se monta con el usuario como `key`, así que al cambiar de persona no queda estado de la anterior.
+
+- `config.ts` añade a cada petición el token (`Authorization`) además de `X-API-Key`. Un 401 con `WWW-Authenticate` cierra la sesión.
+- `account.ts`: guarda la cuenta en `laystra.account.v1` y al abrir no pregunta al servidor, para poder entrenar sin conexión.
+- `deviceData.ts`: lo que guarda el móvil es de una persona (`laystra.dataOwner.v1`). Cerrar sesión no lo borra. Al entrar otra, se borra todo lo `laystra.*` y `profile:*` menos la apariencia, y sus avisos; si quedan entrenos sin subir, no se la deja entrar. **Una clave nueva de AsyncStorage tiene que empezar por `laystra.`**
+- El token va en AsyncStorage, no en el llavero: `expo-secure-store` es nativo y pediría un build.
+
 ## Pantallas → API
 
 | Pantalla | Módulos API |
@@ -40,6 +49,7 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 | `EventosScreen` | `goals` |
 | `HabitosScreen` | `habits` (CRUD, `/habits/today`, `/habits/{id}/log`), y `syncHabitReminders` al guardar |
 | `UserScreen` (Perfil) | `bodyMetrics`, `workouts` (export CSV), `water` (export CSV); `InjuriesSection` → `injuries`; `GymsSection` → `gyms`; foto/nombre solo locales (`utils/profilePhoto.ts`); descanso por defecto (`utils/restTimer.ts`) y objetivo (`utils/trainingGoal.ts`), solo locales |
+| `LoginScreen` | `auth` (vía `account.ts`) |
 | `AnalisisScreen` | `analytics` |
 | `AguaScreen` | `water` (`/water`, `/water/containers`, `/water/history`, `/water/settings`, `/water/export`) |
 
@@ -51,7 +61,8 @@ Tipos: `src/types/navigation.ts` (`RootStackParamList` únicamente).
 - `src/components/` — `ExercisePickerList` (buscador, grupos, alta/edición de ejercicios; avisa de lesiones activas), `SupersetBlock` (`collapsed` en Hoy post-save), `MenuTile`, `PrBadge`, `SessionBar` / `SessionClock` / `SessionPill`, `SheetHeader` (cabecera de hoja modal: título + "Cerrar" siempre visible, fuera de cualquier `ScrollView`; la monta `ui/Sheet`), `BarChart` (BodyProgress), `LaurelBranch` (sesiones de un ejercicio en Progreso), `ExerciseFrieze` (lista de Progreso por músculo; usa las piezas de `LaurelBranch`), `ExerciseFinder` (su buscador, con `MuscleButton`, que también usa `ExercisePickerList`; el filtro vive en `ProgressScreen` y se aplica en `utils/progress.ts: filterGroups`), `RoutineBands` (friso de Rutinas), `EventScene` (Hermes, en Eventos), `Ornament` (cenefas), `PickerField` (fecha/hora opcional: `datetimepicker` nativo, texto en web)
 - `src/components/profile/` — `Portrait` (foto y nombre), `GoalPicker` (objetivo), `Avatar` (foto en octógono, también en la barra de Home; cae a iniciales o a la letra si no hay foto o falla la carga), `BodyProgress` (inicio vs ahora, variación, tendencia 30 días y gráfica del peso), `InjuriesSection` (CRUD de lesiones en hoja modal)
 - `src/utils/` — `number.ts` (leer la coma decimal), `format.ts` (escribir cifras, pesos y fechas), `exercisePicker.ts` (grupos musculares), `superset.ts`, `weightUnit.ts` (etiqueta de unidad), `date.ts` (`isoOf`, `todayIsoDate`), `duration.ts`, `events.ts`, `injuryMap.ts`, `useActiveInjuries.ts`, `profilePhoto.ts`, `steps.ts` + `useSteps.ts`, `habitReminders.ts` + `useHabitReminders.ts`, `restTimer.ts` (descanso por defecto), `rest.ts` (descanso real antes de cada serie), `editGroups.ts` (grupos editables de Historial, uno por ejercicio, super-serie y unidad; peso corporal para PC), `useOnNewDay.ts` (recarga Sesión y Hábitos al volver de segundo plano en otro día), `useKeyboardVisible.ts` (true mientras hay teclado; iOS usa `keyboardWill*` para reajustar a la vez que la animación; lo usa `ExercisePickerList`)
-- `src/config.ts` — `EXPO_PUBLIC_API_URL`
+- `src/account/` — quién ha entrado (ver "Cuenta")
+- `src/config.ts` — `EXPO_PUBLIC_API_URL` y las cabeceras de autenticación
 
 ## Convenciones obligatorias
 

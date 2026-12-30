@@ -1,20 +1,20 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { buildErrorMessage } from "../api/http";
-import { API_BASE_URL } from "../config";
+import { API_BASE_URL, getToken } from "../config";
 import { WorkoutCreate } from "../types/workout";
 import { request, ServerDownError } from "./net";
 import { getStatus, setStatus } from "./status";
 
 // Cola de entrenos que no se pudieron guardar. Cada uno lleva su client_id, así
 // que reenviarlo nunca duplica (el backend actualiza el existente).
-const KEY = "laystra.outbox.v1";
+export const OUTBOX_KEY = "laystra.outbox.v1";
 const SEND_TIMEOUT_MS = 20_000;
 
 type Item = WorkoutCreate & { client_id: string };
 
 async function read(): Promise<Item[]> {
-  const raw = await AsyncStorage.getItem(KEY);
+  const raw = await AsyncStorage.getItem(OUTBOX_KEY);
   return raw === null ? [] : (JSON.parse(raw) as Item[]);
 }
 
@@ -24,7 +24,7 @@ let chain: Promise<unknown> = Promise.resolve();
 function update(change: (items: Item[]) => Item[]): Promise<void> {
   const next = chain.then(async () => {
     const items = change(await read());
-    await AsyncStorage.setItem(KEY, JSON.stringify(items));
+    await AsyncStorage.setItem(OUTBOX_KEY, JSON.stringify(items));
     setStatus({ pending: items });
   });
   chain = next.catch(() => {});
@@ -42,12 +42,16 @@ export function dequeueWorkout(clientId: string): Promise<void> {
 }
 
 let flushing: Promise<void> | null = null;
+let flushingToken: string | null = null;
 
 async function send(): Promise<void> {
   const items = await read();
   setStatus({ pending: items });
   let syncError: string | null = null;
+  const token = getToken();
   for (const item of items) {
+    // Se cerró la sesión: lo que queda es de quien la tenía y espera a que vuelva.
+    if (getToken() !== token) return;
     try {
       const response = await request(
         `${API_BASE_URL}/workouts`,
@@ -78,6 +82,9 @@ async function send(): Promise<void> {
 }
 
 export function flushOutbox(): Promise<void> {
+  // La subida en marcha es de una sesión anterior y se va a parar: detrás va la nueva.
+  if (flushing && flushingToken !== getToken()) return flushing.then(flushOutbox);
+  flushingToken = flushing ? flushingToken : getToken();
   flushing ??= send()
     .catch(() => {})
     .finally(() => {

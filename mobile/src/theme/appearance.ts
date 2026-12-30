@@ -8,7 +8,7 @@ import { Appearance } from "react-native";
 // nativa, teclado, alertas) cambie a la vez.
 export type AppearancePreference = "system" | "light" | "dark";
 
-const KEY = "laystra.appearance";
+export const APPEARANCE_KEY = "laystra.appearance";
 
 export function applyAppearance(pref: AppearancePreference): void {
   try {
@@ -21,7 +21,7 @@ export function applyAppearance(pref: AppearancePreference): void {
 // Llamar una vez al arrancar la app: restaura la preferencia guardada.
 export async function restoreAppearance(): Promise<AppearancePreference> {
   try {
-    const stored = await AsyncStorage.getItem(KEY);
+    const stored = await AsyncStorage.getItem(APPEARANCE_KEY);
     if (stored === "light" || stored === "dark" || stored === "system") {
       applyAppearance(stored);
       return stored;
@@ -50,7 +50,7 @@ export function useAppearancePreference(): [AppearancePreference, (pref: Appeara
   const update = useCallback((next: AppearancePreference) => {
     setPref(next);
     applyAppearance(next);
-    void AsyncStorage.setItem(KEY, next).catch(() => {});
+    void AsyncStorage.setItem(APPEARANCE_KEY, next).catch(() => {});
   }, []);
 
   return [pref, update];

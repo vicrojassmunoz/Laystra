@@ -35,6 +35,12 @@ export async function loadRestSeconds(): Promise<number> {
   return cached;
 }
 
+// Al cambiar de usuario.
+export function forgetRestSeconds(): void {
+  cached = DEFAULT_REST_SECONDS;
+  chosenByUser = false;
+}
+
 export function formatRestLabel(seconds: number): string {
   if (seconds % 60 === 0) {
     return `${seconds / 60} min`;

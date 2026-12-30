@@ -4,6 +4,35 @@ from app import models
 from app.muscle_taxonomy import EXERCISE_MUSCLE_GROUPS
 
 
+_CATALOG = [
+    "Press banca",
+    "Sentadilla",
+    "Peso muerto",
+    "Dominadas",
+    "Remo con barra",
+    "Remo mancuerna unilateral",
+    "Flexiones",
+    "Pullover",
+    "Curl martillo",
+    "Remo con goma cerrado unilateral",
+    "Facepull",
+    "Fondos",
+    "Press inclinado unilateral",
+    "Elevaciones laterales",
+    "Curl con goma",
+    "Flexiones declinadas con goma",
+    "Triceps sobre cabeza",
+    "Sentadilla búlgara",
+    "Curl femoral goma",
+    "Goblet squat",
+    "Peso muerto rumano",
+    "Gemelo de pie",
+    "Plancha (abdomen)",
+    "Swings con kettlebell",
+]
+_BODYWEIGHT = {"Dominadas", "Flexiones", "Fondos", "Plancha (abdomen)"}
+
+
 def _exercise(name: str, unit: str = "kg") -> models.Exercise:
     """Construye un Exercise ya clasificado por grupo muscular a partir del
     catálogo compartido en app/muscle_taxonomy.py — una DB nueva (tests, dev
@@ -19,48 +48,24 @@ def _exercise(name: str, unit: str = "kg") -> models.Exercise:
     )
 
 
-def seed_if_empty(db: Session) -> None:
-    """Fase 1 dev seed — same example data the old InMemoryStore shipped with.
+def seed_catalog(db: Session) -> dict[str, models.Exercise]:
+    """Ejercicios de partida de un usuario nuevo. Son suyos: puede cambiarlos sin
+    afectar a nadie. No confirma la transacción."""
+    exercises = {
+        name: _exercise(name, unit="bw" if name in _BODYWEIGHT else "kg") for name in _CATALOG
+    }
+    for exercise in exercises.values():
+        db.add(exercise)
+    db.flush()
+    return exercises
 
-    Only runs against a genuinely empty DB (no exercises yet), so it's safe to call
-    on every app startup / test setup without duplicating rows.
-    """
-    if db.query(models.Exercise).first() is not None:
-        return
 
-    bench = _exercise("Press banca")
-    squat = _exercise("Sentadilla")
-    deadlift = _exercise("Peso muerto")
-    pullup = _exercise("Dominadas", unit="bw")
-    row = _exercise("Remo con barra")
-    db.add_all([bench, squat, deadlift, pullup, row])
-
-    # Ejercicios reales que el usuario entrena actualmente (lista dada 2026-08-10).
-    # "Dominadas" ya existe arriba, no se duplica aquí.
-    db.add_all(
-        [
-            _exercise("Remo mancuerna unilateral"),
-            _exercise("Flexiones", unit="bw"),
-            _exercise("Pullover"),
-            _exercise("Curl martillo"),
-            _exercise("Remo con goma cerrado unilateral"),
-            _exercise("Facepull"),
-            _exercise("Fondos", unit="bw"),
-            _exercise("Press inclinado unilateral"),
-            _exercise("Elevaciones laterales"),
-            _exercise("Curl con goma"),
-            _exercise("Flexiones declinadas con goma"),
-            _exercise("Triceps sobre cabeza"),
-            _exercise("Sentadilla búlgara"),
-            _exercise("Curl femoral goma"),
-            _exercise("Goblet squat"),
-            _exercise("Peso muerto rumano"),
-            _exercise("Gemelo de pie"),
-            _exercise("Plancha (abdomen)", unit="bw"),
-            _exercise("Swings con kettlebell"),
-        ]
-    )
-    db.flush()  # assign ids before we reference them below
+def seed_example(db: Session) -> None:
+    """Catálogo, dos rutinas y su semana: los datos de los tests."""
+    exercises = seed_catalog(db)
+    bench, row = exercises["Press banca"], exercises["Remo con barra"]
+    squat, deadlift = exercises["Sentadilla"], exercises["Peso muerto"]
+    pullup = exercises["Dominadas"]
 
     push = models.Routine(
         name="Push day",

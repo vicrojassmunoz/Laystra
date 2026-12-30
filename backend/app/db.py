@@ -1,10 +1,14 @@
 import logging
 import os
+import re
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy import Connection, Engine, Table, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
+from app.schemas.auth import USERNAME_PATTERN
+from app.tenancy import Owned, UserSession
 
 # backend/laystra.db — sibling of pyproject.toml, not inside app/.
 # Overridable via LAYSTRA_DB_PATH (Docker mounts a volume outside the image here).
@@ -13,7 +17,7 @@ DB_PATH = Path(os.environ.get("LAYSTRA_DB_PATH", _DEFAULT_DB_PATH))
 DATABASE_URL = f"sqlite:///{DB_PATH}"
 
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+SessionLocal = sessionmaker(bind=engine, class_=UserSession, autoflush=False, autocommit=False)
 
 
 @event.listens_for(engine, "connect")
@@ -35,6 +39,7 @@ def init_db() -> None:
     _backfill_muscle_groups()
     _backfill_workout_set_units()
     _backfill_workout_set_equipment()
+    _give_data_an_owner()
     _ensure_builtin_habit_index()
     _ensure_workout_set_indexes()
     _ensure_workout_client_id_index()
@@ -51,16 +56,20 @@ def _ensure_workout_set_indexes(target_engine: Engine | None = None) -> None:
 
 
 def _ensure_workout_client_id_index(target_engine: Engine | None = None) -> None:
-    """Un client_id identifica un solo entreno (los NULL no chocan). Idempotente."""
+    """Un client_id identifica un solo entreno del usuario (los NULL no chocan). Idempotente."""
     with (target_engine or engine).connect() as conn:
         conn.execute(
-            text("CREATE UNIQUE INDEX IF NOT EXISTS uq_workouts_client_id ON workouts(client_id)")
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_workouts_user_client_id "
+                "ON workouts(user_id, client_id)"
+            )
         )
+        conn.execute(text("DROP INDEX IF EXISTS uq_workouts_client_id"))  # anterior a los usuarios
         conn.commit()
 
 
 def _ensure_builtin_habit_index(target_engine: Engine | None = None) -> None:
-    """Índice único parcial sobre habits(kind) para water/steps. Idempotente. Si
+    """Índice único parcial sobre habits(user_id, kind) para water/steps. Idempotente. Si
     la BD ya tuviera duplicados la creación falla: se omite (no tumba el arranque)
     y ensure_builtin_habits sigue siendo tolerante; hay que deduplicar a mano."""
     with (target_engine or engine).connect() as conn:
@@ -69,15 +78,16 @@ def _ensure_builtin_habit_index(target_engine: Engine | None = None) -> None:
         try:
             conn.execute(
                 text(
-                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_habits_builtin_kind "
-                    "ON habits(kind) WHERE kind IN ('water', 'steps')"
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_habits_user_builtin_kind "
+                    "ON habits(user_id, kind) WHERE kind IN ('water', 'steps')"
                 )
             )
+            conn.execute(text("DROP INDEX IF EXISTS uq_habits_builtin_kind"))  # anterior a los usuarios
             conn.commit()
         except Exception:  # IntegrityError por duplicados previos
             conn.rollback()
             logging.getLogger(__name__).warning(
-                "uq_habits_builtin_kind not created: duplicate water/steps habits exist"
+                "uq_habits_user_builtin_kind not created: duplicate water/steps habits exist"
             )
 
 
@@ -228,6 +238,71 @@ def _backfill_workout_set_equipment(target_engine: Engine | None = None) -> None
             )
         )
         conn.commit()
+
+
+# Su clave o su restricción única no incluía al usuario, y SQLite no sabe cambiarlas:
+# se crean de nuevo y se copian las filas. Ninguna otra tabla las referencia.
+_REBUILT_FOR_USERS = ("schedule_entries", "water_settings", "steps_days")
+
+
+def _give_data_an_owner(target_engine: Engine | None = None) -> None:
+    """Migración a varios usuarios: todo lo que no tiene dueño pasa a ser de
+    LAYSTRA_LEGACY_USER (se crea sin contraseña si no existe). Todo o nada, e idempotente."""
+    with (target_engine or engine).connect() as conn:
+        # pysqlite no abre transacción para los ALTER/CREATE: hay que pedirla.
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+        try:
+            pending = []
+            for table in _owned_tables():
+                columns = [row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table.name})")]
+                if columns and "user_id" not in columns:
+                    pending.append((table, columns))
+            if not pending:
+                conn.rollback()
+                return
+
+            has_data = any(
+                conn.exec_driver_sql(f"SELECT 1 FROM {table.name} LIMIT 1").first() for table, _ in pending
+            )
+            owner = _legacy_user_id(conn) if has_data else None
+            for table, columns in pending:
+                if table.name in _REBUILT_FOR_USERS:
+                    names = ", ".join(f'"{c}"' for c in columns)
+                    conn.exec_driver_sql(f"ALTER TABLE {table.name} RENAME TO {table.name}_old")
+                    table.create(conn)
+                    conn.exec_driver_sql(
+                        f"INSERT INTO {table.name} (user_id, {names}) SELECT ?, {names} FROM {table.name}_old",
+                        (owner,),
+                    )
+                    conn.exec_driver_sql(f"DROP TABLE {table.name}_old")
+                else:
+                    conn.exec_driver_sql(
+                        f"ALTER TABLE {table.name} ADD COLUMN user_id INTEGER REFERENCES users(id)"
+                    )
+                    conn.exec_driver_sql(f"UPDATE {table.name} SET user_id = ?", (owner,))
+                    conn.exec_driver_sql(
+                        f"CREATE INDEX IF NOT EXISTS ix_{table.name}_user_id ON {table.name}(user_id)"
+                    )
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+
+
+def _owned_tables() -> list[Table]:
+    return [m.local_table for m in Base.registry.mappers if issubclass(m.class_, Owned)]
+
+
+def _legacy_user_id(conn: Connection) -> int:
+    username = os.environ.get("LAYSTRA_LEGACY_USER", "").lower()
+    if not re.match(USERNAME_PATTERN, username):
+        # Mejor no arrancar que dejar los datos a nombre de quien no podrá entrar.
+        raise RuntimeError(
+            "This database predates users: set LAYSTRA_LEGACY_USER to its owner's username "
+            "(3-30 characters: a-z, 0-9, . _ -)"
+        )
+    conn.exec_driver_sql("INSERT OR IGNORE INTO users (username) VALUES (?)", (username,))
+    return conn.exec_driver_sql("SELECT id FROM users WHERE username = ?", (username,)).scalar_one()
 
 
 def get_db() -> Generator[Session, None, None]:

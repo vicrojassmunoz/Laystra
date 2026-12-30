@@ -38,7 +38,7 @@ def list_steps(
 def upsert_steps(day: date_, payload: StepsUpsert, db: Session = Depends(get_db)) -> models.StepsDay:
     """Upsert por día que conserva el máximo: el Pedometer solo crece durante el
     día, así que un valor menor (lectura vieja/reinstalación) nunca lo reduce."""
-    row = db.get(models.StepsDay, day)
+    row = db.query(models.StepsDay).filter(models.StepsDay.date == day).one_or_none()
     if row is None:
         row = models.StepsDay(date=day, steps=payload.steps)
         db.add(row)

@@ -103,7 +103,8 @@ def test_old_database_gains_gym_and_equipment(tmp_path) -> None:
         assert db.execute(text("SELECT id, gym_id FROM workouts")).fetchall() == [(1, None)]
         assert db.execute(text("SELECT id, equipment FROM exercises")).fetchall() == [(1, None)]
         # También en una base antigua, borrar el espacio suelta sus entrenos.
-        db.execute(text("INSERT INTO gyms (id, name) VALUES (1, 'SFA')"))
+        db.execute(text("INSERT INTO users (id, username) VALUES (1, 'ana')"))
+        db.execute(text("INSERT INTO gyms (id, name, user_id) VALUES (1, 'SFA', 1)"))
         db.execute(text("UPDATE workouts SET gym_id = 1"))
         db.execute(text("DELETE FROM gyms"))
         assert db.execute(text("SELECT gym_id FROM workouts")).fetchall() == [(None,)]

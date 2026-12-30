@@ -97,8 +97,8 @@ def test_old_sets_inherit_the_equipment_once(tmp_path) -> None:
     raw = sqlite3.connect(path)
     raw.execute("ALTER TABLE workout_sets DROP COLUMN equipment")
     raw.execute("ALTER TABLE workout_sets DROP COLUMN bw_extra")
-    raw.execute("INSERT INTO exercises (id, name, unit, equipment) VALUES (1, 'Curl', 'kg', 'dumbbells')")
-    raw.execute("INSERT INTO workouts (id, date) VALUES (1, '2026-12-26')")
+    raw.execute("INSERT INTO exercises (id, user_id, name, unit, equipment) VALUES (1, 1, 'Curl', 'kg', 'dumbbells')")
+    raw.execute("INSERT INTO workouts (id, user_id, date) VALUES (1, 1, '2026-12-26')")
     raw.executemany(
         'INSERT INTO workout_sets (id, workout_id, exercise_id, weight, reps, "order", unit) VALUES (?, 1, 1, ?, 8, 0, ?)',
         [(1, 18, "kg"), (2, 70, "bw")],

@@ -1,12 +1,44 @@
 from datetime import date as date_
+from datetime import datetime
 
 from sqlalchemy import ForeignKey, Index, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.tenancy import Owned
 
 
-class Exercise(Base):
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(unique=True)  # siempre en minúsculas
+    # Nulo = todavía no puede entrar (el dueño, recién migrado). Ver app/manage.py.
+    password_hash: Mapped[str | None] = mapped_column(nullable=True, default=None)
+
+
+class AuthToken(Base):
+    """Una sesión abierta en un dispositivo. No caduca: se cierra o se revoca."""
+
+    __tablename__ = "auth_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(unique=True)
+    created_at: Mapped[datetime]
+
+
+class Invite(Base):
+    """Código de registro de un solo uso."""
+
+    __tablename__ = "invites"
+
+    code: Mapped[str] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime]
+    used_at: Mapped[datetime | None] = mapped_column(nullable=True, default=None)
+
+
+class Exercise(Owned, Base):
     __tablename__ = "exercises"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -52,7 +84,7 @@ class ExerciseSecondaryMuscle(Base):
     muscle_group: Mapped[str]
 
 
-class Routine(Base):
+class Routine(Owned, Base):
     __tablename__ = "routines"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -84,17 +116,18 @@ class RoutineExercise(Base):
     routine: Mapped["Routine"] = relationship(back_populates="exercises")
 
 
-class ScheduleEntry(Base):
+class ScheduleEntry(Owned, Base):
     __tablename__ = "schedule_entries"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_schedule_entries_user_day"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    day: Mapped[int] = mapped_column(unique=True)  # 0 = Monday ... 6 = Sunday
+    day: Mapped[int] = mapped_column()  # 0 = Monday ... 6 = Sunday
     routine_id: Mapped[int | None] = mapped_column(
         ForeignKey("routines.id", ondelete="SET NULL"), nullable=True
     )
 
 
-class Gym(Base):
+class Gym(Owned, Base):
     """Espacio donde se entrena. Máquinas y poleas no pesan igual en todos."""
 
     __tablename__ = "gyms"
@@ -103,8 +136,10 @@ class Gym(Base):
     name: Mapped[str]
 
 
-class Workout(Base):
+class Workout(Owned, Base):
     __tablename__ = "workouts"
+    # En BDs ya existentes lo crea db._ensure_workout_client_id_index.
+    __table_args__ = (Index("uq_workouts_user_client_id", "user_id", "client_id", unique=True),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     date: Mapped[date_]
@@ -175,7 +210,7 @@ class WorkoutSet(Base):
     workout: Mapped["Workout"] = relationship(back_populates="sets")
 
 
-class BodyMetric(Base):
+class BodyMetric(Owned, Base):
     __tablename__ = "body_metrics"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -184,7 +219,7 @@ class BodyMetric(Base):
     body_fat_pct: Mapped[float | None] = mapped_column(nullable=True, default=None)
 
 
-class Goal(Base):
+class Goal(Owned, Base):
     __tablename__ = "goals"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -194,7 +229,7 @@ class Goal(Base):
     done: Mapped[bool] = mapped_column(default=False)
 
 
-class WaterContainer(Base):
+class WaterContainer(Owned, Base):
     """Recipiente con capacidad por defecto (vaso, botella...). Editable: cambiar
     `ml` solo afecta a entradas futuras, WaterEntry guarda su propio ml."""
 
@@ -205,7 +240,7 @@ class WaterContainer(Base):
     ml: Mapped[int]
 
 
-class WaterEntry(Base):
+class WaterEntry(Owned, Base):
     __tablename__ = "water_entries"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -216,16 +251,17 @@ class WaterEntry(Base):
     container_name: Mapped[str | None] = mapped_column(nullable=True, default=None)
 
 
-class WaterSettings(Base):
-    """Fila única (id=1) con el objetivo diario de agua, creada al primer uso."""
+class WaterSettings(Owned, Base):
+    """Una fila por usuario con su objetivo diario de agua, creada al primer uso."""
 
     __tablename__ = "water_settings"
+    __table_args__ = (UniqueConstraint("user_id", name="uq_water_settings_user"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     goal_ml: Mapped[int] = mapped_column(default=2500)
 
 
-class Injury(Base):
+class Injury(Owned, Base):
     __tablename__ = "injuries"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -237,14 +273,15 @@ class Injury(Base):
     notes: Mapped[str | None] = mapped_column(nullable=True, default=None)
 
 
-class Habit(Base):
+class Habit(Owned, Base):
     __tablename__ = "habits"
-    # A lo sumo un hábito water y uno steps (índice único parcial por kind).
+    # A lo sumo un hábito water y uno steps por usuario (índice único parcial por kind).
     # En BDs ya existentes lo crea db._ensure_builtin_habit_index (create_all no
     # añade índices a tablas existentes).
     __table_args__ = (
         Index(
-            "uq_habits_builtin_kind",
+            "uq_habits_user_builtin_kind",
+            "user_id",
             "kind",
             unique=True,
             sqlite_where=text("kind IN ('water', 'steps')"),
@@ -275,8 +312,9 @@ class HabitLog(Base):
     value: Mapped[float]
 
 
-class StepsDay(Base):
+class StepsDay(Owned, Base):
     __tablename__ = "steps_days"
 
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     date: Mapped[date_] = mapped_column(primary_key=True)
     steps: Mapped[int]

@@ -7,6 +7,7 @@ import { todayIsoDate } from "../api/today";
 import { exportWorkoutsCsv } from "../api/workouts";
 import { exportWaterCsv } from "../api/water";
 import PickerField from "../components/PickerField";
+import AccountSection from "../components/profile/AccountSection";
 import BodyProgress from "../components/profile/BodyProgress";
 import GoalPicker from "../components/profile/GoalPicker";
 import GymsSection from "../components/profile/GymsSection";
@@ -389,6 +390,8 @@ export default function UserScreen() {
           value={exporting === "water" ? "Exportando…" : undefined}
         />
       </Section>
+
+      <AccountSection />
     </Screen>
   );
 }

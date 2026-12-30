@@ -12,6 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { restoreAccount, useAccount } from "./src/account/account";
 import SessionPill from "./src/components/SessionPill";
 import { useAutoUpdate } from "./src/components/UpdateBanner";
 import { useOfflineSync } from "./src/offline/useOfflineSync";
@@ -23,6 +24,7 @@ import HabitosScreen from "./src/screens/HabitosScreen";
 import HistorialScreen from "./src/screens/HistorialScreen";
 import HomeScreen from "./src/screens/HomeScreen";
 import HoyScreen from "./src/screens/HoyScreen";
+import LoginScreen from "./src/screens/LoginScreen";
 import ProgressScreen from "./src/screens/ProgressScreen";
 import RoutinesScreen from "./src/screens/RoutinesScreen";
 import ScheduleScreen from "./src/screens/ScheduleScreen";
@@ -49,7 +51,6 @@ function Root() {
   // Reprograma recordatorios de hábitos al abrir y al volver a primer plano.
   useHabitReminders();
   useOfflineSync();
-  useAutoUpdate();
   // Ruta visible, para ocultar la píldora de sesión en la propia pantalla Sesión.
   const [currentRoute, setCurrentRoute] = useState<string | undefined>();
   const syncRoute = () => setCurrentRoute(navigationRef.getCurrentRoute()?.name);
@@ -119,7 +120,11 @@ export default function App() {
   // Restaura la preferencia de apariencia guardada (Sistema / Claro / Oscuro).
   useEffect(() => {
     void restoreAppearance();
+    void restoreAccount();
   }, []);
+  // También sin haber entrado: así llega un arreglo aunque falle la entrada.
+  useAutoUpdate();
+  const { ready: accountReady, user } = useAccount();
 
   // Van empaquetadas con la app: tardan milisegundos. Si fallan, se sigue con la
   // del sistema en vez de dejar la app en blanco.
@@ -129,20 +134,26 @@ export default function App() {
     "SofiaSans-Bold": require("./assets/fonts/SofiaSans-Bold.ttf"),
   });
   const fontsReady = fontsLoaded || fontsError !== null;
+  const ready = fontsReady && accountReady;
   useEffect(() => {
-    if (fontsReady) {
+    if (ready) {
       SplashScreen.hide();
     }
-  }, [fontsReady]);
-  if (!fontsReady) {
+  }, [ready]);
+  if (!ready) {
     return null;
   }
 
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <Root />
-      </SessionProvider>
+      {/* key: al cambiar de usuario se monta todo de nuevo, sin estado del anterior. */}
+      {user ? (
+        <SessionProvider key={user.id}>
+          <Root />
+        </SessionProvider>
+      ) : (
+        <LoginScreen />
+      )}
     </SafeAreaProvider>
   );
 }

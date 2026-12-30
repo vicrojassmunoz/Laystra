@@ -3,15 +3,17 @@ import secrets
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.db import SessionLocal, init_db
+from app.auth import current_user
+from app.db import init_db
 from app.routers import (
     analytics,
     app_build,
+    auth,
     body_metrics,
     exercises,
     goals,
@@ -26,19 +28,11 @@ from app.routers import (
     water,
     workouts,
 )
-from app.seed import seed_if_empty
-from app.services.habits import ensure_builtin_habits
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     init_db()
-    db = SessionLocal()
-    try:
-        seed_if_empty(db)
-        ensure_builtin_habits(db)
-    finally:
-        db.close()
     yield
 
 
@@ -81,20 +75,27 @@ app.add_middleware(
     allow_origin_regex=r"https?://(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?",
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["WWW-Authenticate"],
 )
 
 app.include_router(health.router)
 app.include_router(app_build.router)
-app.include_router(exercises.router)
-app.include_router(routines.router)
-app.include_router(schedule.router)
-app.include_router(today.router)
-app.include_router(workouts.router)
-app.include_router(body_metrics.router)
-app.include_router(goals.router)
-app.include_router(gyms.router)
-app.include_router(analytics.router)
-app.include_router(water.router)
-app.include_router(injuries.router)
-app.include_router(habits.router)
-app.include_router(steps.router)
+app.include_router(auth.router)
+
+# Los datos personales: sin usuario, 401. Un router nuevo de datos va en esta lista.
+for data_router in (
+    exercises.router,
+    routines.router,
+    schedule.router,
+    today.router,
+    workouts.router,
+    body_metrics.router,
+    goals.router,
+    gyms.router,
+    analytics.router,
+    water.router,
+    injuries.router,
+    habits.router,
+    steps.router,
+):
+    app.include_router(data_router, dependencies=[Depends(current_user)])
