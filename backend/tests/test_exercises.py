@@ -183,6 +183,7 @@ def test_update_exercise_replaces_fields_and_list_reflects_change(client: TestCl
     assert response.status_code == 200
     assert response.json() == {
         "id": exercise["id"],
+        "can_edit": True,
         "name": "Press actualizado",
         "unit": "lb",
         "muscle_group_primary": "Hombros",

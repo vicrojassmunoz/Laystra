@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { buildErrorMessage } from "../api/http";
 import { API_BASE_URL, getToken } from "../config";
 import { WorkoutCreate } from "../types/workout";
+import { sendChanges, waitsForChanges } from "./changes";
 import { request, ServerDownError } from "./net";
 import { getStatus, setStatus } from "./status";
 
@@ -42,16 +43,25 @@ export function dequeueWorkout(clientId: string): Promise<void> {
 }
 
 let flushing: Promise<void> | null = null;
-let flushingToken: string | null = null;
+let following: Promise<void> | null = null;
 
 async function send(): Promise<void> {
   const items = await read();
   setStatus({ pending: items });
   let syncError: string | null = null;
   const token = getToken();
+  try {
+    // Antes que los entrenos: pueden llevar un ejercicio recién creado.
+    syncError = await sendChanges();
+  } catch (error) {
+    if (!(error instanceof ServerDownError)) throw error;
+    setStatus({ offline: true });
+    return;
+  }
   for (const item of items) {
     // Se cerró la sesión: lo que queda es de quien la tenía y espera a que vuelva.
     if (getToken() !== token) return;
+    if (await waitsForChanges(item.routine_id, item.sets)) continue;
     try {
       const response = await request(
         `${API_BASE_URL}/workouts`,
@@ -82,10 +92,15 @@ async function send(): Promise<void> {
 }
 
 export function flushOutbox(): Promise<void> {
-  // La subida en marcha es de una sesión anterior y se va a parar: detrás va la nueva.
-  if (flushing && flushingToken !== getToken()) return flushing.then(flushOutbox);
-  flushingToken = flushing ? flushingToken : getToken();
-  flushing ??= send()
+  // La que está en marcha puede no llevar lo último, o ser de otra sesión: detrás va una más.
+  if (flushing) {
+    following ??= flushing.then(() => {
+      following = null;
+      return flushOutbox();
+    });
+    return following;
+  }
+  flushing = send()
     .catch(() => {})
     .finally(() => {
       flushing = null;

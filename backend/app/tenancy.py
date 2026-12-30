@@ -18,13 +18,27 @@ class Owned:
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
 
 
+class Shareable:
+    """Como Owned, pero sin dueño (NULL) es de todos: todos lo ven y solo lo cambia un
+    administrador."""
+
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+
+
 class UserSession(Session):
     pass
 
 
-def act_as(db: Session, user_id: int) -> None:
-    """A partir de aquí, `db` solo ve y crea datos de este usuario."""
+def act_as(db: Session, user_id: int, is_admin: bool = False) -> None:
+    """A partir de aquí, `db` solo ve y crea datos de este usuario (y ve los de todos)."""
     db.info["user_id"] = user_id
+    db.info["is_admin"] = is_admin
+
+
+def can_edit(db: Session, row: Shareable) -> bool:
+    if row.user_id is None:
+        return db.info.get("is_admin", False)
+    return row.user_id == db.info.get("user_id")
 
 
 @event.listens_for(UserSession, "do_orm_execute")
@@ -33,7 +47,14 @@ def _only_own_rows(state: ORMExecuteState) -> None:
         return
     user_id = state.session.info.get("user_id", _NOBODY)
     state.statement = state.statement.options(
-        with_loader_criteria(Owned, lambda cls: cls.user_id == user_id, include_aliases=True)
+        with_loader_criteria(Owned, lambda cls: cls.user_id == user_id, include_aliases=True),
+        with_loader_criteria(
+            Shareable,
+            (lambda cls: cls.user_id == user_id)
+            if user_id == _NOBODY
+            else (lambda cls: (cls.user_id == user_id) | cls.user_id.is_(None)),
+            include_aliases=True,
+        ),
     )
 
 
@@ -41,11 +62,14 @@ def _only_own_rows(state: ORMExecuteState) -> None:
 def _set_owner(session: Session, flush_context, instances) -> None:
     user_id = session.info.get("user_id")
     for row in [*session.new, *session.dirty]:
-        if not isinstance(row, Owned):
+        if not isinstance(row, Owned | Shareable):
             continue
         if user_id is None:
             raise RuntimeError(f"{type(row).__name__} without a user: call act_as() first")
-        if row.user_id is None:
+        if isinstance(row, Shareable) and row not in session.new:
+            if not can_edit(session, row):
+                raise RuntimeError(f"{type(row).__name__} cannot be changed by this user")
+        elif row.user_id is None:
             row.user_id = user_id
         elif row.user_id != user_id:
             raise RuntimeError(f"{type(row).__name__} belongs to another user")

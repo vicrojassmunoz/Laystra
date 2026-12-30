@@ -15,7 +15,11 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def register(payload: Registration, db: Session = Depends(get_db)) -> SignedIn:
     if not auth.use_invite(db, payload.invite_code):
         raise HTTPException(status_code=403, detail="Invalid or used invite code")
-    user = models.User(username=payload.username, password_hash=auth.hash_password(payload.password))
+    user = models.User(
+        username=payload.username,
+        password_hash=auth.hash_password(payload.password),
+        is_admin=db.query(models.User).first() is None,
+    )
     db.add(user)
     try:
         db.flush()
@@ -23,7 +27,9 @@ def register(payload: Registration, db: Session = Depends(get_db)) -> SignedIn:
         db.rollback()  # la invitación queda sin gastar
         raise HTTPException(status_code=409, detail="Username already taken") from None
     act_as(db, user.id)
-    seed_catalog(db)
+    # Solo en una base nueva: los ejercicios generales los comparten todos.
+    if db.query(models.Exercise).first() is None:
+        seed_catalog(db)
     token = auth.open_session(db, user)
     db.commit()
     return SignedIn(token=token, user=User.model_validate(user))

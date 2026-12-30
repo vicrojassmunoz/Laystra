@@ -13,8 +13,8 @@ import { getStatus, setStatus, subscribe } from "./status";
 // Al abrir la app y al volver a ella: sube lo pendiente y refresca la copia
 // local de lo que hace falta para entrenar sin conexión.
 function sync() {
-  void flushOutbox();
-  void refreshCopy();
+  // La copia, después de subir: así ya trae lo subido.
+  void flushOutbox().then(refreshCopy);
 }
 
 const CACHED_AT_KEY = "laystra.cachedAt.v1";

@@ -241,14 +241,17 @@ export default function ExercisePickerList({
       <View key={exercise.id}>
         <View style={styles.exerciseRow}>
           <View style={styles.exerciseSelection}>{renderItem(exercise)}</View>
-          <PressableScale
-            onPress={() => openEdit(exercise)}
-            accessibilityRole="button"
-            accessibilityLabel={`Editar ${exercise.name}`}
-            boxStyle={styles.editBox}
-          >
-            <Icon name="edit" size={16} color={colors.labelSecondary} />
-          </PressableScale>
+          {/* Los generales solo los cambia el administrador. */}
+          {exercise.can_edit === false ? null : (
+            <PressableScale
+              onPress={() => openEdit(exercise)}
+              accessibilityRole="button"
+              accessibilityLabel={`Editar ${exercise.name}`}
+              boxStyle={styles.editBox}
+            >
+              <Icon name="edit" size={16} color={colors.labelSecondary} />
+            </PressableScale>
+          )}
         </View>
         {areas.length > 0 ? (
           <Txt variant="caption" tone="warning" style={{ marginTop: -space.xs, marginBottom: space.xs }}>
@@ -396,6 +399,7 @@ export default function ExercisePickerList({
               >
                 <TextField
                   placeholder="Nombre"
+                  maxLength={100}
                   value={form.name}
                   onChangeText={(name) => setForm((prev) => ({ ...prev, name }))}
                   autoCapitalize="sentences"

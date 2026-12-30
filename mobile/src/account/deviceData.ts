@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
+import { CHANGES_KEY } from "../offline/changes";
 import { OUTBOX_KEY } from "../offline/outbox";
 import { setStatus } from "../offline/status";
 import { DRAFT_KEY, parseDraft } from "../session/SessionContext";
@@ -16,9 +17,9 @@ export const ACCOUNT_KEY = "laystra.account.v1";
 export const OWNER_KEY = "laystra.dataOwner.v1";
 const KEPT = [ACCOUNT_KEY, OWNER_KEY, APPEARANCE_KEY];
 
-// ¿Hay entrenos que solo existen en este móvil?
+// ¿Hay entrenos, ejercicios o rutinas que solo existen en este móvil?
 export async function hasUnsentWork(): Promise<boolean> {
-  for (const key of [OUTBOX_KEY, UNSAVED_KEY]) {
+  for (const key of [OUTBOX_KEY, CHANGES_KEY, UNSAVED_KEY]) {
     const raw = await AsyncStorage.getItem(key);
     if (raw !== null && JSON.parse(raw).length > 0) return true;
   }
@@ -38,7 +39,7 @@ export async function clearDeviceData(): Promise<void> {
     keys.filter((key) => /^(laystra\.|profile:)/.test(key) && !KEPT.includes(key))
   );
   forgetRestSeconds();
-  setStatus({ offline: false, pending: [], synced: 0, cachedAt: null, syncError: null });
+  setStatus({ offline: false, pending: [], changes: 0, synced: 0, cachedAt: null, syncError: null });
   if (Platform.OS !== "web") {
     await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
   }

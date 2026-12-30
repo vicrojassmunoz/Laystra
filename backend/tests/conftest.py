@@ -19,7 +19,7 @@ engine = create_engine(
     connect_args={"check_same_thread": False},
     poolclass=StaticPool,
 )
-TestingSessionLocal = sessionmaker(bind=engine, class_=UserSession, info={"user_id": 1}, autoflush=False, autocommit=False)
+TestingSessionLocal = sessionmaker(bind=engine, class_=UserSession, info={"user_id": 1, "is_admin": True}, autoflush=False, autocommit=False)
 
 
 @event.listens_for(engine, "connect")
@@ -55,7 +55,7 @@ def reset_db() -> None:
     try:
         # El usuario 1, el de casi todos los tests, y el 2, que está para no ver nada de él.
         for username in ("ana", "berto"):
-            db.add(User(username=username))
+            db.add(User(username=username, is_admin=username == "ana"))
         db.flush()
         seed_example(db)
     finally:

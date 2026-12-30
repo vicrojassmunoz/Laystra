@@ -8,7 +8,9 @@ import { WorkoutCreate } from "../types/workout";
 export type OfflineStatus = {
   offline: boolean;
   pending: Array<WorkoutCreate & { client_id: string }>;
-  // Sube con cada entreno enviado, para que las pantallas recarguen.
+  // Ejercicios y rutinas por subir.
+  changes: number;
+  // Sube con cada cosa enviada, para que las pantallas recarguen.
   synced: number;
   // Última copia completa para usar sin conexión (ms), si la hay.
   cachedAt: number | null;
@@ -16,7 +18,7 @@ export type OfflineStatus = {
   syncError: string | null;
 };
 
-let status: OfflineStatus = { offline: false, pending: [], synced: 0, cachedAt: null, syncError: null };
+let status: OfflineStatus = { offline: false, pending: [], changes: 0, synced: 0, cachedAt: null, syncError: null };
 const listeners = new Set<() => void>();
 
 export function getStatus(): OfflineStatus {
@@ -28,6 +30,7 @@ export function setStatus(patch: Partial<OfflineStatus>): void {
   if (
     next.offline === status.offline &&
     next.pending === status.pending &&
+    next.changes === status.changes &&
     next.synced === status.synced &&
     next.cachedAt === status.cachedAt &&
     next.syncError === status.syncError

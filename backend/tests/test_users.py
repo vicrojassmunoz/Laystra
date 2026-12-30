@@ -12,9 +12,12 @@ from app.db import (
     _ensure_builtin_habit_index,
     _ensure_workout_client_id_index,
     _give_data_an_owner,
+    _backfill_workout_set_equipment,
     _owned_tables,
+    _share_exercises,
 )
 from app.main import app
+from app.services import catalog
 from tests.conftest import TestingSessionLocal, client_of
 from tests.conftest import engine as test_engine
 
@@ -127,9 +130,17 @@ def test_app_without_login_acts_as_the_legacy_user_only_while_enabled(anonymous,
 # --- Aislamiento ---
 
 
+OWN_EXERCISE = {
+    "name": "Mi ejercicio",
+    "unit": "kg",
+    "muscle_group_primary": "Pecho",
+    "muscle_group_secondary": ["Hombros"],
+}
+
+
 def _fill(client: TestClient) -> None:
     """Una fila, como mínimo, en cada tabla con dueño."""
-    exercise = client.get("/exercises").json()[0]["id"]
+    exercise = client.post("/exercises", json=OWN_EXERCISE).json()["id"]
     gym = client.post("/gyms", json={"name": "SFA"}).json()["id"]
     sets = [{"exercise_id": exercise, "weight": 50, "reps": 8, "order": 0}]
     workout = {"date": D, "routine_id": None, "gym_id": gym, "client_id": "mismo-id", "sets": sets}
@@ -166,6 +177,9 @@ def _dump(user_id: int) -> dict[str, list]:
         }
 
 
+GENERAL = range(1, 25)  # los de seed_example
+
+
 def test_no_route_reads_or_changes_another_users_data(client):
     _fill(client)
     before = _dump(1)
@@ -173,6 +187,7 @@ def test_no_route_reads_or_changes_another_users_data(client):
 
     other = client_of(2)
     ids = range(1, 30)
+    assert client.get("/exercises").json()[-1]["id"] in set(ids) - set(GENERAL)
     bodies = {
         "/exercises/{exercise_id}": {"name": "X", "unit": "kg", "equipment": "cable", "muscle_group_primary": "Pecho"},
         "/routines/{routine_id}": {"name": "X", "exercises": []},
@@ -195,7 +210,10 @@ def test_no_route_reads_or_changes_another_users_data(client):
                 # Si faltara el cuerpo daría 422 y no se probaría nada.
                 body = bodies[path] if method == "put" else None
                 response = other.request(method, path.replace(param, str(row_id)), json=body)
-                assert response.status_code == 404, (method, path, row_id, response.text)
+                expected = 404
+                if path.startswith("/exercises/") and row_id in GENERAL:
+                    expected = 403 if method == "put" else 200
+                assert response.status_code == expected, (method, path, row_id, response.text)
     assert ("delete", "/workouts/{workout_id}") in tried
     assert _dump(1) == before
 
@@ -203,10 +221,11 @@ def test_no_route_reads_or_changes_another_users_data(client):
 def test_lists_and_totals_are_empty_for_the_other_user(client):
     _fill(client)
     other = client_of(2)
-    for path in ("/exercises", "/routines", "/workouts", "/gyms", "/goals", "/body-metrics", "/injuries"):
+    assert {e["id"] for e in other.get("/exercises").json()} == set(GENERAL)
+    for path in ("/routines", "/workouts", "/gyms", "/goals", "/body-metrics", "/injuries"):
         assert client.get(path).json() != [], path
         assert other.get(path).json() == [], path
-    assert other.get("/exercises/progress", params={"ids": [1, 2]}).json() == []
+    assert other.get("/exercises/progress", params={"ids": [25]}).json() == []
     assert all(d["routine_id"] is None for d in other.get("/schedule").json())
     assert other.get("/today", params={"date": D}).json()["routine_id"] is None
     assert other.get("/water", params={"date": D}).json()["total_ml"] == 0
@@ -224,8 +243,8 @@ def test_another_users_exercises_routines_and_gyms_cannot_be_referenced(client):
     _fill(client)
     before = _dump(1)
     other = client_of(2)
-    sets = [{"exercise_id": 1, "weight": 50, "reps": 8, "order": 0}]
-    routine = {"name": "X", "exercises": [{"exercise_id": 1, "target_sets": 3, "order": 0}]}
+    sets = [{"exercise_id": 25, "weight": 50, "reps": 8, "order": 0}]
+    routine = {"name": "X", "exercises": [{"exercise_id": 25, "target_sets": 3, "order": 0}]}
     assert other.post("/workouts", json={"date": D, "routine_id": None, "sets": sets}).status_code == 404
     assert other.post("/routines", json=routine).status_code == 404
     assert other.put("/schedule/0", json={"routine_id": 1}).status_code == 404
@@ -276,6 +295,7 @@ CREATE TABLE habits (id INTEGER PRIMARY KEY, name VARCHAR NOT NULL, kind VARCHAR
     active BOOLEAN NOT NULL, position INTEGER NOT NULL);
 CREATE UNIQUE INDEX uq_habits_builtin_kind ON habits (kind) WHERE kind IN ('water', 'steps');
 INSERT INTO routines VALUES (3, 'Pull');
+INSERT INTO exercises VALUES (5, 'Curl', 'kg');
 INSERT INTO schedule_entries VALUES (1, 0, 3), (2, 1, NULL);
 INSERT INTO workouts VALUES (7, '2026-12-28', 3, 'abc');
 INSERT INTO water_settings VALUES (1, 3100);
@@ -297,6 +317,7 @@ def _migrate(engine) -> None:
     Base.metadata.create_all(bind=engine)
     _add_missing_columns(engine)
     _give_data_an_owner(engine)
+    _share_exercises(engine)
     _ensure_builtin_habit_index(engine)
     _ensure_workout_client_id_index(engine)
 
@@ -308,7 +329,8 @@ def test_migration_gives_everything_to_the_owner(old_db, monkeypatch):
 
     with old_db.connect() as conn:
         rows = lambda sql: [tuple(r) for r in conn.execute(text(sql))]  # noqa: E731
-        assert rows("SELECT id, username, password_hash FROM users") == [(1, "victor", None)]
+        assert rows("SELECT id, username, password_hash, is_admin FROM users") == [(1, "victor", None, 1)]
+        assert rows("SELECT id, user_id FROM exercises") == [(5, None)]
         assert rows("SELECT id, user_id, day, routine_id FROM schedule_entries") == [(1, 1, 0, 3), (2, 1, 1, None)]
         assert rows("SELECT id, user_id, client_id FROM workouts") == [(7, 1, "abc")]
         assert rows("SELECT id, user_id, goal_ml FROM water_settings") == [(1, 1, 3100)]
@@ -365,3 +387,146 @@ def test_failed_migration_leaves_the_database_as_it_was(old_db, monkeypatch):
     with old_db.connect() as conn:
         assert conn.execute(text("SELECT name, sql FROM sqlite_master ORDER BY name")).fetchall() == before
         assert conn.execute(text("SELECT COUNT(*) FROM users")).scalar() == 0
+
+
+# --- Ejercicios generales ---
+
+
+def test_general_exercises_are_shared_but_only_the_admin_changes_them(client):
+    other = client_of(2)
+    body = {"name": "Press de banca", "unit": "lb", "equipment": "barbell", "muscle_group_primary": "Pecho"}
+    sets = [{"exercise_id": 1, "weight": 50, "reps": 8, "order": 0}]
+    workout = {"date": D, "routine_id": None, "sets": sets}
+    others_workout = other.post("/workouts", json=workout).json()
+    mine = client.post("/workouts", json=workout).json()
+
+    assert other.get("/exercises").json()[0]["can_edit"] is False
+    assert other.put("/exercises/1", json=body).status_code == 403
+    assert client.get("/exercises").json()[0]["can_edit"] is True
+    assert client.put("/exercises/1", json=body).status_code == 200
+
+    assert other.get("/exercises").json()[0]["name"] == "Press de banca"
+    # El equipo se hereda en lo apuntado por quien lo cambia, no en lo de los demás.
+    assert client.get(f"/workouts/{mine['id']}").json()["sets"][0]["equipment"] == "barbell"
+    assert other.get(f"/workouts/{others_workout['id']}").json() == others_workout
+    # Tampoco al reiniciar el servidor.
+    _backfill_workout_set_equipment(test_engine)
+    assert other.get(f"/workouts/{others_workout['id']}").json() == others_workout
+    # Y el progreso de cada uno es el suyo.
+    assert len(other.get("/exercises/1/progress").json()["points"]) == 1
+
+
+def test_general_exercise_cannot_be_changed_even_by_mistake():
+    with TestingSessionLocal() as db:
+        db.info["is_admin"] = False
+        db.get(models.Exercise, 1).name = "X"
+        with pytest.raises(RuntimeError):
+            db.flush()
+
+
+def test_promoting_an_exercise_gives_it_to_everyone_with_its_history(client):
+    other = client_of(2)
+    created = other.post("/exercises", json=OWN_EXERCISE).json()
+    assert created["can_edit"] is True
+    sets = [{"exercise_id": created["id"], "weight": 50, "reps": 8, "order": 0}]
+    other.post("/workouts", json={"date": D, "routine_id": None, "sets": sets})
+    names = lambda c: [e["name"] for e in c.get("/exercises").json()]  # noqa: E731
+    assert "Mi ejercicio" not in names(client)
+
+    with TestingSessionLocal() as db:
+        assert catalog.own_exercises(db) == [(created["id"], "Mi ejercicio", "berto")]
+        assert catalog.promote(db, created["id"]) == "Mi ejercicio"
+        assert catalog.own_exercises(db) == []
+        with pytest.raises(ValueError):
+            catalog.promote(db, created["id"])
+
+    assert "Mi ejercicio" in names(client)
+    assert len(other.get(f"/exercises/{created['id']}/progress").json()["points"]) == 1
+    again = client.post("/exercises", json={**OWN_EXERCISE, "name": "MI EJERCICIO"}).json()
+    with TestingSessionLocal() as db, pytest.raises(ValueError, match="ya hay"):
+        catalog.promote(db, again["id"])
+
+
+def test_copy_routines(client):
+    def copy():
+        with TestingSessionLocal() as db:
+            return catalog.copy_routines(db, db.get(models.User, 1), db.get(models.User, 2))
+
+    before = _dump(1)
+    assert copy() == ["Push day", "Pierna"]
+    assert copy() == []
+    assert _dump(1) == before
+    plan = lambda c: [  # noqa: E731
+        (r["name"], [(e["exercise_id"], e["target_sets"], e["order"]) for e in r["exercises"]])
+        for r in c.get("/routines").json()
+    ]
+    assert plan(client_of(2)) == plan(client)
+
+    own = client.post("/exercises", json=OWN_EXERCISE).json()["id"]
+    items = [{"exercise_id": own, "target_sets": 3, "order": 0}]
+    client.post("/routines", json={"name": "Con uno propio", "exercises": items})
+    with pytest.raises(ValueError, match="no son generales"):
+        copy()
+
+
+def test_database_already_migrated_to_users_shares_the_owners_exercises(old_db, monkeypatch):
+    monkeypatch.setenv("LAYSTRA_LEGACY_USER", "victor")
+    _migrate(old_db)
+    with old_db.connect() as conn:  # como quedó producción el 2026-12-30
+        conn.execute(text("UPDATE exercises SET user_id = 1"))
+        conn.execute(text("ALTER TABLE users DROP COLUMN is_admin"))
+        conn.commit()
+    _share_exercises(old_db)
+    with old_db.connect() as conn:
+        assert conn.execute(text("SELECT id, user_id FROM exercises")).fetchall() == [(5, None)]
+        assert conn.execute(text("SELECT id, is_admin FROM users")).fetchall() == [(1, 1)]
+        # Uno propio creado después no se comparte al reiniciar.
+        conn.execute(text("INSERT INTO exercises (id, name, unit, user_id) VALUES (6, 'Mío', 'kg', 1)"))
+        conn.commit()
+    _share_exercises(old_db)
+    with old_db.connect() as conn:
+        assert conn.execute(text("SELECT user_id FROM exercises WHERE id = 6")).scalar() == 1
+
+
+# --- Ids que pone la app ---
+
+CLIENT_ID = 1_798_700_000_000_123
+
+
+def test_creating_with_an_id_twice_updates_instead_of_duplicating(client):
+    exercise = {**OWN_EXERCISE, "id": CLIENT_ID}
+    assert client.post("/exercises", json=exercise).json()["id"] == CLIENT_ID
+    assert client.post("/exercises", json={**exercise, "name": "Otro"}).json()["name"] == "Otro"
+    assert len(client.get("/exercises").json()) == 25
+
+    items = [{"exercise_id": CLIENT_ID, "target_sets": 3, "order": 0}]
+    routine = {"id": CLIENT_ID, "name": "Mía", "figure": "nike", "exercises": items}
+    assert client.post("/routines", json=routine).json()["id"] == CLIENT_ID
+    again = client.post("/routines", json={**routine, "name": "Suya"}).json()
+    assert (again["name"], again["figure"], len(again["exercises"])) == ("Suya", "nike", 1)
+    assert len(client.get("/routines").json()) == 3
+
+
+def test_a_client_id_taken_by_someone_else_is_a_409(client):
+    routine = {"id": CLIENT_ID, "name": "Mía", "exercises": []}
+    client.post("/exercises", json={**OWN_EXERCISE, "id": CLIENT_ID})
+    client.post("/routines", json=routine)
+    before = _dump(1)
+    other = client_of(2)
+    assert other.post("/exercises", json={**OWN_EXERCISE, "id": CLIENT_ID, "name": "X"}).status_code == 409
+    assert other.post("/routines", json={**routine, "name": "X"}).status_code == 409
+    assert _dump(1) == before
+
+
+@pytest.mark.parametrize("bad", [1, 2**53])
+def test_client_ids_out_of_range_are_rejected(client, bad):
+    assert client.post("/exercises", json={**OWN_EXERCISE, "id": bad}).status_code == 422
+
+
+def test_retrying_a_creation_after_it_was_promoted_changes_nothing(client):
+    other = client_of(2)
+    exercise = {**OWN_EXERCISE, "id": CLIENT_ID}
+    other.post("/exercises", json=exercise)
+    with TestingSessionLocal() as db:
+        catalog.promote(db, CLIENT_ID)
+    assert other.post("/exercises", json={**exercise, "name": "X"}).json()["name"] == "Mi ejercicio"

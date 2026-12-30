@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.client_id import ClientId
+
 
 # Mismas claves que Figure en mobile/src/utils/figure.ts.
 Figure = Literal[
@@ -49,6 +51,10 @@ class RoutineCreate(RoutineBase):
         if not stripped:
             raise ValueError("name must not be blank")
         return stripped
+
+
+class RoutineNew(RoutineCreate):
+    id: ClientId | None = None
 
 
 class Routine(RoutineBase):

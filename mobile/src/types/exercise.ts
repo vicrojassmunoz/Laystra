@@ -17,6 +17,8 @@ export type Exercise = {
   muscle_group_secondary?: string[] | null;
   // Con qué se suele hacer: el valor de partida. Lo hecho lo guarda cada serie.
   equipment?: Equipment | null;
+  // false en los generales, salvo para el administrador.
+  can_edit?: boolean;
 };
 
 export type ExerciseCreate = {

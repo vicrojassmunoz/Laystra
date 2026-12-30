@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../config";
+import { hasChanges, withChanges } from "../offline/changes";
 import { readCache, request, ServerDownError } from "../offline/net";
 import { setStatus } from "../offline/status";
 import { buildToday } from "../offline/today";
@@ -34,8 +35,28 @@ export type TodayResponse = {
 // Reexporta el util compartido para no tocar los imports existentes.
 export { todayIsoDate };
 
+async function todayFromCopy(date: string): Promise<TodayResponse | null> {
+  const [schedule, routines, exercises] = await Promise.all([
+    readCache<ScheduleEntry[]>("schedule"),
+    readCache<Routine[]>("routines"),
+    readCache<Exercise[]>("exercises"),
+  ]);
+  if (!schedule || !routines || !exercises) return null;
+  return buildToday(
+    date,
+    schedule,
+    await withChanges("routines", routines),
+    await withChanges("exercises", exercises)
+  );
+}
+
 export async function fetchToday(): Promise<TodayResponse> {
   const date = todayIsoDate();
+  // Con cambios sin subir, el servidor aún no sabe qué rutina toca de verdad.
+  if (await hasChanges()) {
+    const local = await todayFromCopy(date);
+    if (local) return local;
+  }
   let response;
   try {
     response = await request(`${API_BASE_URL}/today?date=${date}`);
@@ -43,13 +64,9 @@ export async function fetchToday(): Promise<TodayResponse> {
     if (!(error instanceof ServerDownError)) throw error;
     setStatus({ offline: true });
     // Directo de la copia: volver a pedirlo alargaría la espera.
-    const [schedule, routines, exercises] = await Promise.all([
-      readCache<ScheduleEntry[]>("schedule"),
-      readCache<Routine[]>("routines"),
-      readCache<Exercise[]>("exercises"),
-    ]);
-    if (!schedule || !routines || !exercises) throw error;
-    return buildToday(date, schedule, routines, exercises);
+    const local = await todayFromCopy(date);
+    if (!local) throw error;
+    return local;
   }
 
   if (!response.ok) {

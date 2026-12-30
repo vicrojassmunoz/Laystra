@@ -24,7 +24,7 @@ App personal de progreso físico para iPhone: rutinas por día, entrenos que se 
 | `backend/` | FastAPI, SQLAlchemy, SQLite, uv; Docker Compose tras Cloudflare Tunnel |
 | `mobile/` | Expo SDK 58, React Native, TypeScript; builds y actualizaciones con EAS |
 
-La app habla con el backend por HTTP (`X-API-Key` en producción) y guarda una copia local para seguir funcionando sin conexión. No hay cuentas: es para un solo usuario.
+La app habla con el backend por HTTP (`X-API-Key` en producción) y guarda una copia local para seguir funcionando sin conexión. Las cuentas son por invitación y cada uno ve solo lo suyo.
 
 ## Ejecutarlo en local
 

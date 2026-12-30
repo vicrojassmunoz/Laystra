@@ -32,7 +32,7 @@ Sin haber entrado, `App.tsx` solo enseña `LoginScreen`; el resto de la app se m
 
 - `config.ts` añade a cada petición el token (`Authorization`) además de `X-API-Key`. Un 401 con `WWW-Authenticate` cierra la sesión.
 - `account.ts`: guarda la cuenta en `laystra.account.v1` y al abrir no pregunta al servidor, para poder entrenar sin conexión.
-- `deviceData.ts`: lo que guarda el móvil es de una persona (`laystra.dataOwner.v1`). Cerrar sesión no lo borra. Al entrar otra, se borra todo lo `laystra.*` y `profile:*` menos la apariencia, y sus avisos; si quedan entrenos sin subir, no se la deja entrar. **Una clave nueva de AsyncStorage tiene que empezar por `laystra.`**
+- `deviceData.ts`: lo que guarda el móvil es de una persona (`laystra.dataOwner.v1`). Cerrar sesión no lo borra. Al entrar otra, se borra todo lo `laystra.*` y `profile:*` menos la apariencia, y sus avisos; si queda algo sin subir (entrenos, ejercicios o rutinas), no se la deja entrar. **Una clave nueva de AsyncStorage tiene que empezar por `laystra.`**
 - El token va en AsyncStorage, no en el llavero: `expo-secure-store` es nativo y pediría un build.
 
 ## Pantallas → API
@@ -222,6 +222,9 @@ Los tres primeros se importan o usan de forma que en web no rompen (picker y fil
 
 - `net.ts`: `cachedGet` guarda la última respuesta y la devuelve si el servidor cae (red, tiempo agotado o 5xx). Cubre semana, rutinas, ejercicios, peso y entrenos.
 - `today.ts`: réplica de `GET /today` sobre la copia. Si cambia `routers/today.py`, cambiar también aquí.
-- `outbox.ts`: cola de entrenos sin guardar; se reenvían con su `client_id` al abrir la app, al volver a ella o al recuperar el servidor.
+- `changes.ts`: ejercicios y rutinas creados o editados sin conexión. El id lo pone la app (`newId`) y es ya el definitivo, así que rutinas, borrador y entrenos apuntan bien desde el principio. Una entrada por elemento, gana lo último. `fetchExercises`, `fetchRoutines` y `fetchToday` ponen lo pendiente encima de lo leído. Un rechazo del servidor se conserva y sale en el aviso; se descarta si ya no existe o si se ha hecho general.
+  Un entreno que usa algo aún sin subir (`waitsForChanges`) espera detrás: adelantarlo lo dejaría sin rutina.
+- `saveChange.ts`: guarda directamente o encola; lo usan `api/exercises.ts` y `api/routines.ts`.
+- `outbox.ts`: primero sube lo de `changes.ts` y luego la cola de entrenos sin guardar; se reenvían con su `client_id` al abrir la app, al volver a ella o al recuperar el servidor.
 - `status.ts`: estado que leen el aviso `OfflineBanner`, Hoy y Home.
-- Fuera: el resto de escrituras (ejercicios, rutinas, agua, hábitos...) necesita servidor.
+- Fuera: borrar rutinas, la semana, el agua, los hábitos y el resto de escrituras necesitan servidor.

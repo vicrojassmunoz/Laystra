@@ -8,7 +8,7 @@ from sqlalchemy import Connection, Engine, Table, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.schemas.auth import USERNAME_PATTERN
-from app.tenancy import Owned, UserSession
+from app.tenancy import Owned, Shareable, UserSession
 
 # backend/laystra.db — sibling of pyproject.toml, not inside app/.
 # Overridable via LAYSTRA_DB_PATH (Docker mounts a volume outside the image here).
@@ -40,6 +40,7 @@ def init_db() -> None:
     _backfill_workout_set_units()
     _backfill_workout_set_equipment()
     _give_data_an_owner()
+    _share_exercises()
     _ensure_builtin_habit_index()
     _ensure_workout_set_indexes()
     _ensure_workout_client_id_index()
@@ -222,18 +223,31 @@ def _backfill_workout_set_units(target_engine: Engine | None = None) -> None:
 
 def _backfill_workout_set_equipment(target_engine: Engine | None = None) -> None:
     """Las series sin equipo heredan el de su ejercicio. En peso corporal no hay equipo.
-    Idempotente: solo toca equipment IS NULL."""
+    Idempotente: solo toca equipment IS NULL. El equipo de un ejercicio general lo pone el
+    administrador, así que solo lo heredan sus entrenos."""
     with (target_engine or engine).connect() as conn:
         for table in ("workout_sets", "exercises"):
             columns = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
             if not {"unit", "equipment"} <= columns:
                 return
+        user_columns = {row[1] for row in conn.execute(text("PRAGMA table_info(users)"))}
+        own = (
+            """AND EXISTS (
+                SELECT 1 FROM workouts JOIN exercises ON exercises.id = workout_sets.exercise_id
+                WHERE workouts.id = workout_sets.workout_id AND (
+                    exercises.user_id = workouts.user_id
+                    OR workouts.user_id IN (SELECT id FROM users WHERE is_admin)
+                )
+            )"""
+            if "is_admin" in user_columns
+            else ""
+        )
         conn.execute(
             text(
-                """
+                f"""
                 UPDATE workout_sets
                 SET equipment = (SELECT equipment FROM exercises WHERE exercises.id = workout_sets.exercise_id)
-                WHERE equipment IS NULL AND unit != 'bw'
+                WHERE equipment IS NULL AND unit != 'bw' {own}
                 """
             )
         )
@@ -266,6 +280,8 @@ def _give_data_an_owner(target_engine: Engine | None = None) -> None:
             )
             owner = _legacy_user_id(conn) if has_data else None
             for table, columns in pending:
+                # Los ejercicios que ya había son los generales.
+                new_owner = None if table.name == "exercises" else owner
                 if table.name in _REBUILT_FOR_USERS:
                     names = ", ".join(f'"{c}"' for c in columns)
                     conn.exec_driver_sql(f"ALTER TABLE {table.name} RENAME TO {table.name}_old")
@@ -279,7 +295,7 @@ def _give_data_an_owner(target_engine: Engine | None = None) -> None:
                     conn.exec_driver_sql(
                         f"ALTER TABLE {table.name} ADD COLUMN user_id INTEGER REFERENCES users(id)"
                     )
-                    conn.exec_driver_sql(f"UPDATE {table.name} SET user_id = ?", (owner,))
+                    conn.exec_driver_sql(f"UPDATE {table.name} SET user_id = ?", (new_owner,))
                     conn.exec_driver_sql(
                         f"CREATE INDEX IF NOT EXISTS ix_{table.name}_user_id ON {table.name}(user_id)"
                     )
@@ -289,8 +305,28 @@ def _give_data_an_owner(target_engine: Engine | None = None) -> None:
             raise
 
 
+def _share_exercises(target_engine: Engine | None = None) -> None:
+    """Las bases migradas entre el 2026-12-30 y los ejercicios generales no tienen
+    users.is_admin: el primer usuario pasa a ser administrador, y los ejercicios que tenía,
+    generales. Una sola vez (después, uno sin promover es suyo); todo o nada."""
+    with (target_engine or engine).connect() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+        try:
+            columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(users)")}
+            if columns and "is_admin" not in columns:
+                conn.exec_driver_sql("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0")
+                conn.exec_driver_sql("UPDATE users SET is_admin = 1 WHERE id = (SELECT MIN(id) FROM users)")
+                conn.exec_driver_sql(
+                    "UPDATE exercises SET user_id = NULL WHERE user_id = (SELECT MIN(id) FROM users)"
+                )
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+
+
 def _owned_tables() -> list[Table]:
-    return [m.local_table for m in Base.registry.mappers if issubclass(m.class_, Owned)]
+    return [m.local_table for m in Base.registry.mappers if issubclass(m.class_, Owned | Shareable)]
 
 
 def _legacy_user_id(conn: Connection) -> int:
@@ -301,7 +337,7 @@ def _legacy_user_id(conn: Connection) -> int:
             "This database predates users: set LAYSTRA_LEGACY_USER to its owner's username "
             "(3-30 characters: a-z, 0-9, . _ -)"
         )
-    conn.exec_driver_sql("INSERT OR IGNORE INTO users (username) VALUES (?)", (username,))
+    conn.exec_driver_sql("INSERT OR IGNORE INTO users (username, is_admin) VALUES (?, 1)", (username,))
     return conn.exec_driver_sql("SELECT id FROM users WHERE username = ?", (username,)).scalar_one()
 
 

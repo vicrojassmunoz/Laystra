@@ -29,6 +29,9 @@ Every data endpoint needs a signed-in user. Create an invite and register from t
 uv run python -m app.manage invite            # single-use registration code
 uv run python -m app.manage users
 uv run python -m app.manage password <username>
+uv run python -m app.manage exercises         # exercises only their creator has
+uv run python -m app.manage promote <id>      # share one with everybody
+uv run python -m app.manage copy-routines <from> <to>
 ```
 
 ## Test

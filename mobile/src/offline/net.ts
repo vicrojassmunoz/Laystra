@@ -29,7 +29,7 @@ async function fetchWhole(url: string, init: RequestInit): Promise<Reply> {
     body = await response.json();
   } catch {
     // Cuerpo cortado en una respuesta buena: como si no hubiera respondido.
-    if (response.ok) throw new ServerDownError();
+    if (response.ok && response.status !== 204) throw new ServerDownError();
   }
   return { ok: response.ok, status: response.status, json: async () => body };
 }
@@ -74,6 +74,12 @@ export async function saveInCache<T extends { id: number }>(key: string, item: T
   if (list === null) return;
   const next = list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
   await AsyncStorage.setItem(CACHE_PREFIX + key, JSON.stringify(next)).catch(() => {});
+}
+
+export async function removeFromCache(key: string, id: number): Promise<void> {
+  const list = await readCache<{ id: number }[]>(key);
+  if (list === null) return;
+  await AsyncStorage.setItem(CACHE_PREFIX + key, JSON.stringify(list.filter((x) => x.id !== id))).catch(() => {});
 }
 
 // GET que guarda la última respuesta buena y la devuelve si el servidor cae.

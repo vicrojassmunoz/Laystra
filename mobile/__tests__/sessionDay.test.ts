@@ -35,7 +35,7 @@ test("un guardado sin respuesta se corta y queda pendiente de subir", async () =
   const result = expect(
     createWorkout({ client_id: newClientId(), date: "2026-12-19", routine_id: null, sets: [] })
   ).resolves.toMatchObject({ pending: true });
-  jest.advanceTimersByTime(20_000);
+  await jest.advanceTimersByTimeAsync(20_000);
   await result;
   globalThis.fetch = original;
   jest.useRealTimers();

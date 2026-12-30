@@ -49,14 +49,16 @@ def _exercise(name: str, unit: str = "kg") -> models.Exercise:
 
 
 def seed_catalog(db: Session) -> dict[str, models.Exercise]:
-    """Ejercicios de partida de un usuario nuevo. Son suyos: puede cambiarlos sin
-    afectar a nadie. No confirma la transacción."""
+    """Los ejercicios generales de una base nueva. No confirma la transacción."""
     exercises = {
         name: _exercise(name, unit="bw" if name in _BODYWEIGHT else "kg") for name in _CATALOG
     }
     for exercise in exercises.values():
         db.add(exercise)
     db.flush()
+    # Nacen con el dueño de la sesión, como cualquier fila; sin él son de todos.
+    ids = [exercise.id for exercise in exercises.values()]
+    db.query(models.Exercise).filter(models.Exercise.id.in_(ids)).update({"user_id": None})
     return exercises
 
 

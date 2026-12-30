@@ -3,8 +3,12 @@ import { Card } from "./ui/Card";
 import Txt from "./ui/Txt";
 
 export default function OfflineBanner() {
-  const { offline, pending: items, syncError } = useOfflineStatus();
-  const pending = items.length;
+  const { offline, pending: items, changes, syncError } = useOfflineStatus();
+  const pending = items.length + changes;
+  const what = [
+    items.length > 0 ? (items.length === 1 ? "1 entreno" : `${items.length} entrenos`) : null,
+    changes > 0 ? (changes === 1 ? "1 cambio en rutinas o ejercicios" : `${changes} cambios en rutinas o ejercicios`) : null,
+  ].filter(Boolean);
   if (!offline && pending === 0) return null;
 
   return (
@@ -16,7 +20,7 @@ export default function OfflineBanner() {
       ) : null}
       {pending > 0 ? (
         <Txt variant="subhead" tone="secondary">
-          {pending === 1 ? "1 entreno pendiente" : `${pending} entrenos pendientes`} de subir. No borres la app.
+          Por subir: {what.join(" y ")}. No borres la app.
         </Txt>
       ) : null}
       {pending > 0 && syncError ? (

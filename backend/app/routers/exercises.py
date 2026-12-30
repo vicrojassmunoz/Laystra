@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app import models
 from app.db import get_db
-from app.schemas.exercise import Exercise, ExerciseCreate
+from app.schemas.exercise import Exercise, ExerciseCreate, ExerciseNew
 from app.schemas.progress import ProgressPoint, ProgressResponse
 from app.units import mark_kg, set_kind, to_kg
 
@@ -16,22 +17,16 @@ def list_exercises(db: Session = Depends(get_db)) -> list[models.Exercise]:
 
 
 @router.post("", response_model=Exercise, status_code=201)
-def create_exercise(payload: ExerciseCreate, db: Session = Depends(get_db)) -> models.Exercise:
-    # No se puede pasar **payload.model_dump() directo al constructor: muscle_group_secondary
-    # no es una columna real en models.Exercise, es la property de solo lectura respaldada por
-    # la relación secondary_muscles — hay que construir sus filas hijas explícitamente.
-    exercise = models.Exercise(
-        name=payload.name,
-        unit=payload.unit,
-        equipment=payload.equipment,
-        muscle_group_primary=payload.muscle_group_primary,
-        secondary_muscles=[
-            models.ExerciseSecondaryMuscle(muscle_group=m) for m in payload.muscle_group_secondary
-        ],
-    )
-    db.add(exercise)
-    db.commit()
-    db.refresh(exercise)
+def create_exercise(payload: ExerciseNew, db: Session = Depends(get_db)) -> models.Exercise:
+    """Con `id`, repetirlo actualiza el mismo en vez de duplicarlo."""
+    exercise = db.get(models.Exercise, payload.id) if payload.id is not None else None
+    if exercise is None:
+        exercise = models.Exercise(id=payload.id)
+        db.add(exercise)
+    elif not exercise.can_edit:
+        # Se hizo general entre el primer envío y este.
+        return exercise
+    _write(exercise, payload, db)
     return exercise
 
 
@@ -44,28 +39,40 @@ def update_exercise(
     exercise = db.get(models.Exercise, exercise_id)
     if exercise is None:
         raise HTTPException(status_code=404, detail="Exercise not found")
+    if not exercise.can_edit:
+        raise HTTPException(status_code=403, detail="Shared exercises can only be changed by an admin")
+    _write(exercise, payload, db)
+    return exercise
 
+
+def _write(exercise: models.Exercise, payload: ExerciseCreate, db: Session) -> None:
     exercise.name = payload.name
     exercise.unit = payload.unit
     # Una app anterior no lo envía: se conserva.
     if "equipment" in payload.model_fields_set:
         exercise.equipment = payload.equipment
-        if payload.equipment is not None:
-            # Lo apuntado sin equipo lo hereda; lo hecho con otro no se toca.
+        if payload.equipment is not None and exercise.id is not None:
+            # Lo apuntado sin equipo lo hereda; lo hecho con otro no se toca. Solo en los
+            # entrenos de quien lo cambia: un ejercicio general está en los de todos.
+            own_workouts = [id_ for (id_,) in db.query(models.Workout.id)]
             db.query(models.WorkoutSet).filter(
-                models.WorkoutSet.exercise_id == exercise_id,
+                models.WorkoutSet.workout_id.in_(own_workouts),
+                models.WorkoutSet.exercise_id == exercise.id,
                 models.WorkoutSet.equipment.is_(None),
                 models.WorkoutSet.unit != "bw",
             ).update({"equipment": payload.equipment})
     exercise.muscle_group_primary = payload.muscle_group_primary
+    # muscle_group_secondary no es una columna: son las filas de secondary_muscles.
     exercise.secondary_muscles = [
         models.ExerciseSecondaryMuscle(muscle_group=muscle_group)
         for muscle_group in payload.muscle_group_secondary
     ]
-
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Exercise id already taken") from None
     db.refresh(exercise)
-    return exercise
 
 
 def _workouts_with(exercise_ids: list[int], db: Session) -> list[models.Workout]:

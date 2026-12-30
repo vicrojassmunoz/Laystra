@@ -484,6 +484,7 @@ export default function RoutinesScreen() {
 
               <TextField
                 placeholder="Nombre de la rutina"
+                maxLength={100}
                 value={name}
                 onChangeText={setName}
                 accessibilityLabel="Nombre de la rutina"

@@ -61,7 +61,7 @@ export async function restoreAccount(): Promise<void> {
 }
 
 const OTHERS_WORK =
-  "En este móvil quedan entrenos sin subir de otra persona. Tiene que entrar ella para que se guarden.";
+  "En este móvil quedan datos sin subir de otra persona. Tiene que entrar ella para que se guarden.";
 
 async function adopt(account: SignedIn): Promise<void> {
   // Sin dueño anotado, los datos son de antes de que hubiera usuarios: de quien entra.

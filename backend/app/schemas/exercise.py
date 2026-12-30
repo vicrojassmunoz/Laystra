@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.client_id import ClientId
 from app.units import WeightUnit
 
 MuscleGroup = Literal[
@@ -42,6 +43,10 @@ class ExerciseCreate(ExerciseBase):
     muscle_group_primary: MuscleGroup
 
 
+class ExerciseNew(ExerciseCreate):
+    id: ClientId | None = None
+
+
 class Exercise(ExerciseBase):
     model_config = ConfigDict(from_attributes=True)
 
@@ -53,3 +58,5 @@ class Exercise(ExerciseBase):
     # fila haría fallar la serialización de list[Exercise] entero (500 en
     # GET /exercises) en vez de devolver null solo para esa fila.
     muscle_group_primary: MuscleGroup | None
+    # Uno general solo lo cambia un administrador.
+    can_edit: bool

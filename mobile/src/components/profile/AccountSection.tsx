@@ -8,7 +8,7 @@ import Row from "../ui/Row";
 export default function AccountSection() {
   const { user } = useAccount();
   const { active } = useSession();
-  const { pending } = useOfflineStatus();
+  const { pending, changes } = useOfflineStatus();
 
   function confirm() {
     if (active) {
@@ -17,7 +17,7 @@ export default function AccountSection() {
     }
     showAlert(
       "¿Cerrar sesión?",
-      pending.length > 0
+      pending.length + changes > 0
         ? "Lo que falta por subir se queda en este móvil y se subirá cuando vuelvas a entrar."
         : "Tus datos siguen guardados en el servidor.",
       [

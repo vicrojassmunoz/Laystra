@@ -100,5 +100,5 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> models.User
     if user is None:
         # La cabecera distingue "vuelve a entrar" de una X-API-Key mala, que también es 401.
         raise HTTPException(401, "Not signed in", headers={"WWW-Authenticate": "Bearer"})
-    act_as(db, user.id)
+    act_as(db, user.id, user.is_admin)
     return user

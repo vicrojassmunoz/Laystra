@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models
 from app.db import get_db
-from app.schemas.routine import Routine, RoutineCreate
+from app.schemas.routine import Routine, RoutineCreate, RoutineNew
 from app.services.superset import validate_superset_groups
 
 router = APIRouter(prefix="/routines", tags=["routines"])
@@ -15,21 +16,33 @@ def list_routines(db: Session = Depends(get_db)) -> list[models.Routine]:
 
 
 @router.post("", response_model=Routine, status_code=201)
-def create_routine(payload: RoutineCreate, db: Session = Depends(get_db)) -> models.Routine:
+def create_routine(payload: RoutineNew, db: Session = Depends(get_db)) -> models.Routine:
+    """Con `id`, repetirlo actualiza la misma en vez de duplicarla."""
+    routine = db.get(models.Routine, payload.id) if payload.id is not None else None
+    if routine is None:
+        routine = models.Routine(id=payload.id)
+    _write(routine, payload, db)
+    return routine
+
+
+def _write(routine: models.Routine, payload: RoutineCreate, db: Session) -> None:
     for item in payload.exercises:
         if db.get(models.Exercise, item.exercise_id) is None:
             raise HTTPException(status_code=404, detail=f"Exercise {item.exercise_id} not found")
     validate_superset_groups(payload.exercises)
 
-    routine = models.Routine(
-        name=payload.name,
-        figure=payload.figure,
-        exercises=[models.RoutineExercise(**item.model_dump()) for item in payload.exercises],
-    )
+    routine.name = payload.name
+    # Una app anterior no la envía: se conserva.
+    if "figure" in payload.model_fields_set:
+        routine.figure = payload.figure
+    routine.exercises = [models.RoutineExercise(**item.model_dump()) for item in payload.exercises]
     db.add(routine)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Routine id already taken") from None
     db.refresh(routine)
-    return routine
 
 
 @router.get("/{routine_id}", response_model=Routine)
@@ -48,17 +61,7 @@ def update_routine(
     if routine is None:
         raise HTTPException(status_code=404, detail="Routine not found")
 
-    for item in payload.exercises:
-        if db.get(models.Exercise, item.exercise_id) is None:
-            raise HTTPException(status_code=404, detail=f"Exercise {item.exercise_id} not found")
-    validate_superset_groups(payload.exercises)
-
-    routine.name = payload.name
-    if "figure" in payload.model_fields_set:
-        routine.figure = payload.figure
-    routine.exercises = [models.RoutineExercise(**item.model_dump()) for item in payload.exercises]
-    db.commit()
-    db.refresh(routine)
+    _write(routine, payload, db)
     return routine
 
 

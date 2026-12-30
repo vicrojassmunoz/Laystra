@@ -111,6 +111,7 @@ const draft = JSON.stringify({ savedAt: 1, savedSummaries: [], formRows: [{ sets
 test.each([
   ["en la cola", OUTBOX_KEY, "[{}]"],
   ["a medias", DRAFT_KEY, draft],
+  ["con una rutina por subir", "laystra.changes.v1", "[{}]"],
 ])("no deja entrar a otra persona con un entreno %s", async (_, key, value) => {
   await enterAs(1, "victor");
   await AsyncStorage.setItem(key, value);

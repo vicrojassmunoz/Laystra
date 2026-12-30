@@ -2,10 +2,10 @@ from datetime import date as date_
 from datetime import datetime
 
 from sqlalchemy import ForeignKey, Index, UniqueConstraint, text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, object_session, relationship
 
 from app.db import Base
-from app.tenancy import Owned
+from app.tenancy import Owned, Shareable, can_edit
 
 
 class User(Base):
@@ -15,6 +15,8 @@ class User(Base):
     username: Mapped[str] = mapped_column(unique=True)  # siempre en minúsculas
     # Nulo = todavía no puede entrar (el dueño, recién migrado). Ver app/manage.py.
     password_hash: Mapped[str | None] = mapped_column(nullable=True, default=None)
+    # Puede cambiar los ejercicios generales. Es el primer usuario.
+    is_admin: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
 
 
 class AuthToken(Base):
@@ -38,7 +40,9 @@ class Invite(Base):
     used_at: Mapped[datetime | None] = mapped_column(nullable=True, default=None)
 
 
-class Exercise(Owned, Base):
+class Exercise(Shareable, Base):
+    """Sin dueño, es general: lo tienen todos. Con dueño, solo él, hasta que se promueva."""
+
     __tablename__ = "exercises"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -74,6 +78,10 @@ class Exercise(Owned, Base):
         schema Pydantic de respuesta lo lea vía from_attributes como cualquier
         otro atributo, sin reconstruir el JSON a mano en el router."""
         return [s.muscle_group for s in self.secondary_muscles]
+
+    @property
+    def can_edit(self) -> bool:
+        return can_edit(object_session(self), self)
 
 
 class ExerciseSecondaryMuscle(Base):
