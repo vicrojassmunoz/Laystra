@@ -40,7 +40,7 @@ Cada dato es de un usuario (desde el 2026-12-30). Tres piezas:
 
 **Migración** (`_give_data_an_owner()`): en una base anterior, todo pasa a ser de `LAYSTRA_LEGACY_USER` , creado sin contraseña; si falta o no es un usuario válido, no arranca y no toca nada. `schedule_entries`, `water_settings` y `steps_days` se reconstruyen porque su clave no incluía al usuario; las demás ganan la columna, que ahí admite `NULL`. Va en una sola transacción.
 
-**Transición**: con `LAYSTRA_LEGACY_USER` puesta, una petición sin `Authorization` actúa como ese usuario, para la app anterior y para desarrollo. En producción hay que quitarla antes de invitar a nadie. Un token malo da siempre 401.
+**Transición**: con `LAYSTRA_LEGACY_USER` puesta, una petición sin `Authorization` actúa como ese usuario, para la app anterior y para desarrollo. Deja de valer sola en cuanto hay un segundo usuario; aun así, en producción hay que quitarla antes de invitar a nadie. Un token malo da siempre 401.
 
 `tests/test_users.py` recorre todas las rutas con `{id}` intentando tocar lo ajeno: una ruta nueva entra sola, pero si es `PUT` hay que darle un cuerpo.
 

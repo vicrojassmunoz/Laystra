@@ -93,7 +93,10 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> models.User
     elif legacy := os.environ.get("LAYSTRA_LEGACY_USER"):
         # Transición: la app anterior a los usuarios no manda token y es la del dueño.
         # Un token malo nunca llega aquí. Quitar la variable cuando ya se haya actualizado.
-        user = db.query(models.User).filter_by(username=legacy.lower()).one_or_none()
+        # Con más de un usuario ya no se sabe quién llama: deja de valer aunque siga puesta.
+        users = db.query(models.User).limit(2).all()
+        if len(users) == 1 and users[0].username == legacy.lower():
+            user = users[0]
     if user is None:
         # La cabecera distingue "vuelve a entrar" de una X-API-Key mala, que también es 401.
         raise HTTPException(401, "Not signed in", headers={"WWW-Authenticate": "Bearer"})

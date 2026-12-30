@@ -113,6 +113,11 @@ def test_app_without_login_acts_as_the_legacy_user_only_while_enabled(anonymous,
     assert response.headers["www-authenticate"] == "Bearer"
 
     monkeypatch.setenv("LAYSTRA_LEGACY_USER", "Ana")
+    # Con otro usuario dado de alta no vale, aunque la variable siga puesta.
+    assert anonymous.get("/routines").status_code == 401
+    with TestingSessionLocal() as db:
+        db.query(models.User).filter_by(username="berto").delete()
+        db.commit()
     assert len(anonymous.get("/routines").json()) == 2
     # Una sesión caducada nunca acaba en los datos del dueño.
     assert anonymous.get("/routines", headers={"Authorization": "Bearer caducado"}).status_code == 401
