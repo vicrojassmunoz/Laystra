@@ -13,7 +13,7 @@ from app.schemas.analytics import (
     RecentPr,
     WeekVolume,
 )
-from app.units import to_kg
+from app.units import mark_kg, set_kind, to_kg
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
@@ -35,29 +35,37 @@ def _recent_prs(
     Same criteria as the live badges in the app: a weight PR beats the heaviest
     previous set, a volume PR beats the best previous weight x reps set. Only the
     best set of each workout counts, and the first session of an exercise is a
-    baseline, not a record.
+    baseline, not a record. Each kind (machine, dumbbells, bodyweight...) has its own.
     """
-    best_weight: dict[int, float] = {}
-    best_volume: dict[int, float] = {}
+    Key = tuple[int, str]
+    best_weight: dict[Key, float] = {}
+    best_volume: dict[Key, float] = {}
     prs: list[RecentPr] = []
 
     for workout in sorted(workouts, key=lambda w: (w.date, w.id)):
-        sets_by_exercise: dict[int, list[tuple[float, float, models.WorkoutSet]]] = {}
+        sets_by_key: dict[Key, list[tuple[float, float, models.WorkoutSet]]] = {}
         for workout_set in workout.sets:
             if workout_set.reps <= 0 or workout_set.is_warmup or workout_set.is_drop:
                 continue
             exercise = exercises_by_id.get(workout_set.exercise_id)
-            weight_kg = to_kg(workout_set.weight, _set_unit(workout_set, exercise))
-            sets_by_exercise.setdefault(workout_set.exercise_id, []).append(
-                (weight_kg, weight_kg * workout_set.reps, workout_set)
+            unit = _set_unit(workout_set, exercise)
+            sets_by_key.setdefault(
+                (workout_set.exercise_id, set_kind(unit, workout_set.equipment)), []
+            ).append(
+                (
+                    mark_kg(workout_set.weight, unit, workout_set.bw_extra),
+                    to_kg(workout_set.weight, unit) * workout_set.reps,
+                    workout_set,
+                )
             )
 
-        for exercise_id, sets in sets_by_exercise.items():
+        for key, sets in sets_by_key.items():
+            exercise_id = key[0]
             # max() keeps the first set on ties.
             top_weight = max(sets, key=lambda s: s[0])
             top_volume = max(sets, key=lambda s: s[1])
-            previous_weight = best_weight.get(exercise_id)
-            previous_volume = best_volume.get(exercise_id)
+            previous_weight = best_weight.get(key)
+            previous_volume = best_volume.get(key)
 
             is_weight_pr = previous_weight is not None and top_weight[0] > previous_weight
             is_volume_pr = bool(previous_volume) and top_volume[1] > previous_volume
@@ -69,7 +77,8 @@ def _recent_prs(
                     RecentPr(
                         exercise_id=exercise_id,
                         exercise_name=exercise.name,
-                        equipment=exercise.equipment,
+                        equipment=record.equipment,
+                        bw_extra=record.bw_extra,
                         date=workout.date,
                         weight=record.weight,
                         unit=_set_unit(record, exercise),
@@ -79,8 +88,10 @@ def _recent_prs(
                     )
                 )
 
-            best_weight[exercise_id] = max(previous_weight or 0.0, top_weight[0])
-            best_volume[exercise_id] = max(previous_volume or 0.0, top_volume[1])
+            best_weight[key] = (
+                top_weight[0] if previous_weight is None else max(previous_weight, top_weight[0])
+            )
+            best_volume[key] = max(previous_volume or 0.0, top_volume[1])
 
     prs.reverse()
     return prs

@@ -1,4 +1,4 @@
-import { bodyWeightOn, buildEditGroups, withUnit } from "../src/utils/editGroups";
+import { bodyWeightOn, buildEditGroups, withSetup } from "../src/utils/editGroups";
 
 const set = (id: number, unit: "kg" | "lb", weight: number) => ({
   id,
@@ -34,5 +34,5 @@ test("pasar a PC pone el peso corporal de esa fecha", () => {
 
   expect(bodyWeightOn(metrics, "2026-11-20")).toBe(78);
   expect(bodyWeightOn(metrics, "2026-10-01")).toBe(78);
-  expect(withUnit(group, "bw", 78).sets[0].weight).toBe("78");
+  expect(withSetup(group, { unit: "bw", equipment: null }, 78).sets[0].weight).toBe("78");
 });

@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { Image, View, useWindowDimensions } from "react-native";
 
 import { makeStyles, pigment, space } from "../theme/theme";
-import { Exercise } from "../types/exercise";
 import { groupExercisesByMuscle } from "../utils/exercisePicker";
 import { formatWeight } from "../utils/format";
 import { Overview, ProgressFilter, SessionLeaf, filterGroups, gainLabel } from "../utils/progress";
@@ -91,15 +90,15 @@ export default function ExerciseFrieze({
   onSearch,
 }: {
   overviews: Overview[];
-  onSelect: (exercise: Exercise) => void;
+  onSelect: (overview: Overview) => void;
   filter: ProgressFilter;
   onFilter: (filter: ProgressFilter) => void;
   // Al empezar a buscar: a qué altura de este componente está el buscador.
   onSearch: (y: number) => void;
 }) {
   const styles = useStyles();
-  const byId = new Map(overviews.map((o) => [o.exercise.id, o]));
-  const all = overviews.map((o) => o.exercise);
+  // Un ejercicio hecho de varias maneras sale una vez por cada una, seguidas.
+  const all = [...new Map(overviews.map((o) => [o.exercise.id, o.exercise])).values()];
   const groups = filterGroups(all, filter);
   const muscles = groupExercisesByMuscle(all).map((g) => ({ label: g.label, count: g.exercises.length }));
   const { height } = useWindowDimensions();
@@ -145,23 +144,30 @@ export default function ExerciseFrieze({
             <Txt variant="title3" accessibilityRole="header" style={{ color: onInk ? pigment.gold : pigment.ink }}>
               {label}
             </Txt>
-            {exercises.map((exercise) => {
-              const o = byId.get(exercise.id)!;
+            {exercises.flatMap(({ id }) => overviews.filter((o) => o.exercise.id === id)).map((o) => {
+              const { name } = o.exercise;
               const gain = gainLabel(o);
-              const weight = formatWeight(o.best.weight, o.best.unit, exercise.equipment);
+              const weight = formatWeight(o.best.weight, o.best.unit, o.equipment, o.best.extra);
               const sessions = `${o.sessions} ${o.sessions === 1 ? "sesión" : "sesiones"}`;
               return (
                 <PressableScale
-                  key={exercise.id}
-                  onPress={() => onSelect(exercise)}
+                  key={o.key}
+                  onPress={() => onSelect(o)}
                   accessibilityRole="button"
-                  accessibilityLabel={[exercise.name, weight, gain, sessions].filter(Boolean).join(", ")}
+                  accessibilityLabel={[name, o.how, weight, gain, sessions].filter(Boolean).join(", ")}
                   boxStyle={styles.exercise}
                 >
                   <View style={styles.line}>
-                    <Txt weight="700" style={[styles.name, color]}>
-                      {exercise.name}
-                    </Txt>
+                    <View style={styles.name}>
+                      <Txt weight="700" style={color}>
+                        {name}
+                      </Txt>
+                      {o.how ? (
+                        <Txt variant="footnote" style={color}>
+                          {o.how}
+                        </Txt>
+                      ) : null}
+                    </View>
                     <Txt variant="title1" numeric maxFontSizeMultiplier={1.3} style={color}>
                       {weight}
                     </Txt>

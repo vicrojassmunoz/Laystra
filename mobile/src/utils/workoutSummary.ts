@@ -1,6 +1,8 @@
 import { Exercise } from "../types/exercise";
 import { Workout, WorkoutSet } from "../types/workout";
 import { formatSetLine, formatWeight, parseIso } from "./format";
+import { equipmentLabel } from "./equipment";
+import { kindKey, markKg, setupOf } from "./setup";
 import { toKg } from "./weightUnit";
 
 // Series seguidas con el mismo peso.
@@ -15,34 +17,42 @@ type SetRun = {
 };
 
 export type ExerciseSummary = {
-  exerciseId: number;
+  // kindKey (utils/setup.ts): el mismo ejercicio de dos maneras sale dos veces.
+  key: string;
   name: string;
   runs: SetRun[];
 };
 
-// Resumen por ejercicio de un workout: cada ejercicio aparece UNA vez, en el
+// Resumen por ejercicio de un workout: cada uno (y cada manera de hacerlo) sale UNA vez, en el
 // orden de su primera serie, con todas sus series -- también las de super-series
 // (A, B, A, B), que agrupadas solo por tramos contiguos saldrían repetidas.
 export function summarizeByExercise(
   sets: WorkoutSet[],
   exerciseById: Map<number, Exercise>
 ): ExerciseSummary[] {
-  const byId = new Map<number, WorkoutSet[]>();
+  const byKind = new Map<string, WorkoutSet[]>();
   for (const set of sets) {
-    byId.set(set.exercise_id, [...(byId.get(set.exercise_id) ?? []), set]);
+    const { unit, equipment } = setupOf(set, exerciseById.get(set.exercise_id));
+    const key = kindKey(set.exercise_id, unit, equipment);
+    byKind.set(key, [...(byKind.get(key) ?? []), set]);
   }
 
-  return Array.from(byId, ([exerciseId, own]) => {
+  return Array.from(byKind, ([key, own]) => {
+    const exerciseId = own[0].exercise_id;
     const exercise = exerciseById.get(exerciseId);
+    const { equipment } = setupOf(own[0], exercise);
     const unitOf = (s: WorkoutSet) => s.unit ?? exercise?.unit ?? "kg";
+    const markOf = (s: WorkoutSet) => markKg(s.weight, unitOf(s), s.bw_extra);
+    // Con qué, solo si no es lo habitual. Las series de peso corporal ya lo dicen.
+    const how = equipment === (exercise?.equipment ?? null) ? null : equipmentLabel(equipment)?.toLowerCase();
     const working = own.filter((s) => !s.is_warmup);
-    const topKg = Math.max(...working.map((s) => toKg(s.weight, unitOf(s))));
+    const topKg = Math.max(...working.map(markOf));
     const runs: SetRun[] = [];
     // El calentamiento va primero, separado de las series efectivas.
     for (const set of [...own.filter((s) => s.is_warmup), ...working]) {
       const previous = runs[runs.length - 1];
       if (set.is_drop && previous) {
-        const line = formatSetLine(set.weight, unitOf(set), set.reps, exercise?.equipment);
+        const line = formatSetLine(set.weight, unitOf(set), set.reps, equipment, set.bw_extra);
         if (previous.drops) {
           previous.drops.push(line);
         } else if (previous.reps.length > 1) {
@@ -53,32 +63,34 @@ export function summarizeByExercise(
         }
         continue;
       }
-      const weight = formatWeight(set.weight, unitOf(set), exercise?.equipment);
+      const weight = formatWeight(set.weight, unitOf(set), equipment, set.bw_extra);
       const warmup = !!set.is_warmup;
       const last = runs[runs.length - 1];
       if (last && !last.drops && last.weight === weight && last.warmup === warmup) {
         last.reps.push(set.reps);
       } else {
-        runs.push({ weight, reps: [set.reps], warmup, top: !warmup && toKg(set.weight, unitOf(set)) === topKg });
+        runs.push({ weight, reps: [set.reps], warmup, top: !warmup && markOf(set) === topKg });
       }
     }
-    return { exerciseId, name: exercise?.name ?? `Ejercicio #${exerciseId}`, runs };
+    const name = exercise?.name ?? `Ejercicio #${exerciseId}`;
+    return { key, name: how ? `${name}, ${how}` : name, runs };
   });
 }
 
-// Ejercicios en los que ese entreno batió el peso de todos los anteriores. La primera
-// vez no bate nada, y el peso corporal no cuenta: lo que cambia es la báscula.
+// Ejercicios (kindKey) en los que ese entreno batió el peso de todos los anteriores. La
+// primera vez no bate nada. En peso corporal cuenta el lastre o la ayuda, no la báscula.
 export function weightRecords(
   workout: Workout,
   workouts: Workout[],
   exerciseById: Map<number, Exercise>
-): Set<number> {
+): Set<string> {
   const bestOf = (sets: WorkoutSet[]) => {
-    const best = new Map<number, number>();
+    const best = new Map<string, number>();
     for (const set of sets) {
-      const unit = set.unit ?? exerciseById.get(set.exercise_id)?.unit ?? "kg";
-      if (set.is_warmup || set.is_drop || unit === "bw") continue;
-      best.set(set.exercise_id, Math.max(best.get(set.exercise_id) ?? 0, toKg(set.weight, unit)));
+      if (set.is_warmup || set.is_drop) continue;
+      const { unit, equipment } = setupOf(set, exerciseById.get(set.exercise_id));
+      const key = kindKey(set.exercise_id, unit, equipment);
+      best.set(key, Math.max(best.get(key) ?? -Infinity, markKg(set.weight, unit, set.bw_extra)));
     }
     return best;
   };
@@ -88,7 +100,7 @@ export function weightRecords(
       .flatMap((w) => w.sets)
   );
   return new Set(
-    [...bestOf(workout.sets)].filter(([id, kg]) => kg > (before.get(id) ?? Infinity)).map(([id]) => id)
+    [...bestOf(workout.sets)].filter(([key, kg]) => kg > (before.get(key) ?? Infinity)).map(([key]) => key)
   );
 }
 

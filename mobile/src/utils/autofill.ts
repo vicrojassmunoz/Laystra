@@ -4,6 +4,7 @@ import { SetDraft } from "../components/SupersetBlock";
 // ejercicio suele pesar lo mismo en todas). Una serie sigue a la que la rellenó
 // (`autoFrom`) mientras se teclea, así "80" no se queda en "8". Deja de seguirla
 // cuando el usuario toca su peso o anota sus reps.
+// El lastre o la ayuda pasa a las siguientes sin hacer que llevaban lo mismo.
 // El calentamiento ni reparte su peso ni lo recibe.
 export function applySetPatch(
   sets: SetDraft[],
@@ -28,6 +29,17 @@ export function applySetPatch(
       const cleared = { ...set, weight: "" };
       delete cleared.autoFrom;
       return cleared;
+    }
+    if (
+      patch.extra !== undefined &&
+      j > setIndex &&
+      !sourceWarmup &&
+      !set.warmup &&
+      set.reps.trim() === "" &&
+      set.target === undefined &&
+      set.extra === source?.extra
+    ) {
+      return { ...set, extra: patch.extra };
     }
     // Con objetivo, cada serie tiene su propio peso sugerido.
     if (patch.weight === undefined || sourceWarmup || set.warmup || set.target !== undefined) {

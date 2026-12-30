@@ -1,11 +1,10 @@
 import { ExerciseDraft } from "../session/SessionContext";
-import { Exercise } from "../types/exercise";
 import { Workout } from "../types/workout";
 import { Figure } from "./figure";
 import { formatDuration } from "./duration";
 import { formatSetLine, num } from "./format";
-import { parseDecimalInput } from "./number";
 import { BestMark, NO_PR, computePrFlags, parseReps } from "./pr";
+import { kindKey, loadOf } from "./setup";
 import { workoutStats } from "./workoutSummary";
 
 // Lo que enseña la pantalla de cierre. Viaja en la navegación: solo datos planos.
@@ -30,14 +29,13 @@ export type ClosingRecord = { key: number; exercise: string; kind: string; line:
 // Récords de lo que se acaba de guardar. `rows` son solo las series que se mandan.
 export function closingRecords(
   rows: ExerciseDraft[],
-  bestMarks: Map<number, BestMark>,
-  bodyWeightKg: number | null,
-  exerciseById: Map<number, Exercise> = new Map()
+  bestMarks: Map<string, BestMark>,
+  bodyWeightKg: number | null
 ): ClosingRecord[] {
   // Sin reps no hay serie hecha, así que tampoco récord.
   const done = rows.map((row) => ({ ...row, sets: row.sets.filter((s) => (parseReps(s.reps) ?? 0) > 0) }));
   const flags = computePrFlags(
-    done.map((row) => ({ exerciseId: row.exercise.exercise_id, unit: row.exercise.unit, sets: row.sets })),
+    done.map((row) => ({ exerciseId: row.exercise.exercise_id, unit: row.exercise.unit, equipment: row.exercise.equipment, sets: row.sets })),
     bestMarks,
     bodyWeightKg
   );
@@ -48,7 +46,7 @@ export function closingRecords(
       row,
       set,
       flag: flags.get(set.id) ?? NO_PR,
-      weightKey: `${row.exercise.exercise_id}|${row.exercise.unit}|${row.exercise.unit === "bw" ? bodyWeightKg : parseDecimalInput(set.weight)}`,
+      weightKey: `${kindKey(row.exercise.exercise_id, row.exercise.unit, row.exercise.equipment)}|${loadOf(set, row.exercise.unit, bodyWeightKg)}`,
     }))
   );
   const volumeAt = new Set(sets.filter((s) => s.flag.volume).map((s) => s.weightKey));
@@ -58,14 +56,14 @@ export function closingRecords(
     if (!isWeight && !flag.volume) {
       return [];
     }
-    const { unit, exercise_name } = row.exercise;
-    const weight = (unit === "bw" ? bodyWeightKg : parseDecimalInput(set.weight)) ?? 0;
+    const { unit, equipment, exercise_name } = row.exercise;
+    const weight = loadOf(set, unit, bodyWeightKg) ?? 0;
     return [
       {
         key: set.id,
         exercise: exercise_name,
         kind: [isWeight && "peso", flag.volume && "volumen"].filter(Boolean).join(" y "),
-        line: formatSetLine(weight, unit, parseReps(set.reps) ?? 0, exerciseById.get(row.exercise.exercise_id)?.equipment),
+        line: formatSetLine(weight, unit, parseReps(set.reps) ?? 0, equipment, set.extra),
       },
     ];
   });

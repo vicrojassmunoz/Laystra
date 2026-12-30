@@ -441,7 +441,7 @@ export default function ExercisePickerList({
                 </View>
 
                 <Txt variant="footnote" tone="secondary" weight="600">
-                  Equipo (opcional)
+                  Lo haces casi siempre con (opcional)
                 </Txt>
                 <View style={styles.chipWrap}>
                   {EQUIPMENT.map(({ value, label }) => (
@@ -460,7 +460,7 @@ export default function ExercisePickerList({
                   <Txt variant="footnote" tone="secondary">
                     {editingId === null
                       ? "Apunta lo que pone en una; el volumen cuenta las dos."
-                      : "Apunta lo que pone en una; el volumen cuenta las dos. Lo ya apuntado se toma como la suma."}
+                      : "Apunta lo que pone en una; el volumen cuenta las dos. Lo apuntado sin equipo se toma como la suma."}
                   </Txt>
                 ) : null}
 

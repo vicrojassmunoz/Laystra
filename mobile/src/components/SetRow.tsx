@@ -18,7 +18,7 @@ import Icon from "./ui/Icon";
 import OctagonMark from "./ui/OctagonMark";
 import TextField from "./ui/TextField";
 import Txt from "./ui/Txt";
-import LockedBodyweightLabel from "./LockedBodyweightLabel";
+import BodyweightField from "./BodyweightField";
 import WeightField from "./WeightField";
 
 const useStyles = makeStyles(() => ({
@@ -43,10 +43,13 @@ type Props = {
   equipment?: string | null;
   // Peso total, como se guarda.
   weight: string;
+  // En peso corporal, el lastre o la ayuda.
+  extra?: number;
   reps: string;
   bodyWeightKg?: number | null;
   editable: boolean;
   onChangeWeight: (text: string) => void;
+  onChangeExtra: (extra: number) => void;
   onChangeReps: (text: string) => void;
   // Si se pasa, se muestra el botón de quitar (icono, 44 pt).
   onRemove?: () => void;
@@ -81,10 +84,12 @@ export default function SetRow({
   unit,
   equipment,
   weight,
+  extra,
   reps,
   bodyWeightKg = null,
   editable,
   onChangeWeight,
+  onChangeExtra,
   onChangeReps,
   onRemove,
   warmup = false,
@@ -107,11 +112,17 @@ export default function SetRow({
   const { colors } = useTheme();
   const text = warmup ? `calentamiento, ${label}` : label;
   const done = reps.trim() !== "";
-  const tip = done || warmup || !editable ? undefined : hint;
+  // Con lastre o ayuda por primera vez, lo que se sugiere para el cuerpo solo no vale.
+  const unknown = unit === "bw" && Boolean(extra) && hint?.extra === undefined;
+  const tip = done || warmup || !editable || unknown ? undefined : hint;
   const pair = isPair(equipment, unit);
   const typedWeight = parseDecimalInput(weight);
   // Con otro peso escrito, las reps sugeridas no valen: solo se ofrece cambiarlo.
-  const otherWeight = tip !== undefined && unit !== "bw" && typedWeight !== null && typedWeight !== tip.weight;
+  const otherWeight =
+    tip !== undefined &&
+    (unit === "bw"
+      ? extra !== undefined && tip.extra !== undefined && extra !== tip.extra
+      : typedWeight !== null && typedWeight !== tip.weight);
   const goal = done || warmup ? undefined : target;
   const patchDrop = (id: number, patch: Partial<DropDraft>) =>
     onChangeDrops?.(drops.map((d) => (d.id === id ? { ...d, ...patch } : d)));
@@ -143,7 +154,14 @@ export default function SetRow({
           </View>
         )}
         {unit === "bw" ? (
-          <LockedBodyweightLabel bodyWeightKg={bodyWeightKg} />
+          <BodyweightField
+            extra={extra}
+            suggested={tip?.extra}
+            bodyKg={bodyWeightKg}
+            editable={editable}
+            label={text}
+            onChange={onChangeExtra}
+          />
         ) : (
           <WeightField
             style={styles.field}
@@ -183,7 +201,15 @@ export default function SetRow({
       </View>
       {editable ? <OddRepsLine reps={reps} target={target} onChange={onChangeReps} /> : null}
       {tip && (tip.why || otherWeight) ? (
-        <HintLine hint={tip} equipment={equipment} onUse={otherWeight ? () => onChangeWeight(String(tip.weight)) : undefined} />
+        <HintLine
+          hint={tip}
+          equipment={equipment}
+          onUse={
+            otherWeight
+              ? () => (unit === "bw" ? onChangeExtra(tip.extra ?? 0) : onChangeWeight(String(tip.weight)))
+              : undefined
+          }
+        />
       ) : null}
       {flags && (flags.weight || flags.volume) ? (
         <View style={{ marginLeft: TOUCH + space.sm }}>
@@ -212,7 +238,13 @@ export default function SetRow({
                 </Txt>
               </View>
               {unit === "bw" ? (
-                <LockedBodyweightLabel bodyWeightKg={bodyWeightKg} />
+                <BodyweightField
+                  extra={drop.extra ?? 0}
+                  bodyKg={bodyWeightKg}
+                  editable={editable}
+                  label={name}
+                  onChange={(value) => patchDrop(drop.id, { extra: value })}
+                />
               ) : (
                 <WeightField
                   style={styles.field}

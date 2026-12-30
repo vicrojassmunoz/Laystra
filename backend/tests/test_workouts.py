@@ -20,6 +20,7 @@ _EXPORT_HEADER = [
     "suggested_weight",
     "gym",
     "equipment",
+    "bw_extra",
 ]
 
 
@@ -349,6 +350,7 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         "",
         "",
         "",
+        "",
     ]
     assert rows[2] == [
         "2026-08-09",
@@ -357,6 +359,7 @@ def test_export_one_workout_two_sets_distinct_exercises(client: TestClient) -> N
         "5",
         "1",
         exercises[1]["unit"],
+        "",
         "",
         "",
         "",
@@ -584,7 +587,7 @@ def test_target_reps_and_suggested_weight_are_saved_and_exported(client: TestCli
     workout = client.post("/workouts", json=payload).json()
     assert [(s["target_reps"], s["suggested_weight"]) for s in workout["sets"]] == [(10, 22.5), (None, None)]
     rows = _parse_export_csv(client.get("/workouts/export").content)
-    assert [row[12:] for row in rows] == [["target_reps", "suggested_weight", "gym", "equipment"], ["10", "22.5", "", ""], ["", "", "", ""]]
+    assert [row[12:] for row in rows] == [["target_reps", "suggested_weight", "gym", "equipment", "bw_extra"], ["10", "22.5", "", "", ""], ["", "", "", "", ""]]
 
     updated = client.put(f"/workouts/{workout['id']}", json=payload).json()
     assert updated["sets"][0]["suggested_weight"] == 22.5

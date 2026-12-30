@@ -1,6 +1,6 @@
 // Series de calentamiento: se guardan y se ven, pero no cuentan para volumen,
 // récords, progreso ni número de series.
-type Draft = { weight: string; warmup?: boolean };
+type Draft = { weight: string; warmup?: boolean; extra?: number };
 
 // Etiquetas de las filas de un ejercicio: las efectivas se numeran desde 1.
 export function setLabels(sets: { warmup?: boolean }[]): string[] {
@@ -12,6 +12,11 @@ export function setLabels(sets: { warmup?: boolean }[]): string[] {
 export function setMarks(sets: { warmup?: boolean }[]): string[] {
   let n = 0;
   return sets.map((s) => (s.warmup ? "" : String(++n)));
+}
+
+// Lastre o ayuda que hereda una serie nueva, igual que el peso.
+export function lastWorkingExtra(sets: Draft[]): number | undefined {
+  return [...sets].reverse().find((s) => !s.warmup)?.extra;
 }
 
 // Peso que hereda una serie nueva: el de la última efectiva (nunca el del

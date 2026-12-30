@@ -2,9 +2,12 @@ import { Pressable, View } from "react-native";
 
 import { TOUCH, makeStyles, space, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
+import type { Equipment } from "../utils/equipment";
+import { Setup } from "../utils/setup";
 import { Suggestion } from "../utils/suggest";
 import { DropDraft, lastDoneIndex, newDrop } from "../utils/drops";
 import { NO_PR, PrFlags } from "../utils/pr";
+import EquipmentLine from "./EquipmentLine";
 import ExerciseMenu, { ExercisePlan } from "./ExerciseMenu";
 import SetRow from "./SetRow";
 import Button from "./ui/Button";
@@ -34,6 +37,8 @@ export type SetDraft = {
   drops?: DropDraft[];
   // Reps que se buscan (ver utils/plan.ts).
   target?: number;
+  // En peso corporal: kg de lastre (positivo) o de ayuda (negativo). undefined = sin tocar.
+  extra?: number;
   // Peso que sugería la app al apuntarla.
   suggested?: number;
 };
@@ -44,7 +49,7 @@ export type SupersetBlockMember = {
   exerciseId: number;
   name: string;
   unit: WeightUnit;
-  equipment?: string | null;
+  equipment?: Equipment | null;
   sets: SetDraft[];
   // Objetivo de hoy (solo en Sesión).
   plan?: ExercisePlan;
@@ -56,9 +61,11 @@ type Props = {
   onChangeSet: (memberIndex: number, roundIndex: number, patch: Partial<SetDraft>) => void;
   onAddRound: () => void;
   onRemoveRound: (roundIndex: number) => void;
-  onChangeUnit?: (memberIndex: number, unit: WeightUnit) => void;
+  onChangeSetup?: (memberIndex: number, setup: Setup) => void;
   onSeparate: () => void;
   latestBodyWeight?: number | null;
+  // Historial: el peso corporal de aquel día, que va en cada serie.
+  bodyKgOf?: (set: SetDraft) => number | null;
   // set.id -> badge de PR, calculado por SesionScreen (computePrFlags) porque
   // depende de TODAS las series de la sesión, no solo de este bloque. Undefined
   // en HistorialScreen: ahí nunca hay PR.
@@ -105,9 +112,10 @@ export default function SupersetBlock({
   onChangeSet,
   onAddRound,
   onRemoveRound,
-  onChangeUnit,
+  onChangeSetup,
   onSeparate,
   latestBodyWeight = null,
+  bodyKgOf,
   prBySetId,
   hints,
   collapsed = false,
@@ -142,14 +150,17 @@ export default function SupersetBlock({
         <>
           {members.map((member, memberIndex) => (
             <View key={`unit-${member.key}`} style={styles.memberRow}>
-              <Txt variant="title3" style={{ flex: 1 }}>
-                {String.fromCharCode(65 + memberIndex)}. {member.name}
-              </Txt>
+              <View style={{ flex: 1 }}>
+                <Txt variant="title3">
+                  {String.fromCharCode(65 + memberIndex)}. {member.name}
+                </Txt>
+                <EquipmentLine unit={member.unit} equipment={member.equipment} />
+              </View>
               <ExerciseMenu
                 name={member.name}
                 unit={member.unit}
                 equipment={member.equipment}
-                onChangeUnit={onChangeUnit ? (unit) => onChangeUnit(memberIndex, unit) : undefined}
+                onChangeSetup={onChangeSetup ? (setup) => onChangeSetup(memberIndex, setup) : undefined}
                 plan={member.plan}
                 superset={{ onSeparate }}
                 disabled={disabled}
@@ -198,10 +209,12 @@ export default function SupersetBlock({
                       unit={member.unit}
                       equipment={member.equipment}
                       weight={setDraft.weight}
+                      extra={setDraft.extra}
                       reps={setDraft.reps}
-                      bodyWeightKg={latestBodyWeight}
+                      bodyWeightKg={bodyKgOf ? bodyKgOf(setDraft) : latestBodyWeight}
                       editable={!disabled}
                       onChangeWeight={(text) => onChangeSet(memberIndex, roundIndex, { weight: text })}
+                      onChangeExtra={(extra) => onChangeSet(memberIndex, roundIndex, { extra })}
                       onChangeReps={(text) => onChangeSet(memberIndex, roundIndex, { reps: text })}
                       restSeconds={setDraft.restSeconds}
                       showEmptyRest={showEmptyRest}

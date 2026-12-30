@@ -1,8 +1,9 @@
 import { SetDraft } from "../src/components/SupersetBlock";
 import { WorkoutSet, WorkoutSetCreate } from "../src/types/workout";
-import { dropJustDone, dropSets, inheritedDrops, lastDoneIndex, mapWeights, newDrop } from "../src/utils/drops";
+import { dropJustDone, dropSets, inheritedDrops, lastDoneIndex, newDrop } from "../src/utils/drops";
 import { buildEditGroups } from "../src/utils/editGroups";
 import { draftToWorkout } from "../src/utils/unsavedWorkout";
+import { mapDrafts } from "../src/utils/setup";
 import { summarizeByExercise, workoutStats } from "../src/utils/workoutSummary";
 
 let id = 100;
@@ -15,7 +16,7 @@ const press: SetDraft = {
 };
 const main: WorkoutSetCreate = {
   effort: 4, exercise_id: 1, weight: 40, reps: 8, order: 4, unit: "kg", rest_seconds: 90, is_warmup: false, superset_group: null,
-  target_reps: null, suggested_weight: null,
+  target_reps: null, suggested_weight: null, equipment: null, bw_extra: null,
 };
 const saved = (rows: WorkoutSetCreate[]): WorkoutSet[] => rows.map((r, i) => ({ ...r, id: i + 1, workout_id: 1 }));
 
@@ -57,7 +58,7 @@ test("se ofrece en la última serie efectiva hecha", () => {
 });
 
 test("cambiar de unidad alcanza a las bajadas", () => {
-  expect(mapWeights(press, (w) => `${w}!`).drops?.map((d) => d.weight)).toEqual(["25!", "14,5!"]);
+  expect(mapDrafts(press, (d) => ({ weight: `${d.weight}!` })).drops?.map((d) => d.weight)).toEqual(["25!", "14,5!"]);
 });
 
 test("editar en Historial: vuelven dentro de su serie y se guardan igual", () => {

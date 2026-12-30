@@ -60,8 +60,8 @@ export default function ExerciseBands({
   startOnInk = true,
 }: {
   exercises: ExerciseSummary[];
-  // Ids de los ejercicios que batieron su peso.
-  records?: ReadonlySet<number>;
+  // `key` de los ejercicios que batieron su peso.
+  records?: ReadonlySet<string>;
   startOnInk?: boolean;
 }) {
   const styles = useStyles();
@@ -70,13 +70,13 @@ export default function ExerciseBands({
       {exercises.map((exercise, index) => {
         const onInk = (index % 2 === 0) === startOnInk;
         const text = onInk ? pigment.ivory : pigment.ink;
-        const record = records?.has(exercise.exerciseId) ?? false;
+        const record = records?.has(exercise.key) ?? false;
         const spoken = exercise.runs.map(
           (run) => `${run.warmup ? "calentamiento, " : ""}${run.weight} por ${run.reps.join(", ")}${run.drops ? `, con bajadas: ${run.drops.join(", ")}` : ""}`
         );
         return (
           <View
-            key={exercise.exerciseId}
+            key={exercise.key}
             style={[styles.band, { backgroundColor: onInk ? pigment.ink : pigment.gold }]}
             accessible
             accessibilityLabel={[exercise.name, record ? "récord" : null, ...spoken].filter(Boolean).join(". ")}

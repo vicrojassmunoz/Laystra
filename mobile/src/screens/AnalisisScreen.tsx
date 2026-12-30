@@ -212,7 +212,7 @@ export default function AnalisisScreen() {
               {latest.exercise_name}
             </Txt>
             <Txt variant="largeTitle" numeric style={styles.ink}>
-              {formatSetLine(latest.weight, latest.unit, latest.reps, latest.equipment)}
+              {formatSetLine(latest.weight, latest.unit, latest.reps, latest.equipment, latest.bw_extra)}
             </Txt>
             <Txt variant="subhead" style={styles.ink}>
               {recordDetail(latest)}
@@ -221,7 +221,7 @@ export default function AnalisisScreen() {
           {olderRecords.map((pr) => (
             <View key={`${pr.exercise_id}-${pr.date}-${pr.weight}-${pr.reps}`} accessible>
               <Txt weight="700" numeric style={styles.ink}>
-                {`${pr.exercise_name}, ${formatSetLine(pr.weight, pr.unit, pr.reps, pr.equipment)}`}
+                {`${pr.exercise_name}, ${formatSetLine(pr.weight, pr.unit, pr.reps, pr.equipment, pr.bw_extra)}`}
               </Txt>
               <Txt variant="footnote" style={styles.ink}>
                 {recordDetail(pr)}

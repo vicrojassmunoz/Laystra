@@ -17,6 +17,10 @@ export type TodayExercise = {
   target_sets: number;
   order: number;
   superset_group: number | null;
+  // Solo en el formulario de Sesión: con qué se hace hoy, y si se ha elegido a mano
+  // (ver utils/setup.ts). No vienen del backend.
+  equipment?: Exercise["equipment"];
+  chosen?: boolean;
 };
 
 export type TodayResponse = {

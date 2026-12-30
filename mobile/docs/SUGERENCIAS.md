@@ -41,6 +41,12 @@ Aquí el error del peso sugerido (ya redondeado) se mide contra el que habría d
 
 Son los mismos datos con los que se ajustó. El 22 dic no sirve: lleva dropsets apuntados como series sueltas. Redondear hacia arriba hasta un 10 % mejora el 29 dic y empeora los otros dos: se queda en el 6 %. La primera serie en otra máquina sigue saliendo mal (nada avisa del cambio); se corrige desde la segunda.
 
+## Con lastre o ayuda (2026-12-30)
+
+Se calcula con lo que se mueve (cuerpo ± kilos) y luego se convierte en lastre o ayuda: uno ya usado que esté cerca, o saltos de 2,5 kg de lastre y de 5 kg de ayuda. Son saltos habituales, no medidos. Solo se propone lo que ya se ha usado en ese ejercicio. La ayuda cuenta por espacio, como una máquina. Hay un solo día con ayuda (Fondos, 22 dic): sin comprobar todavía con datos.
+
+El historial va por equipo: lo hecho en máquina no sirve para mancuerna. Repitiendo los entrenos del 26, 29 y 30 de diciembre, el error no cambia (5,7, 10,0 y 6,3 %).
+
 ## Con espacio y equipo (2026-12-30)
 
 Los mismos entrenos y la misma medida, con las dominadas ya en PC (por eso el 30 dic tiene 25 series) y el curl martillo del 26 dic corregido:

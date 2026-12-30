@@ -12,7 +12,7 @@ from app.services.superset import validate_superset_groups
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
 
-_EXPORT_HEADER = ["date", "exercise", "weight", "reps", "set_order", "unit", "superset_group", "notes", "rest_seconds", "warmup", "drop", "effort", "target_reps", "suggested_weight", "gym", "equipment"]
+_EXPORT_HEADER = ["date", "exercise", "weight", "reps", "set_order", "unit", "superset_group", "notes", "rest_seconds", "warmup", "drop", "effort", "target_reps", "suggested_weight", "gym", "equipment", "bw_extra"]
 _EXPORT_FILENAME = "laystra-workouts.csv"
 
 
@@ -23,7 +23,12 @@ def _sets_from_payload(items: list[WorkoutSetCreate], db: Session) -> list[model
         if exercise is None:
             raise HTTPException(status_code=404, detail=f"Exercise {item.exercise_id} not found")
         data = item.model_dump()
-        data["unit"] = item.unit or exercise.unit
+        unit = data["unit"] = item.unit or exercise.unit
+        if unit == "bw":
+            data["equipment"] = None
+        else:
+            data["bw_extra"] = None
+            data["equipment"] = item.equipment or exercise.equipment
         sets.append(models.WorkoutSet(**data))
     return sets
 
@@ -111,7 +116,8 @@ def export_workouts(db: Session = Depends(get_db)) -> Response:
                     "" if workout_set.target_reps is None else workout_set.target_reps,
                     "" if workout_set.suggested_weight is None else workout_set.suggested_weight,
                     csv_safe(gym_names.get(workout.gym_id, "")),
-                    (exercise.equipment if exercise is not None else None) or "",
+                    workout_set.equipment or "",
+                    "" if workout_set.bw_extra is None else workout_set.bw_extra,
                 ]
             )
 

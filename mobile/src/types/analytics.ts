@@ -24,6 +24,7 @@ export type RecentPr = {
   date: string;
   weight: number;
   unit: string;
+  bw_extra?: number | null;
   reps: number;
   is_weight_pr: boolean;
   is_volume_pr: boolean;

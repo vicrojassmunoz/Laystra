@@ -60,7 +60,7 @@ export function clearPlan(sets: SetDraft[]): SetDraft[] {
   return sets.map(({ target, ...set }) => {
     if (target === undefined) return set;
     const { drops, ...rest } = set;
-    const kept = drops?.filter((d) => isDone(d) || d.weight.trim() !== "").map(({ target: _, ...drop }) => drop);
+    const kept = drops?.filter((d) => isDone(d) || d.weight.trim() !== "" || d.extra).map(({ target: _, ...drop }) => drop);
     return kept?.length ? { ...rest, drops: kept } : rest;
   });
 }

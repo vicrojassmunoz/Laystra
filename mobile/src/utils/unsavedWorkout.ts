@@ -3,6 +3,7 @@ import { WorkoutCreate, WorkoutSetCreate } from "../types/workout";
 import { dropSets } from "./drops";
 import { parseDecimalInput } from "./number";
 import { planFields } from "./plan";
+import { loadOf, setupFields } from "./setup";
 import { validSupersetGroups } from "./superset";
 
 export type UnsavedDraft = {
@@ -38,15 +39,14 @@ export function draftToWorkout(
   );
   const sets: WorkoutSetCreate[] = [];
   for (const { row, sets: rowSets } of done) {
-    const { unit, superset_group: group, exercise_id } = row.exercise;
+    const { unit, equipment, superset_group: group, exercise_id } = row.exercise;
     for (const s of rowSets) {
-      const typed = parseDecimalInput(s.weight);
       const main: WorkoutSetCreate = {
         exercise_id,
-        weight: (unit === "bw" ? (bodyKg ?? typed) : typed) ?? 0,
+        weight: loadOf(s, unit, bodyKg) ?? 0,
         reps: Number(s.reps),
         order: sets.length,
-        unit,
+        ...setupFields(s, { unit, equipment }),
         rest_seconds: s.restSeconds ?? null,
         effort: s.warmup ? null : (s.effort ?? null),
         ...planFields(s, unit),

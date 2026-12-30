@@ -19,8 +19,10 @@ export function signed(n: number): string {
 }
 
 // "20,5 kg", "45 lb", "PC 70 kg"; con dos mancuernas, "2 × 9 kg" (el peso guardado es la suma).
-export function formatWeight(weight: number, unit: string, equipment?: string | null): string {
+// En peso corporal, con lastre o ayuda, "PC + 10 kg" o "PC − 20 kg".
+export function formatWeight(weight: number, unit: string, equipment?: string | null, extra?: number | null): string {
   if (unit === "bw") {
+    if (extra) return `PC ${extra > 0 ? "+" : "−"} ${num(Math.abs(extra))} kg`;
     return weight > 0 ? `PC ${num(weight)} kg` : "PC";
   }
   if (equipment === "dumbbells") {
@@ -30,8 +32,8 @@ export function formatWeight(weight: number, unit: string, equipment?: string | 
 }
 
 // "14 kg × 8"
-export function formatSetLine(weight: number, unit: string, reps: number, equipment?: string | null): string {
-  return `${formatWeight(weight, unit, equipment)} × ${reps}`;
+export function formatSetLine(weight: number, unit: string, reps: number, equipment?: string | null, extra?: number | null): string {
+  return `${formatWeight(weight, unit, equipment, extra)} × ${reps}`;
 }
 
 // "4,2 t" a partir de 1000 kg, "850 kg" por debajo.

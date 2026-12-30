@@ -7,7 +7,7 @@ import { makeStyles, pigment, space } from "../theme/theme";
 import { ProgressPoint } from "../types/progress";
 import { dateLabel, dayLabel, formatWeight } from "../utils/format";
 import { beatsPrevious, weightSteps } from "../utils/progress";
-import { toKg } from "../utils/weightUnit";
+import { markKg } from "../utils/setup";
 import Ornament from "./Ornament";
 import Txt from "./ui/Txt";
 
@@ -70,13 +70,13 @@ export default function LaurelBranch({ points, unit, equipment }: { points: Prog
   const openStep = steps.find((s) => s.points.includes(open)) ?? steps[steps.length - 1];
   const leaves = steps.flatMap((step) => step.points.map((point) => ({ point, step })));
 
-  // Peso superado: por encima de todo lo anterior. Ni la primera vez ni el peso corporal.
+  // Peso superado: por encima de todo lo anterior. La primera vez no cuenta.
   const beats = beatsPrevious(
-    points.map((p) => ({ kg: toKg(p.best_weight, p.unit ?? unit), unit: p.unit ?? unit }))
+    points.map((p) => ({ kg: markKg(p.best_weight, p.unit ?? unit, p.bw_extra) }))
   );
   const beaten = new Set(points.filter((_, index) => beats[index]));
 
-  const weightOf = (p: ProgressPoint) => formatWeight(p.best_weight, p.unit ?? unit, equipment);
+  const weightOf = (p: ProgressPoint) => formatWeight(p.best_weight, p.unit ?? unit, equipment, p.bw_extra);
   const count = openStep.points.length;
   const since = openStep.points[0];
   let labelEnd = -Infinity;

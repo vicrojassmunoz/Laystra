@@ -15,7 +15,7 @@ export type Exercise = {
   unit: WeightUnit;
   muscle_group_primary?: string | null;
   muscle_group_secondary?: string[] | null;
-  // Con qué se hace; en "dumbbells", el peso de las series es la suma de las dos.
+  // Con qué se suele hacer: el valor de partida. Lo hecho lo guarda cada serie.
   equipment?: Equipment | null;
 };
 

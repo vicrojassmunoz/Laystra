@@ -13,8 +13,8 @@ const row = (id: number, unit: "kg" | "bw", sets: [number, string, string][]) =>
   sets: sets.map(([setId, weight, reps]) => ({ id: setId, weight, reps })),
 });
 const best = new Map([
-  [1, { weight: 50, unit: "kg", volumeKg: 400 }],
-  [2, { weight: 70, unit: "kg", volumeKg: 420 }],
+  ["1|", { weight: 50, unit: "kg", volumeKg: 400 }],
+  ["2|bw", { weight: 70, unit: "bw", volumeKg: 420 }],
 ]);
 
 test("récords: solo series con reps y una línea por serie", () => {

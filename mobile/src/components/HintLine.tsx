@@ -12,7 +12,7 @@ const useStyles = makeStyles(() => ({
 // otro peso), tocarla pone el sugerido.
 export default function HintLine({ hint, equipment, onUse }: { hint: Suggestion; equipment?: string | null; onUse?: () => void }) {
   const styles = useStyles();
-  const line = formatSetLine(hint.weight, hint.unit, hint.reps, equipment);
+  const line = formatSetLine(hint.weight, hint.unit, hint.reps, equipment, hint.extra);
   return (
     <PressableScale
       onPress={onUse}

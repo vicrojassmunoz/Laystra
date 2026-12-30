@@ -10,7 +10,7 @@ const row = (sets: [string, string][], unit = "kg") => ({
 });
 
 describe("computePrFlags", () => {
-  const best = new Map([[1, { weight: 45, unit: "kg", volumeKg: 400 }]]);
+  const best = new Map([["1|", { weight: 45, unit: "kg", volumeKg: 400 }]]);
 
   it("marks only the best set of the session", () => {
     const flags = computePrFlags([row([["49", "5"], ["50", "5"]])], best, null);

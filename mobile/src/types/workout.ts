@@ -1,5 +1,6 @@
 // superset_group: null = serie suelta; mismo entero = misma super-serie.
 // El ámbito de comparación es solo dentro de este workout, no es un id global.
+import type { Equipment } from "../utils/equipment";
 import { WeightUnit } from "./exercise";
 export type WorkoutSetCreate = {
   exercise_id: number;
@@ -19,6 +20,10 @@ export type WorkoutSetCreate = {
   // Reps que se buscaban y peso que sugirió la app, en `unit` (ver utils/plan.ts).
   target_reps?: number | null;
   suggested_weight?: number | null;
+  // Con qué se hizo; en "dumbbells", el peso es la suma de las dos. En peso corporal, null.
+  equipment?: Equipment | null;
+  // Solo en peso corporal, en kg: lastre (positivo) o ayuda (negativo), ya sumados en `weight`.
+  bw_extra?: number | null;
   superset_group: number | null;
 };
 

@@ -1,13 +1,13 @@
 import type { SetDraft } from "../components/SupersetBlock";
 import { WorkoutSetCreate } from "../types/workout";
-import { parseDecimalInput } from "./number";
 import { planFields } from "./plan";
 import { parseReps } from "./pr";
+import { loadOf, setupFields } from "./setup";
 
 // Dropsets: bajar el peso y seguir sin descansar. En el formulario las bajadas van
 // dentro de su serie; en el backend son filas `is_drop` justo detrás de ella. Suman
 // volumen, pero no cuentan como serie ni dan récords.
-export type DropDraft = { id: number; weight: string; reps: string; target?: number; suggested?: number };
+export type DropDraft = { id: number; weight: string; reps: string; target?: number; suggested?: number; extra?: number };
 
 const isDone = (draft: { reps: string }) => draft.reps.trim() !== "";
 
@@ -19,8 +19,8 @@ export function newDrop(sets: SetDraft[], index: number, nextId: () => number, p
   const target = planned ? sets[index]?.target : undefined;
   if (target !== undefined) return { id: nextId(), weight: "", reps: "", target };
   for (let i = index - 1; i >= 0; i--) {
-    const weight = sets[i].drops?.[position]?.weight;
-    if (weight) return { id: nextId(), weight, reps: "" };
+    const { weight, extra } = sets[i].drops?.[position] ?? {};
+    if (weight || extra) return { id: nextId(), weight: weight ?? "", reps: "", ...(extra ? { extra } : {}) };
   }
   return { id: nextId(), weight: "", reps: "" };
 }
@@ -54,24 +54,13 @@ export function dropSets(set: SetDraft, main: WorkoutSetCreate, bodyKg: number |
   const rows: WorkoutSetCreate[] = [];
   for (const drop of set.drops ?? []) {
     if (!isDone(drop)) continue;
-    const typed = parseDecimalInput(drop.weight);
-    const weight = main.unit === "bw" ? (bodyKg ?? typed ?? 0) : typed;
+    const unit = main.unit ?? "kg";
+    const weight = loadOf(drop, unit, bodyKg) ?? (unit === "bw" ? 0 : null);
     const reps = parseReps(drop.reps);
     if (weight === null || reps === null) return null;
-    rows.push({ ...main, weight, reps, order: main.order + rows.length + 1, rest_seconds: null, effort: null, ...planFields(drop, main.unit), is_drop: true });
+    rows.push({ ...main, weight, reps, order: main.order + rows.length + 1, rest_seconds: null, effort: null, ...planFields(drop, unit), ...setupFields(drop, { unit, equipment: main.equipment }), is_drop: true });
   }
   return rows;
-}
-
-// Cambia el peso escrito de una serie y de sus bajadas (cambio de unidad).
-export function mapWeights(set: SetDraft, change: (weight: string) => string): SetDraft {
-  const changed = <T extends { weight: string; suggested?: number }>({ suggested, ...draft }: T) => ({
-    ...draft,
-    weight: change(draft.weight),
-    ...(suggested === undefined ? {} : { suggested: parseDecimalInput(change(String(suggested))) ?? undefined }),
-  });
-  const next: SetDraft = changed(set);
-  return set.drops ? { ...next, drops: set.drops.map(changed) } : next;
 }
 
 // Guarda en cada bajada recién apuntada el peso que se le sugería.

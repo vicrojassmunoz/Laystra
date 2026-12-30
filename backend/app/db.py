@@ -34,6 +34,7 @@ def init_db() -> None:
     _add_missing_columns()
     _backfill_muscle_groups()
     _backfill_workout_set_units()
+    _backfill_workout_set_equipment()
     _ensure_builtin_habit_index()
     _ensure_workout_set_indexes()
     _ensure_workout_client_id_index()
@@ -101,6 +102,8 @@ _COLUMNS_TO_ADD: dict[str, list[tuple[str, str]]] = {
         ("effort", "INTEGER"),
         ("target_reps", "INTEGER"),
         ("suggested_weight", "REAL"),
+        ("equipment", "TEXT"),
+        ("bw_extra", "REAL"),
     ],
     "exercises": [("muscle_group_primary", "TEXT"), ("equipment", "TEXT")],
     "workouts": [
@@ -201,6 +204,26 @@ def _backfill_workout_set_units(target_engine: Engine | None = None) -> None:
                     'kg'
                 )
                 WHERE unit IS NULL
+                """
+            )
+        )
+        conn.commit()
+
+
+def _backfill_workout_set_equipment(target_engine: Engine | None = None) -> None:
+    """Las series sin equipo heredan el de su ejercicio. En peso corporal no hay equipo.
+    Idempotente: solo toca equipment IS NULL."""
+    with (target_engine or engine).connect() as conn:
+        for table in ("workout_sets", "exercises"):
+            columns = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
+            if not {"unit", "equipment"} <= columns:
+                return
+        conn.execute(
+            text(
+                """
+                UPDATE workout_sets
+                SET equipment = (SELECT equipment FROM exercises WHERE exercises.id = workout_sets.exercise_id)
+                WHERE equipment IS NULL AND unit != 'bw'
                 """
             )
         )

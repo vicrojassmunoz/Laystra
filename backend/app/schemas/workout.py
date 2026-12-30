@@ -2,6 +2,7 @@ from datetime import date as date_
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.exercise import Equipment
 from app.units import WeightUnit
 
 
@@ -29,6 +30,10 @@ class WorkoutSetBase(BaseModel):
     # Reps que se buscaban y peso sugerido por la app, en `unit`; None = no había.
     target_reps: int | None = None
     suggested_weight: float | None = None
+    # Con qué se hizo. Sin enviarlo (una app anterior), el del ejercicio.
+    equipment: Equipment | None = None
+    # En peso corporal, kg de lastre (positivo) o de ayuda (negativo), ya sumados en weight.
+    bw_extra: float | None = None
 
 
 class WorkoutSetCreate(WorkoutSetBase):
@@ -40,6 +45,7 @@ class WorkoutSetCreate(WorkoutSetBase):
     effort: int | None = Field(default=None, ge=1, le=5)
     target_reps: int | None = Field(default=None, ge=1, le=10_000)
     suggested_weight: float | None = Field(default=None, ge=0, le=10_000, allow_inf_nan=False)
+    bw_extra: float | None = Field(default=None, ge=-1_000, le=1_000, allow_inf_nan=False)
 
 
 class WorkoutSet(WorkoutSetBase):

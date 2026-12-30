@@ -31,6 +31,7 @@ import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
 import SessionBar from "../components/SessionBar";
 import SupersetBlock, { SetDraft } from "../components/SupersetBlock";
+import EquipmentLine from "../components/EquipmentLine";
 import ExerciseMenu, { ExercisePlan, ExerciseSuperset } from "../components/ExerciseMenu";
 import PlanForm from "../components/PlanForm";
 import SupersetForm from "../components/SupersetForm";
@@ -38,7 +39,7 @@ import { ExerciseDraft, FormTarget, useSession } from "../session/SessionContext
 import { findNextSet } from "../liveActivity/content";
 import { haptic } from "../motion/motion";
 import { SCRIM, TOUCH, makeStyles, sheetSurface, space, useTheme } from "../theme/theme";
-import { Exercise, WeightUnit } from "../types/exercise";
+import { Exercise } from "../types/exercise";
 import { Routine, RoutineExerciseCreate } from "../types/routine";
 import { Gym } from "../types/gym";
 import { Workout, WorkoutSetCreate } from "../types/workout";
@@ -53,13 +54,13 @@ import { secondaryHint } from "../utils/exercisePicker";
 import { num } from "../utils/format";
 import { parseDecimalInput } from "../utils/number";
 import { BestMark, NO_PR, PrFlags, bestMarks, computePrFlags, parseReps } from "../utils/pr";
+import { Setup, convertDraft, kindKey, loadOf, mapDrafts, setupFields, splitForSetup, withUsualSetups } from "../utils/setup";
 import { restBefore } from "../utils/rest";
 import { getRestSeconds } from "../utils/restTimer";
 import { Closing, closingRecords } from "../utils/closing";
 import { workoutLabel } from "../utils/workoutName";
 import { workoutStats } from "../utils/workoutSummary";
 import { equalizeSupersetRounds, groupBySuperset, inRounds, linkSuperset, validSupersetGroups } from "../utils/superset";
-import { convertWeight } from "../utils/weightUnit";
 import { showAlert } from "../utils/alert";
 import { useOnNewDay } from "../utils/useOnNewDay";
 import {
@@ -68,11 +69,10 @@ import {
   hasDoneDrops,
   inheritedDrops,
   lastDoneIndex,
-  mapWeights,
   newDrop,
   withSuggested,
 } from "../utils/drops";
-import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
+import { lastWorkingExtra, lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 
 type State =
   | { status: "loading" }
@@ -83,10 +83,10 @@ type State =
       routines: Routine[];
       exercises: Exercise[];
       latestBodyWeight: number | null;
-      // Mejor peso histórico por ejercicio (exercise_id -> peso), precargado
+      // Mejor peso histórico por ejercicio y manera (kindKey -> peso), precargado
       // solo para los ejercicios del día -- ver comentario en load() sobre
       // por qué no cubre destinos elegidos luego vía "Loguear otro entreno".
-      bestWeights: Map<number, BestMark>;
+      bestWeights: Map<string, BestMark>;
     };
 
 // ExerciseDraft / FormTarget / SavedSummary viven en session/SessionContext (el
@@ -784,6 +784,14 @@ export default function SesionScreen() {
     [pastWorkouts, exerciseById]
   );
 
+  // Con qué se hace cada ejercicio: lo de la última vez aquí, mientras no se empiece ni se
+  // elija otra cosa.
+  useEffect(() => {
+    if (catalog !== null && !submitted) {
+      setFormRows((prev) => withUsualSetups(prev, exerciseById, pastWorkouts, gymId));
+    }
+  }, [catalog, submitted, formRows, exerciseById, pastWorkouts, gymId, setFormRows]);
+
   // Sugerencia para la primera serie sin hacer de cada ejercicio (set.id -> sugerencia);
   // con objetivo, para todas las que queden.
   function buildHints(): Map<number, Suggestion> {
@@ -802,9 +810,9 @@ export default function SesionScreen() {
     );
     const done: DoneSet[] = inOrder.flatMap(({ set: { exercise, set }, partner }) => {
         const reps = parseReps(set.reps);
-        const weight = exercise.unit === "bw" ? bodyKg : parseDecimalInput(set.weight);
+        const weight = loadOf(set, exercise.unit, bodyKg);
         const dropSets = (set.drops ?? []).flatMap((d) => {
-          const [w, r] = [parseDecimalInput(d.weight), parseReps(d.reps)];
+          const [w, r] = [loadOf(d, exercise.unit, bodyKg), parseReps(d.reps)];
           return w && r ? [{ weight: w, reps: r }] : [];
         });
         return set.warmup || !reps || weight === null
@@ -813,6 +821,8 @@ export default function SesionScreen() {
               exerciseId: exercise.exercise_id,
               weight,
               unit: exercise.unit,
+              equipment: exercise.equipment,
+              ...(exercise.unit === "bw" && set.extra ? { extra: set.extra } : {}),
               reps,
               effort: set.effort ?? null,
               drops: set.drops?.filter((d) => d.reps.trim() !== "").length ?? 0,
@@ -822,17 +832,18 @@ export default function SesionScreen() {
               partner,
             }];
     });
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     for (const [index, { exercise: planned, sets }] of formRows.entries()) {
       const before = formRows[index - 1]?.exercise;
       const linked = planned.superset_group != null && before?.superset_group === planned.superset_group;
       const exercise = exerciseById.get(planned.exercise_id);
       const next = sets.find((s) => !s.warmup && s.reps.trim() === "");
       const hasPlan = sets.some((s) => !s.warmup && s.target !== undefined);
-      if (!exercise || (!next && !hasPlan) || seen.has(exercise.id)) continue;
-      seen.add(exercise.id);
+      const key = kindKey(planned.exercise_id, planned.unit, planned.equipment);
+      if (!exercise || (!next && !hasPlan) || seen.has(key)) continue;
+      seen.add(key);
       const input = {
-        exercise,
+        exercise: { ...exercise, equipment: planned.equipment },
         unit: planned.unit,
         history: suggestHistory,
         exerciseById,
@@ -847,8 +858,8 @@ export default function SesionScreen() {
         gymNames,
       };
       if (hasPlan) {
-        const typed = (draft: { weight: string; reps: string }) => ({
-          weight: planned.unit === "bw" ? bodyKg : parseDecimalInput(draft.weight),
+        const typed = (draft: { weight: string; reps: string; extra?: number }) => ({
+          weight: loadOf(draft, planned.unit, bodyKg),
           reps: parseReps(draft.reps),
         });
         const planHints = suggestPlan(
@@ -888,6 +899,9 @@ export default function SesionScreen() {
       const hint = current && hints.get(current.id);
       if (hint && hint.unit !== "bw" && current.weight.trim() === "") {
         patch = { ...patch, weight: num(hint.weight) };
+      }
+      if (hint?.extra && hint.unit === "bw" && current.extra === undefined) {
+        patch = { ...patch, extra: hint.extra };
       }
       // Se apunta ahora: con la serie hecha, la sugerencia ya es otra.
       if (hint && hint.unit !== "bw") {
@@ -940,6 +954,7 @@ export default function SesionScreen() {
         // Con objetivo hereda las reps que se buscan, y el peso sale de la sugerencia.
         const target = [...row.sets].reverse().find((s) => !s.warmup)?.target;
         const lastWeight = target === undefined ? lastWorkingWeight(row.sets) : "";
+        const extra = target === undefined ? lastWorkingExtra(row.sets) : undefined;
         const { drops } = inheritedDrops(row.sets, nextSetId);
 
         return {
@@ -950,6 +965,7 @@ export default function SesionScreen() {
               id: nextSetId(),
               weight: lastWeight,
               reps: "",
+              ...(extra === undefined ? {} : { extra }),
               ...(target === undefined ? {} : { target }),
               ...(drops ? { drops: target === undefined ? drops : drops.map((d) => ({ ...d, weight: "" })) } : {}),
             },
@@ -977,7 +993,8 @@ export default function SesionScreen() {
     );
   }
 
-  const neverDone = (exerciseId: number) => !suggestHistory.sessions.has(exerciseId);
+  const neverDone = ({ exercise_id, unit, equipment }: TodayExercise) =>
+    !suggestHistory.sessions.has(kindKey(exercise_id, unit, equipment));
 
   // Objetivo en los tres puntos del ejercicio.
   function exercisePlan(exerciseIndex: number): ExercisePlan {
@@ -988,7 +1005,7 @@ export default function SesionScreen() {
       form: (close) => (
         <PlanForm
           initial={planDraft(sets)}
-          firstTime={neverDone(exercise.exercise_id)}
+          firstTime={neverDone(exercise)}
           skipLabel={plan ? "Quitar objetivo" : "Cancelar"}
           onSkip={() => {
             if (plan) setPlan(exerciseIndex, null);
@@ -1062,32 +1079,48 @@ export default function SesionScreen() {
     );
   }
 
-  function changeRowUnit(exerciseIndex: number, nextUnit: WeightUnit) {
-    const bodyKg = state.status === "ready" ? state.latestBodyWeight : null;
+  // Con series hechas se pregunta: puede ser corregirlas o seguir con otra cosa (la máquina
+  // está ocupada), y no es lo mismo. La hoja sigue abierta debajo: iOS se traga un aviso
+  // lanzado mientras se cierra un Modal.
+  function askRowSetup(exerciseIndex: number, setup: Setup, close?: () => void) {
+    const { exercise, sets } = formRows[exerciseIndex];
+    const sameWay = kindKey(0, exercise.unit, exercise.equipment) === kindKey(0, setup.unit, setup.equipment);
+    if (sameWay || !sets.some((s) => s.reps.trim() !== "")) {
+      changeRowSetup(exerciseIndex, setup);
+      return;
+    }
+    // Una super-serie no se parte: sus rondas van a la par.
+    const canSplit = exercise.superset_group == null;
+    showAlert("Ya tienes series hechas", canSplit ? "¿Desde cuándo lo haces así?" : "El cambio vale para todas sus series.", [
+      { text: "Cancelar", style: "cancel" },
+      ...(canSplit
+        ? [
+            {
+              text: "Desde la siguiente",
+              onPress: () => {
+                touch();
+                close?.();
+                setFormRows((prev) =>
+                  prev.flatMap((row, i) => (i === exerciseIndex ? splitForSetup(row, setup, nextSetId) : [row]))
+                );
+              },
+            },
+          ]
+        : []),
+      { text: canSplit ? "Desde el principio" : "Cambiar todas", onPress: () => changeRowSetup(exerciseIndex, setup) },
+    ]);
+  }
+
+  function changeRowSetup(exerciseIndex: number, setup: Setup) {
+    touch();
     setFormRows((prev) =>
       prev.map((row, i) => {
-        if (i !== exerciseIndex) {
-          return row;
-        }
-        const fromUnit = row.exercise.unit;
-        if (fromUnit === nextUnit) {
-          return row;
-        }
+        if (i !== exerciseIndex) return row;
+        const from: Setup = { unit: row.exercise.unit, equipment: row.exercise.equipment ?? null };
         return {
           ...row,
-          exercise: { ...row.exercise, unit: nextUnit },
-          sets:
-            nextUnit === "bw"
-              ? row.sets
-              : row.sets.map((set) => {
-                  if (fromUnit === "bw") {
-                    return mapWeights(set, () => (bodyKg != null ? String(bodyKg) : ""));
-                  }
-                  return mapWeights(set, (weight) => {
-                    const parsed = parseDecimalInput(weight);
-                    return parsed === null ? weight : String(convertWeight(parsed, fromUnit, nextUnit));
-                  });
-                }),
+          exercise: { ...row.exercise, ...setup, chosen: true },
+          sets: row.sets.map((set) => mapDrafts(set, convertDraft(from, setup))),
         };
       })
     );
@@ -1475,13 +1508,10 @@ export default function SesionScreen() {
       for (let i = 0; i < row.sets.length; i++) {
         const draft = row.sets[i];
         const unit = row.exercise.unit;
-        const weight =
-          unit === "bw"
-            ? (state.latestBodyWeight ?? 0)
-            : parseDecimalInput(draft.weight);
+        const weight = loadOf(draft, unit, state.latestBodyWeight) ?? (unit === "bw" ? 0 : null);
         const reps = Number(draft.reps);
 
-        if (unit !== "bw" && weight === null) {
+        if (weight === null) {
           setFormError(
             `Peso inválido en "${row.exercise.exercise_name}", ${setLabels(row.sets)[i]}.`
           );
@@ -1499,10 +1529,10 @@ export default function SesionScreen() {
 
         const main: WorkoutSetCreate = {
           exercise_id: row.exercise.exercise_id,
-          weight: weight ?? 0,
+          weight,
           reps,
           order: order++,
-          unit,
+          ...setupFields(draft, row.exercise),
           rest_seconds: draft.restSeconds ?? null,
           effort: draft.warmup ? null : (draft.effort ?? null),
           ...planFields(draft, unit),
@@ -1591,7 +1621,7 @@ export default function SesionScreen() {
           volumeKg,
           durationSeconds,
           pending: workout.pending ?? false,
-          records: closingRecords(rows, state.bestWeights, state.latestBodyWeight, exerciseById),
+          records: closingRecords(rows, state.bestWeights, state.latestBodyWeight),
         };
 
         if (opts.finishAfter) {
@@ -1629,6 +1659,7 @@ export default function SesionScreen() {
           formRows.map((row) => ({
             exerciseId: row.exercise.exercise_id,
             unit: row.exercise.unit,
+            equipment: row.exercise.equipment,
             sets: row.sets,
           })),
           state.bestWeights,
@@ -1773,9 +1804,12 @@ export default function SesionScreen() {
                           accessibilityState={submitted ? { expanded: !collapsed } : undefined}
                           style={styles.cardTitle}
                         >
-                          <Txt variant="title3" style={{ flex: 1 }}>
-                            {row.exercise.exercise_name}
-                          </Txt>
+                          <View style={{ flex: 1 }}>
+                            <Txt variant="title3">{row.exercise.exercise_name}</Txt>
+                            {collapsed ? null : (
+                              <EquipmentLine unit={row.exercise.unit} equipment={row.exercise.equipment} />
+                            )}
+                          </View>
                           {submitted ? (
                             <Icon
                               name={collapsed ? "expand" : "collapse"}
@@ -1788,8 +1822,8 @@ export default function SesionScreen() {
                           <ExerciseMenu
                             name={row.exercise.exercise_name}
                             unit={row.exercise.unit}
-                            equipment={exerciseById.get(row.exercise.exercise_id)?.equipment}
-                            onChangeUnit={(unit) => changeRowUnit(exerciseIndex, unit)}
+                            equipment={row.exercise.equipment}
+                            onChangeSetup={(setup, close) => askRowSetup(exerciseIndex, setup, close)}
                             onRemove={() => removeExercise(exerciseIndex)}
                             plan={exercisePlan(exerciseIndex)}
                             superset={exerciseSuperset(exerciseIndex)}
@@ -1810,14 +1844,16 @@ export default function SesionScreen() {
                                 updateSet(exerciseIndex, setIndex, { warmup: !setDraft.warmup })
                               }
                               unit={row.exercise.unit}
-                              equipment={exerciseById.get(row.exercise.exercise_id)?.equipment}
+                              equipment={row.exercise.equipment}
                               weight={setDraft.weight}
+                              extra={setDraft.extra}
                               reps={setDraft.reps}
                               bodyWeightKg={state.latestBodyWeight}
                               editable={!submitted && !saving}
                               onChangeWeight={(text) =>
                                 updateSet(exerciseIndex, setIndex, { weight: text })
                               }
+                              onChangeExtra={(extra) => updateSet(exerciseIndex, setIndex, { extra })}
                               onChangeReps={(text) =>
                                 updateSet(exerciseIndex, setIndex, { reps: text })
                               }
@@ -1866,7 +1902,7 @@ export default function SesionScreen() {
                   exerciseId: it.row.exercise.exercise_id,
                   name: it.row.exercise.exercise_name,
                   unit: it.row.exercise.unit,
-                  equipment: exerciseById.get(it.row.exercise.exercise_id)?.equipment,
+                  equipment: it.row.exercise.equipment,
                   sets: it.row.sets,
                   plan: exercisePlan(it.index),
                 }));
@@ -1877,9 +1913,7 @@ export default function SesionScreen() {
                     members={members}
                     disabled={submitted || saving}
                     latestBodyWeight={state.latestBodyWeight}
-                    onChangeUnit={(memberIndex, unit) =>
-                      changeRowUnit(indices[memberIndex], unit)
-                    }
+                    onChangeSetup={(memberIndex, setup) => askRowSetup(indices[memberIndex], setup)}
                     onChangeSet={(memberIndex, roundIndex, patch) =>
                       updateSet(indices[memberIndex], roundIndex, patch)
                     }
@@ -2080,7 +2114,7 @@ export default function SesionScreen() {
                 <PlanForm
                   key={planQueue[0]}
                   initial={planDraft(planRow.sets)}
-                  firstTime={neverDone(planRow.exercise.exercise_id)}
+                  firstTime={neverDone(planRow.exercise)}
                   skipLabel="Sin objetivo"
                   onSkip={() => askPlans(planQueue.slice(1))}
                   onDone={(plan) => {

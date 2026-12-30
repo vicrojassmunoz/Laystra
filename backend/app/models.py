@@ -20,8 +20,8 @@ class Exercise(Base):
     # Se backfillea por nombre de ejercicio en app/db.py (_backfill_muscle_groups).
     muscle_group_primary: Mapped[str | None] = mapped_column(nullable=True, default=None)
 
-    # Con qué se hace: machine, cable, barbell, dumbbells (dos), dumbbell (una) u other.
-    # Nulo = sin indicar. En dumbbells, el peso de las series es la suma de las dos.
+    # Con qué se suele hacer: machine, cable, barbell, dumbbells (dos), dumbbell (una) u
+    # other. Nulo = sin indicar. Es el valor de partida: el de verdad va en cada serie.
     equipment: Mapped[str | None] = mapped_column(nullable=True, default=None)
 
     secondary_muscles: Mapped[list["ExerciseSecondaryMuscle"]] = relationship(
@@ -165,6 +165,12 @@ class WorkoutSet(Base):
     # hecho y afinar las sugerencias. Nulo = sin objetivo / sin sugerencia.
     target_reps: Mapped[int | None] = mapped_column(nullable=True, default=None)
     suggested_weight: Mapped[float | None] = mapped_column(nullable=True, default=None)
+    # Con qué se hizo, con los valores de Exercise.equipment; en dumbbells, `weight` es la
+    # suma de las dos. Nulo = sin indicar o peso corporal.
+    equipment: Mapped[str | None] = mapped_column(nullable=True, default=None)
+    # Solo con unit "bw", en kg: lastre (positivo) o ayuda (negativo). `weight` ya lo lleva
+    # sumado: es lo que se mueve de verdad. Nulo = el cuerpo solo.
+    bw_extra: Mapped[float | None] = mapped_column(nullable=True, default=None)
 
     workout: Mapped["Workout"] = relationship(back_populates="sets")
 

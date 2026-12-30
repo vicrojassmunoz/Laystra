@@ -93,6 +93,6 @@ test("récord es superar el peso de los entrenos anteriores, no el primero ni el
   const third = workout(3, "2026-12-20", [[1, 110], [1, 150, true]]);
   const all = [third, second, first];
   expect([...weightRecords(first, all, byId)]).toEqual([]);
-  expect([...weightRecords(second, all, byId)]).toEqual([1]);
+  expect([...weightRecords(second, all, byId)]).toEqual(["1|"]);
   expect([...weightRecords(third, all, byId)]).toEqual([]);
 });

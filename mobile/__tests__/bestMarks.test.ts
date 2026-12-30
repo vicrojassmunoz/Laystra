@@ -15,7 +15,7 @@ test("mejor marca: compara pesos en kg y el volumen por separado", () => {
     { exercise_id: 2, exercise_name: "B", points: [] },
     { exercise_id: 3, exercise_name: "C", points: [point(20, "kg")] },
   ]);
-  expect(marks.get(1)).toEqual({ weight: 50, unit: "kg", volumeKg: 500 });
-  expect(marks.has(2)).toBe(false);
-  expect(marks.get(3)?.volumeKg).toBeNull();
+  expect(marks.get("1|")).toEqual({ weight: 50, unit: "kg", volumeKg: 500 });
+  expect(marks.has("2|")).toBe(false);
+  expect(marks.get("3|")?.volumeKg).toBeNull();
 });

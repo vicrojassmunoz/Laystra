@@ -16,8 +16,8 @@ import { makeStyles, pigment, space } from "../theme/theme";
 import { Exercise } from "../types/exercise";
 import { ProgressPoint, ProgressResponse } from "../types/progress";
 import { Workout } from "../types/workout";
-import { ProgressFilter, buildOverviews, gainLabel, topGain } from "../utils/progress";
-import { toKg } from "../utils/weightUnit";
+import { Overview, ProgressFilter, buildOverviews, gainLabel, pointsOfKind, topGain } from "../utils/progress";
+import { markKg } from "../utils/setup";
 import { dateLabel, formatWeight } from "../utils/format";
 
 type State =
@@ -47,7 +47,7 @@ export default function ProgressScreen() {
   const [state, setState] = useState<State>({ status: "loading" });
   const hasDataRef = useRef(false);
 
-  const [selected, setSelected] = useState<Exercise | null>(null);
+  const [selected, setSelected] = useState<Overview | null>(null);
   const selectedRef = useRef<Exercise | null>(null);
   const [detail, setDetail] = useState<DetailState>({ status: "loading" });
   const requestRef = useRef(0);
@@ -102,11 +102,11 @@ export default function ProgressScreen() {
     }, [load, loadDetail])
   );
 
-  function select(exercise: Exercise | null) {
-    setSelected(exercise);
-    selectedRef.current = exercise;
-    if (exercise) {
-      loadDetail(exercise.id);
+  function select(overview: Overview | null) {
+    setSelected(overview);
+    selectedRef.current = overview?.exercise ?? null;
+    if (overview) {
+      loadDetail(overview.exercise.id);
     }
   }
 
@@ -119,9 +119,9 @@ export default function ProgressScreen() {
 
   // ---------- Detalle de un ejercicio ----------
   if (selected) {
-    const unit = selected.unit;
-    const points = detail.status === "ready" ? detail.data.points : []; // de más antiguo a más reciente
-    const kgOf = (p: ProgressPoint) => toKg(p.best_weight, p.unit ?? unit);
+    const { unit, name } = selected.exercise;
+    const points = detail.status === "ready" ? pointsOfKind(detail.data.points, selected) : []; // de más antiguo a más reciente
+    const kgOf = (p: ProgressPoint) => markKg(p.best_weight, p.unit ?? unit, p.bw_extra);
     const best = points.length > 0 ? points.reduce((w, p) => (kgOf(p) > kgOf(w) ? p : w)) : null;
     return (
       // Con su propia key, el detalle abre arriba y no donde estaba la lista.
@@ -138,12 +138,17 @@ export default function ProgressScreen() {
             </Txt>
           </Pressable>
           <Txt variant="title3" accessibilityRole="header" style={styles.ink}>
-            {selected.name}
+            {name}
           </Txt>
+          {selected.how ? (
+            <Txt variant="subhead" style={styles.ink}>
+              {selected.how}
+            </Txt>
+          ) : null}
           {best ? (
             <View accessible>
               <Txt variant="largeTitle" numeric maxFontSizeMultiplier={1.3} style={styles.ink}>
-                {formatWeight(best.best_weight, best.unit ?? unit, selected.equipment)}
+                {formatWeight(best.best_weight, best.unit ?? unit, selected.equipment, best.bw_extra)}
               </Txt>
               <Txt variant="subhead" style={styles.ink}>
                 {`Tu mejor peso, el ${dateLabel(best.date)}`}
@@ -168,7 +173,7 @@ export default function ProgressScreen() {
         ) : null}
 
         {best ? (
-          <LaurelBranch key={selected.id} points={points} unit={unit} equipment={selected.equipment} />
+          <LaurelBranch key={selected.key} points={points} unit={unit} equipment={selected.equipment} />
         ) : null}
       </Screen>
     );
@@ -177,6 +182,7 @@ export default function ProgressScreen() {
   // ---------- Lista de ejercicios con datos ----------
   const overviews = buildOverviews(state.exercises, state.workouts);
   const top = topGain(overviews);
+  const count = new Set(overviews.map((o) => o.exercise.id)).size;
 
   return (
     <Screen scrollRef={scrollRef} contentStyle={overviews.length > 0 ? [styles.content, styles.vase] : undefined}>
@@ -202,13 +208,13 @@ export default function ProgressScreen() {
                   {top.exercise.name}
                 </Txt>
                 <Txt variant="subhead" numeric style={styles.ink}>
-                  {`De ${formatWeight(top.first.weight, top.first.unit, top.exercise.equipment)} a ${formatWeight(top.best.weight, top.best.unit, top.exercise.equipment)} desde el ${dateLabel(top.first.date)}`}
+                  {`De ${formatWeight(top.first.weight, top.first.unit, top.equipment, top.first.extra)} a ${formatWeight(top.best.weight, top.best.unit, top.equipment, top.best.extra)} desde el ${dateLabel(top.first.date)}`}
                 </Txt>
               </View>
             ) : (
               // Aún no ha subido nada: sin cifras inventadas.
               <Txt variant="title2" style={styles.ink}>
-                {`${overviews.length} ${overviews.length === 1 ? "ejercicio" : "ejercicios"} con registros`}
+                {`${count} ${count === 1 ? "ejercicio" : "ejercicios"} con registros`}
               </Txt>
             )}
           </BoarScene>

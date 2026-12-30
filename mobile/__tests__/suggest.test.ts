@@ -25,7 +25,7 @@ const workout = (date: string, ...rows: Row[]): Workout => {
   };
 };
 const did = (e: Exercise, weight: number, reps: number, effort: number | null = null, drops = 0): DoneSet => ({
-  exerciseId: e.id, weight, unit: e.unit, reps, effort, drops,
+  exerciseId: e.id, weight, unit: e.unit, equipment: e.equipment, reps, effort, drops,
 });
 const ask = (
   workouts: Workout[],
@@ -115,7 +115,7 @@ test("tras un parón baja y lo dice", () => {
 test("los dropsets apuntados antes como series sueltas cuentan como bajadas", () => {
   const quick = { rest_seconds: 5 };
   const past = [workout("2026-12-22", [PRESS, 40, 8], [PRESS, 25, 8, null, quick], [PRESS, 14, 8, null, quick], [PRESS, 40, 7, null, { rest_seconds: 300 }])];
-  expect(buildSuggestHistory(past, byId).sessions.get(1)![0].sets.map((s) => [s.weight, s.drops])).toEqual([[40, 2], [40, 0]]);
+  expect(buildSuggestHistory(past, byId).sessions.get("1|")![0].sets.map((s) => [s.weight, s.drops])).toEqual([[40, 2], [40, 0]]);
   expect(ask(past, { done: [did(PRESS, 40, 8, 4, 2)] })!.weight).toBe(40);
 });
 
@@ -274,7 +274,7 @@ test("el plan no se inventa fuerza por llegar descansado", () => {
 
 test("el descanso cuenta: las mismas reps con menos descanso valen más", () => {
   const second = (rest_seconds: number) =>
-    buildSuggestHistory([workout("2026-12-22", [PRESS, 40, 8, 4], [PRESS, 40, 8, 4, { rest_seconds }])], byId).sessions.get(1)![0].sets[1].fresh;
+    buildSuggestHistory([workout("2026-12-22", [PRESS, 40, 8, 4], [PRESS, 40, 8, 4, { rest_seconds }])], byId).sessions.get("1|")![0].sets[1].fresh;
   expect(second(60)).toBeGreaterThan(second(180));
   // Tras otro músculo casi da igual descansar poco.
   const loss = (e: Exercise) =>
@@ -325,7 +325,7 @@ test("lo hecho en super-serie no se confunde con perder fuerza", () => {
     [RAISE, 15, 10, 4, extra(30)], [RAISE, 15, 10, 4, extra(30)],
   ];
   const fresh = (extra: (rest: number) => Partial<WorkoutSet>) =>
-    buildSuggestHistory([workout("2026-12-22", ...rows(extra))], byId).sessions.get(RAISE.id)![0].sets.map((s) => s.fresh);
+    buildSuggestHistory([workout("2026-12-22", ...rows(extra))], byId).sessions.get(`${RAISE.id}|`)![0].sets.map((s) => s.fresh);
   const linked = fresh(inSuperset);
   const loose = fresh((rest_seconds) => ({ rest_seconds }));
   expect(linked[0]).toBeGreaterThan(loose[0] * 1.1);
@@ -334,7 +334,7 @@ test("lo hecho en super-serie no se confunde con perder fuerza", () => {
 
 test("desde que hay bajadas, bajar peso con poco descanso es otra serie", () => {
   const rows: Row[] = [[PRESS, 25, 12, 4], [PRESS, 15, 12, 3, { rest_seconds: 12 }]];
-  const count = (date: string) => buildSuggestHistory([workout(date, ...rows)], byId).sessions.get(1)![0].sets.length;
+  const count = (date: string) => buildSuggestHistory([workout(date, ...rows)], byId).sessions.get("1|")![0].sets.length;
   expect(count("2026-12-22")).toBe(1);
   expect(count("2026-12-29")).toBe(2);
 });

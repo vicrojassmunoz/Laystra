@@ -5,7 +5,7 @@ from app import models
 from app.db import get_db
 from app.schemas.exercise import Exercise, ExerciseCreate
 from app.schemas.progress import ProgressPoint, ProgressResponse
-from app.units import to_kg
+from app.units import mark_kg, set_kind, to_kg
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 
@@ -50,6 +50,13 @@ def update_exercise(
     # Una app anterior no lo envía: se conserva.
     if "equipment" in payload.model_fields_set:
         exercise.equipment = payload.equipment
+        if payload.equipment is not None:
+            # Lo apuntado sin equipo lo hereda; lo hecho con otro no se toca.
+            db.query(models.WorkoutSet).filter(
+                models.WorkoutSet.exercise_id == exercise_id,
+                models.WorkoutSet.equipment.is_(None),
+                models.WorkoutSet.unit != "bw",
+            ).update({"equipment": payload.equipment})
     exercise.muscle_group_primary = payload.muscle_group_primary
     exercise.secondary_muscles = [
         models.ExerciseSecondaryMuscle(muscle_group=muscle_group)
@@ -75,31 +82,30 @@ def _progress(exercise: models.Exercise, workouts: list[models.Workout]) -> Prog
     exercise_id = exercise.id
     points: list[ProgressPoint] = []
     for workout in workouts:
-        matching_sets = [
-            s for s in workout.sets if s.exercise_id == exercise_id and not s.is_warmup
-        ]
-        if not matching_sets:
-            continue
-        # Las bajadas suman reps, pero la marca del día es de una serie principal.
-        main_sets = [s for s in matching_sets if not s.is_drop] or matching_sets
-        best = max(
-            main_sets,
-            key=lambda workout_set: to_kg(
-                workout_set.weight, workout_set.unit or exercise.unit
-            ),
-        )
-        points.append(
-            ProgressPoint(
-                date=workout.date,
-                workout_id=workout.id,
-                best_weight=best.weight,
-                total_reps=sum(s.reps for s in matching_sets),
-                unit=best.unit or exercise.unit,
-                best_set_volume_kg=max(
-                    to_kg(s.weight, s.unit or exercise.unit) * s.reps for s in main_sets
-                ),
+        by_kind: dict[str, list[models.WorkoutSet]] = {}
+        for s in workout.sets:
+            if s.exercise_id == exercise_id and not s.is_warmup:
+                by_kind.setdefault(set_kind(s.unit or exercise.unit, s.equipment), []).append(s)
+        for matching_sets in by_kind.values():
+            # Las bajadas suman reps, pero la marca del día es de una serie principal.
+            main_sets = [s for s in matching_sets if not s.is_drop] or matching_sets
+            best = max(
+                main_sets, key=lambda s: mark_kg(s.weight, s.unit or exercise.unit, s.bw_extra)
             )
-        )
+            points.append(
+                ProgressPoint(
+                    date=workout.date,
+                    workout_id=workout.id,
+                    best_weight=best.weight,
+                    total_reps=sum(s.reps for s in matching_sets),
+                    unit=best.unit or exercise.unit,
+                    equipment=best.equipment,
+                    bw_extra=best.bw_extra,
+                    best_set_volume_kg=max(
+                        to_kg(s.weight, s.unit or exercise.unit) * s.reps for s in main_sets
+                    ),
+                )
+            )
 
     return ProgressResponse(
         exercise_id=exercise.id,

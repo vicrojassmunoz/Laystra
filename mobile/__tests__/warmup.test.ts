@@ -44,7 +44,7 @@ test("las series efectivas se numeran desde 1 y heredan su propio peso", () => {
 test("el calentamiento no da récord", () => {
   const flags = computePrFlags(
     [{ exerciseId: 1, unit: "kg", sets: [{ id: 1, weight: "100", reps: "8", warmup: true }] }],
-    new Map([[1, { weight: 50, unit: "kg", volumeKg: 100 }]]),
+    new Map([["1|", { weight: 50, unit: "kg", volumeKg: 100 }]]),
     null
   );
   expect(flags.get(1)).toBeUndefined();

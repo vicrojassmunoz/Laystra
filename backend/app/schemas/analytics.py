@@ -29,6 +29,7 @@ class RecentPr(BaseModel):
     date: date
     weight: float
     unit: str
+    bw_extra: float | None = None
     reps: int
     is_weight_pr: bool
     is_volume_pr: bool

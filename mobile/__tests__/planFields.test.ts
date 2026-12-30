@@ -1,7 +1,8 @@
 import { WorkoutSet } from "../src/types/workout";
-import { dropSets, inheritedDrops, mapWeights, newDrop, withSuggested } from "../src/utils/drops";
+import { dropSets, inheritedDrops, newDrop, withSuggested } from "../src/utils/drops";
 import { buildEditGroups } from "../src/utils/editGroups";
 import { planFields } from "../src/utils/plan";
+import { mapDrafts } from "../src/utils/setup";
 import { draftToWorkout } from "../src/utils/unsavedWorkout";
 
 let id = 100;
@@ -33,7 +34,7 @@ test("editar en Historial no los pierde", () => {
 });
 
 test("cambiar de unidad convierte también lo sugerido", () => {
-  const doubled = mapWeights(set, (w) => String(Number(w) * 2));
+  const doubled = mapDrafts(set, (d) => ({ weight: String(Number(d.weight) * 2) }));
   expect([doubled.suggested, doubled.drops![0].suggested]).toEqual([45, 28]);
 });
 

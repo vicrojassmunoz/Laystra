@@ -32,22 +32,24 @@ import { Card } from "../components/ui/Card";
 import { ScreenError, ScreenLoading } from "../components/ui/Screen";
 import TextField from "../components/ui/TextField";
 import Txt from "../components/ui/Txt";
+import EquipmentLine from "../components/EquipmentLine";
 import ExerciseMenu from "../components/ExerciseMenu";
 import { BodyMetric } from "../types/bodyMetric";
-import { Exercise, WeightUnit } from "../types/exercise";
+import { Exercise } from "../types/exercise";
 import { Gym } from "../types/gym";
 import { Routine } from "../types/routine";
 import { Workout, WorkoutSetCreate } from "../types/workout";
 import { parseDecimalInput } from "../utils/number";
 import { workoutLabel } from "../utils/workoutName";
 import { secondaryHint } from "../utils/exercisePicker";
+import { Setup, loadOf, setupFields, usualSetup } from "../utils/setup";
 import { groupBySuperset, linkSuperset, validSupersetGroups } from "../utils/superset";
 import {
   EditExerciseGroup,
   EditSetDraft,
   bodyWeightOn,
   buildEditGroups,
-  withUnit,
+  withSetup,
 } from "../utils/editGroups";
 import { useOfflineStatus } from "../offline/status";
 import { showAlert } from "../utils/alert";
@@ -59,7 +61,7 @@ import {
 } from "../utils/workoutSummary";
 import { dropSets, inheritedDrops, newDrop } from "../utils/drops";
 import { planFields } from "../utils/plan";
-import { lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
+import { lastWorkingExtra, lastWorkingWeight, setLabels, setMarks } from "../utils/warmup";
 import { makeStyles, pigment, space } from "../theme/theme";
 
 type State =
@@ -210,8 +212,13 @@ export default function HistorialScreen() {
     appendCreatedExercise(exercise);
     const editing =
       state.status === "ready" ? state.workouts.find((w) => w.id === editingWorkoutId) : undefined;
+    // Como la última vez en ese espacio; se cambia en su hoja.
+    const setup =
+      state.status === "ready"
+        ? usualSetup(exercise, state.workouts, editGymId)
+        : { unit: exercise.unit, equipment: exercise.equipment ?? null };
     const bodyKg =
-      exercise.unit === "bw" && editing && state.status === "ready"
+      setup.unit === "bw" && editing && state.status === "ready"
         ? bodyWeightOn(state.bodyMetrics, editing.date)
         : null;
     const bodyWeight = bodyKg != null ? String(bodyKg) : "";
@@ -220,7 +227,7 @@ export default function HistorialScreen() {
       {
         exerciseId: exercise.id,
         supersetGroup: null,
-        unit: exercise.unit,
+        ...setup,
         sets: [{ id: nextEditId(), weight: bodyWeight, reps: "" }],
       },
     ]);
@@ -303,20 +310,21 @@ export default function HistorialScreen() {
         const lastWeight = lastWorkingWeight(group.sets);
         // Lo que se buscaba aquel día no pasa a una serie nueva.
         const { drops } = inheritedDrops(group.sets, nextEditId);
+        const extra = lastWorkingExtra(group.sets);
         return {
           ...group,
           sets: [
             ...group.sets,
-            { id: nextEditId(), weight: lastWeight, reps: "", ...(drops ? { drops: drops.map(({ target: _, ...d }) => d) } : {}) },
+            { id: nextEditId(), weight: lastWeight, reps: "", ...(extra ? { extra } : {}), ...(drops ? { drops: drops.map(({ target: _, ...d }) => d) } : {}) },
           ],
         };
       })
     );
   }
 
-  function changeEditUnit(groupIndex: number, nextUnit: WeightUnit, bodyKg: number | null) {
+  function changeEditSetup(groupIndex: number, setup: Setup, bodyKg: number | null) {
     setEditRows((prev) =>
-      prev.map((group, i) => (i === groupIndex ? withUnit(group, nextUnit, bodyKg) : group))
+      prev.map((group, i) => (i === groupIndex ? withSetup(group, setup, bodyKg) : group))
     );
   }
 
@@ -418,11 +426,11 @@ export default function HistorialScreen() {
 
       for (let i = 0; i < group.sets.length; i++) {
         const draft = group.sets[i];
-        const parsed = parseDecimalInput(draft.weight);
-        const weight = group.unit === "bw" ? (parsed ?? 0) : parsed;
+        const bodyKg = parseDecimalInput(draft.weight); // en peso corporal, el de aquel día
+        const weight = loadOf(draft, group.unit, bodyKg) ?? (group.unit === "bw" ? 0 : null);
         const reps = Number(draft.reps);
 
-        if (group.unit !== "bw" && weight === null) {
+        if (weight === null) {
           setEditError(`Peso inválido en "${exerciseName}", ${setLabels(group.sets)[i]}.`);
           return;
         }
@@ -436,10 +444,10 @@ export default function HistorialScreen() {
 
         const main: WorkoutSetCreate = {
           exercise_id: group.exerciseId,
-          weight: weight ?? 0,
+          weight,
           reps,
           order: order++,
-          unit: group.unit,
+          ...setupFields(draft, group),
           rest_seconds: draft.restSeconds ?? null,
           effort: draft.warmup ? null : (draft.effort ?? null),
           ...planFields(draft, group.unit),
@@ -448,7 +456,7 @@ export default function HistorialScreen() {
             supersetGroup != null && validGroups.has(supersetGroup) ? supersetGroup : null,
         };
         // En PC, la bajada lleva el mismo peso corporal que su serie.
-        const drops = dropSets(draft, main, main.weight);
+        const drops = dropSets(draft, main, bodyKg);
         if (drops === null) {
           setEditError(`Bajada inválida en "${exerciseName}", ${setLabels(group.sets)[i]}.`);
           return;
@@ -591,15 +599,16 @@ export default function HistorialScreen() {
                             // sea única.
                             <Card key={`${group.exerciseId}-${groupIndex}`}>
                               <View style={styles.exerciseHeader}>
-                                <Txt variant="title3" style={{ flex: 1 }}>
-                                  {name}
-                                </Txt>
+                                <View style={{ flex: 1 }}>
+                                  <Txt variant="title3">{name}</Txt>
+                                  <EquipmentLine unit={group.unit} equipment={group.equipment} />
+                                </View>
                                 <ExerciseMenu
                                   name={name}
                                   unit={group.unit}
-                                  equipment={exercise?.equipment}
-                                  onChangeUnit={(unit) =>
-                                    changeEditUnit(groupIndex, unit, bodyWeightOn(state.bodyMetrics, workout.date))
+                                  equipment={group.equipment}
+                                  onChangeSetup={(setup) =>
+                                    changeEditSetup(groupIndex, setup, bodyWeightOn(state.bodyMetrics, workout.date))
                                   }
                                   superset={editSuperset(
                                     groupIndex,
@@ -619,14 +628,16 @@ export default function HistorialScreen() {
                                     updateEditSet(groupIndex, setIndex, { warmup: !setDraft.warmup })
                                   }
                                   unit={group.unit}
-                                  equipment={exercise?.equipment}
+                                  equipment={group.equipment}
                                   weight={setDraft.weight}
+                                  extra={setDraft.extra}
                                   reps={setDraft.reps}
                                   bodyWeightKg={parseDecimalInput(setDraft.weight)}
                                   editable={!editSaving}
                                   onChangeWeight={(text) =>
                                     updateEditSet(groupIndex, setIndex, { weight: text })
                                   }
+                                  onChangeExtra={(extra) => updateEditSet(groupIndex, setIndex, { extra })}
                                   onChangeReps={(text) =>
                                     updateEditSet(groupIndex, setIndex, { reps: text })
                                   }
@@ -665,7 +676,7 @@ export default function HistorialScreen() {
                             exerciseId: it.group.exerciseId,
                             name: exercise?.name ?? `Ejercicio #${it.group.exerciseId}`,
                             unit: it.group.unit,
-                            equipment: exercise?.equipment,
+                            equipment: it.group.equipment,
                             sets: it.group.sets,
                           };
                         });
@@ -678,8 +689,9 @@ export default function HistorialScreen() {
                             editEverySet
                             members={members}
                             disabled={editSaving}
-                            onChangeUnit={(memberIndex, unit) =>
-                              changeEditUnit(indices[memberIndex], unit, bodyWeightOn(state.bodyMetrics, workout.date))
+                            bodyKgOf={(set) => parseDecimalInput(set.weight)}
+                            onChangeSetup={(memberIndex, setup) =>
+                              changeEditSetup(indices[memberIndex], setup, bodyWeightOn(state.bodyMetrics, workout.date))
                             }
                             onChangeSet={(memberIndex, roundIndex, patch) =>
                               updateEditSet(indices[memberIndex], roundIndex, patch)
