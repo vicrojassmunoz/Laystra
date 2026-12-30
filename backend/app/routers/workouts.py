@@ -12,7 +12,7 @@ from app.services.superset import validate_superset_groups
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
 
-_EXPORT_HEADER = ["date", "exercise", "weight", "reps", "set_order", "unit", "superset_group", "notes", "rest_seconds", "warmup", "drop", "effort", "target_reps", "suggested_weight"]
+_EXPORT_HEADER = ["date", "exercise", "weight", "reps", "set_order", "unit", "superset_group", "notes", "rest_seconds", "warmup", "drop", "effort", "target_reps", "suggested_weight", "gym", "equipment"]
 _EXPORT_FILENAME = "laystra-workouts.csv"
 
 
@@ -45,6 +45,10 @@ def create_workout(payload: WorkoutCreate, db: Session = Depends(get_db)) -> mod
     routine_id = payload.routine_id
     if routine_id is not None and db.get(models.Routine, routine_id) is None:
         routine_id = None
+    # Lo mismo con un espacio borrado.
+    gym_id = payload.gym_id
+    if gym_id is not None and db.get(models.Gym, gym_id) is None:
+        gym_id = None
     validate_superset_groups(payload.sets)
 
     # Reintento de un guardado cuya respuesta se perdió: se actualiza el mismo
@@ -58,6 +62,8 @@ def create_workout(payload: WorkoutCreate, db: Session = Depends(get_db)) -> mod
 
     workout.date = payload.date
     workout.routine_id = routine_id
+    if "gym_id" in payload.model_fields_set:
+        workout.gym_id = gym_id
     workout.notes = payload.notes
     workout.duration_seconds = payload.duration_seconds
     workout.sets = _sets_from_payload(payload.sets, db)
@@ -71,6 +77,7 @@ def export_workouts(db: Session = Depends(get_db)) -> Response:
     """CSV plano (una fila por WorkoutSet) para backup/Excel. Declarado antes
     de GET /{workout_id} para que FastAPI no interprete "export" como id."""
     exercises_by_id: dict[int, models.Exercise] = {e.id: e for e in db.query(models.Exercise).all()}
+    gym_names = {g.id: g.name for g in db.query(models.Gym).all()}
     workouts = (
         db.query(models.Workout)
         .options(selectinload(models.Workout.sets))
@@ -103,6 +110,8 @@ def export_workouts(db: Session = Depends(get_db)) -> Response:
                     "" if workout_set.effort is None else workout_set.effort,
                     "" if workout_set.target_reps is None else workout_set.target_reps,
                     "" if workout_set.suggested_weight is None else workout_set.suggested_weight,
+                    csv_safe(gym_names.get(workout.gym_id, "")),
+                    (exercise.equipment if exercise is not None else None) or "",
                 ]
             )
 
@@ -132,10 +141,15 @@ def update_workout(
 
     if payload.routine_id is not None and db.get(models.Routine, payload.routine_id) is None:
         raise HTTPException(status_code=404, detail="Routine not found")
+    if payload.gym_id is not None and db.get(models.Gym, payload.gym_id) is None:
+        raise HTTPException(status_code=404, detail="Gym not found")
     validate_superset_groups(payload.sets)
 
     workout.date = payload.date
     workout.routine_id = payload.routine_id
+    # Una app anterior no lo envía: se conserva.
+    if "gym_id" in payload.model_fields_set:
+        workout.gym_id = payload.gym_id
     workout.notes = payload.notes
     workout.duration_seconds = payload.duration_seconds
     workout.sets = _sets_from_payload(payload.sets, db)

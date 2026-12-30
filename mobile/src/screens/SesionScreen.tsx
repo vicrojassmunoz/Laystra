@@ -11,12 +11,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { fetchBodyMetrics } from "../api/bodyMetrics";
+import { fetchGyms } from "../api/gyms";
 import { fetchExercises } from "../api/exercises";
 import { fetchProgressMany } from "../api/progress";
 import { createRoutine, fetchRoutines } from "../api/routines";
 import { createWorkout, fetchWorkouts, newClientId } from "../api/workouts";
 import OfflineBanner from "../components/OfflineBanner";
 import { fetchToday, TodayExercise, TodayResponse } from "../api/today";
+import GymChips from "../components/GymChips";
 import ExercisePickerList from "../components/ExercisePickerList";
 import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
@@ -38,6 +40,7 @@ import { haptic } from "../motion/motion";
 import { SCRIM, TOUCH, makeStyles, sheetSurface, space, useTheme } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { Routine, RoutineExerciseCreate } from "../types/routine";
+import { Gym } from "../types/gym";
 import { Workout, WorkoutSetCreate } from "../types/workout";
 import { applySetPatch } from "../utils/autofill";
 import { keepsStartDay, sessionEnd } from "../utils/sessionDay";
@@ -297,6 +300,8 @@ export default function SesionScreen() {
     setRoutineSaved,
     clientId,
     setClientId,
+    gymId: lastGymId,
+    setGymId,
     persistNow,
     expandedAfterSave,
     setExpandedAfterSave,
@@ -310,6 +315,10 @@ export default function SesionScreen() {
   const [saving, setSaving] = useState(false);
   // Entrenos anteriores, para las sugerencias. Vacío mientras carga o si falla: sin ellas.
   const [pastWorkouts, setPastWorkouts] = useState<Workout[]>([]);
+  // null = aún sin cargar.
+  const [gyms, setGyms] = useState<Gym[] | null>(null);
+  // Un espacio borrado deja de contar.
+  const gymId = gyms === null || gyms.some((g) => g.id === lastGymId) ? lastGymId : null;
   const [trainingGoal] = useTrainingGoal();
   const injuries = useActiveInjuries();
   // Además del estado: un segundo toque puede llegar antes de que React repinte.
@@ -756,6 +765,11 @@ export default function SesionScreen() {
           if (!stale) setPastWorkouts(workouts);
         })
         .catch(() => {});
+      fetchGyms()
+        .then((list) => {
+          if (!stale) setGyms(list);
+        })
+        .catch(() => {});
       return () => {
         stale = true;
       };
@@ -778,6 +792,7 @@ export default function SesionScreen() {
       return hints;
     }
     const bodyKg = state.latestBodyWeight;
+    const gymNames = new Map((gyms ?? []).map((g) => [g.id, g.name]));
     // En el orden en que se hacen: las super-series alternan sus ejercicios.
     const inOrder = inRounds(
       formRows.flatMap(({ exercise, sets }) => sets.map((set) => ({ exercise, set }))),
@@ -828,6 +843,8 @@ export default function SesionScreen() {
         restSeconds: getRestSeconds(),
         injuredAreas: relatedAreas(exercise, injuries),
         partner: linked ? before.exercise_id : null,
+        gymId,
+        gymNames,
       };
       if (hasPlan) {
         const typed = (draft: { weight: string; reps: string }) => ({
@@ -1540,6 +1557,7 @@ export default function SesionScreen() {
       routine_id: formTarget.routineId,
       notes: trimmedNotes === "" ? null : trimmedNotes,
       duration_seconds: durationSeconds,
+      gym_id: gymId,
       sets,
     })
       .then((workout) => {
@@ -1573,7 +1591,7 @@ export default function SesionScreen() {
           volumeKg,
           durationSeconds,
           pending: workout.pending ?? false,
-          records: closingRecords(rows, state.bestWeights, state.latestBodyWeight),
+          records: closingRecords(rows, state.bestWeights, state.latestBodyWeight, exerciseById),
         };
 
         if (opts.finishAfter) {
@@ -1672,6 +1690,9 @@ export default function SesionScreen() {
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <OfflineBanner />
             <Txt variant="title1">{headerRoutineName(formTarget, state.data)}</Txt>
+            {submitted ? null : (
+              <GymChips gyms={gyms ?? []} value={gymId} onChange={setGymId} disabled={saving} />
+            )}
 
             {state.data.exercises.length === 0 && formRows.length === 0 && (
               <Txt variant="subhead" tone="secondary">
@@ -1767,6 +1788,7 @@ export default function SesionScreen() {
                           <ExerciseMenu
                             name={row.exercise.exercise_name}
                             unit={row.exercise.unit}
+                            equipment={exerciseById.get(row.exercise.exercise_id)?.equipment}
                             onChangeUnit={(unit) => changeRowUnit(exerciseIndex, unit)}
                             onRemove={() => removeExercise(exerciseIndex)}
                             plan={exercisePlan(exerciseIndex)}
@@ -1788,6 +1810,7 @@ export default function SesionScreen() {
                                 updateSet(exerciseIndex, setIndex, { warmup: !setDraft.warmup })
                               }
                               unit={row.exercise.unit}
+                              equipment={exerciseById.get(row.exercise.exercise_id)?.equipment}
                               weight={setDraft.weight}
                               reps={setDraft.reps}
                               bodyWeightKg={state.latestBodyWeight}
@@ -1843,6 +1866,7 @@ export default function SesionScreen() {
                   exerciseId: it.row.exercise.exercise_id,
                   name: it.row.exercise.exercise_name,
                   unit: it.row.exercise.unit,
+                  equipment: exerciseById.get(it.row.exercise.exercise_id)?.equipment,
                   sets: it.row.sets,
                   plan: exercisePlan(it.index),
                 }));

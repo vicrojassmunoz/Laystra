@@ -102,8 +102,13 @@ _COLUMNS_TO_ADD: dict[str, list[tuple[str, str]]] = {
         ("target_reps", "INTEGER"),
         ("suggested_weight", "REAL"),
     ],
-    "exercises": [("muscle_group_primary", "TEXT")],
-    "workouts": [("notes", "TEXT"), ("duration_seconds", "INTEGER"), ("client_id", "TEXT")],
+    "exercises": [("muscle_group_primary", "TEXT"), ("equipment", "TEXT")],
+    "workouts": [
+        ("notes", "TEXT"),
+        ("duration_seconds", "INTEGER"),
+        ("client_id", "TEXT"),
+        ("gym_id", "INTEGER REFERENCES gyms(id) ON DELETE SET NULL"),
+    ],
 }
 
 

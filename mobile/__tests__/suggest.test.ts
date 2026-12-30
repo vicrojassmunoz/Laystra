@@ -443,3 +443,85 @@ test("101 reps buscando 10 es una errata, no un récord", () => {
   const today = (reps: number) => next(10, [{ ...did(CURL, 14, reps, 4), target: 10 }]).weight;
   expect(today(101)).toBe(today(10));
 });
+
+describe("equipo y espacio", () => {
+  const SFA = 1;
+  const BASIC = 2;
+  const with_ = (e: Exercise, equipment: Exercise["equipment"]) => ({ ...e, equipment });
+  const at = (gym_id: number | null, w: Workout): Workout => ({ ...w, gym_id });
+  const askAt = (exercise: Exercise, workouts: Workout[], gymId: number | null = null, targets = [10], done: DoneSet[] = []) =>
+    suggestPlan(
+      {
+        exercise, unit: exercise.unit, history: buildSuggestHistory(workouts, new Map([[exercise.id, exercise]])),
+        exerciseById: new Map([[exercise.id, exercise]]), done, goal: "hipertrofia", bodyKg: 70, today: "2026-12-29",
+        injuredAreas: [], gymId, gymNames: new Map([[SFA, "SFA"], [BASIC, "Basic-Fit"]]),
+      },
+      planned(targets)
+    ).get(0)!;
+  const past = (exercise: Exercise, sfa = 40, basic = 48) => [
+    at(SFA, workout("2026-12-20", [exercise, sfa, 10, 4])),
+    at(BASIC, workout("2026-12-26", [exercise, basic, 10, 4])),
+  ];
+
+  test("en polea manda lo hecho en el espacio de hoy", () => {
+    const pulley = with_(PRESS, "cable");
+    expect(askAt(pulley, past(pulley), SFA)).toMatchObject({ weight: 40, why: expect.stringContaining("El 20 dic hiciste") });
+    expect(askAt(pulley, past(pulley), BASIC).weight).toBeGreaterThanOrEqual(48);
+  });
+
+  test("sin nada aquí, lo de otro espacio, y se dice", () => {
+    const pulley = with_(PRESS, "machine");
+    const other = past(pulley).slice(1);
+    expect(askAt(pulley, other, SFA).why).toContain("El 26 dic, en Basic-Fit, hiciste");
+    // Lo apuntado sin espacio va antes que lo de otro, y no se le pone nombre.
+    const mixed = [at(null, workout("2026-12-19", [pulley, 40, 10, 4])), ...other];
+    expect(askAt(pulley, mixed, SFA).why).toContain("El 19 dic hiciste");
+  });
+
+  test("sin espacio elegido o sin equipo, como siempre", () => {
+    const pulley = with_(PRESS, "cable");
+    expect(askAt(pulley, past(pulley), null).why).toContain("El 26 dic hiciste");
+    expect(askAt(PRESS, past(PRESS), SFA)).toEqual(askAt(PRESS, past(PRESS), null));
+  });
+
+  test("la barra pesa igual en todas partes", () => {
+    const bar = with_(PRESS, "barbell");
+    expect(askAt(bar, past(bar), SFA)).toEqual(askAt(bar, past(bar), BASIC));
+    expect(askAt(bar, past(bar), SFA).why).toContain("El 26 dic hiciste");
+  });
+
+  test("con mancuernas, si hoy no cuadra con lo apuntado, manda hoy", () => {
+    const pair = with_(PRESS, "dumbbells");
+    const hint = askAt(pair, [workout("2026-12-22", [pair, 10, 12, 4])], null, [12], [did(pair, 25, 12, 4)]);
+    expect(hint.weight).toBeGreaterThanOrEqual(20);
+  });
+
+  test("al subir de peso, uno ya usado va antes que el salto habitual", () => {
+    const up = (equipment: Exercise["equipment"], from: number, other: number) => {
+      const e = with_(PRESS, equipment);
+      const catalog = new Map([[e.id, e]]);
+      const history = buildSuggestHistory(
+        [workout("2026-12-19", [e, other, 8, 4]), workout("2026-12-22", [e, from, 12, 2])], catalog
+      );
+      return suggest({ exercise: e, unit: "kg", history, exerciseById: catalog, done: [], goal: "hipertrofia", bodyKg: 70, today: "2026-12-29", injuredAreas: [] })!.weight;
+    };
+    expect(up("dumbbells", 24, 28)).toBe(28);
+    expect(up("dumbbell", 12, 14)).toBe(14);
+    expect(up("barbell", 14.5, 40)).toBe(17);
+  });
+
+  test("solo pesos que existen", () => {
+    const pair = with_(PRESS, "dumbbells");
+    const one = with_(PRESS, "dumbbell");
+    const weights = (e: Exercise, kg: number) =>
+      [6, 8, 10, 12, 15, 20].map((reps) => askAt(e, [workout("2026-12-22", [e, kg, 10, 4])], null, [reps]).weight);
+    for (const kg of [10, 16, 20, 30, 50]) {
+      // Uno ya usado siempre vale. Dos: de 2 en 2 hasta 20 kg entre las dos; después, de 5 en 5.
+      expect(weights(pair, kg).filter((w) => w !== kg && (w < 20 ? w % 2 : w % 5) !== 0)).toEqual([]);
+      expect(weights(one, kg).filter((w) => w !== kg && (w < 10 ? w % 1 : w % 2.5) !== 0)).toEqual([]);
+    }
+    const ez = with_(CURL, "barbell");
+    // Una barra de 14,5 va a 17, no a 15.
+    expect(askAt(ez, [workout("2026-12-22", [ez, 14.5, 12, 2])], null, [8]).weight % 2.5).toBe(2);
+  });
+});

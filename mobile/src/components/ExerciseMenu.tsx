@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { haptic } from "../motion/motion";
 import { TOUCH, makeStyles, space, useTheme } from "../theme/theme";
 import { WeightUnit } from "../types/exercise";
+import { isPair } from "../utils/equipment";
 import { formatWeightUnit } from "../utils/weightUnit";
 import Button from "./ui/Button";
 import Icon from "./ui/Icon";
@@ -40,6 +41,7 @@ export type ExerciseSuperset = { form: (close: () => void) => ReactNode } | { on
 export default function ExerciseMenu({
   name,
   unit,
+  equipment,
   onChangeUnit,
   onRemove,
   plan,
@@ -48,6 +50,8 @@ export default function ExerciseMenu({
 }: {
   name: string;
   unit: WeightUnit;
+  // Con dos mancuernas la unidad se lee "2 × kg".
+  equipment?: string | null;
   onChangeUnit?: (unit: WeightUnit) => void;
   onRemove?: () => void;
   // Objetivo de hoy (solo en Sesión): lo puesto y su formulario, en esta misma hoja
@@ -61,12 +65,13 @@ export default function ExerciseMenu({
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<"plan" | "superset" | null>(null);
   const close = () => setOpen(false);
+  const shownUnit = `${isPair(equipment, unit) ? "2 × " : ""}${formatWeightUnit(unit)}`;
 
   if (disabled || !onChangeUnit) {
     return (
       <View style={styles.trigger}>
         <Txt weight="700" tone="secondary">
-          {formatWeightUnit(unit)}
+          {shownUnit}
         </Txt>
       </View>
     );
@@ -80,10 +85,10 @@ export default function ExerciseMenu({
           setOpen(true);
         }}
         accessibilityRole="button"
-        accessibilityLabel={`Opciones de ${name}. Unidad: ${formatWeightUnit(unit)}`}
+        accessibilityLabel={`Opciones de ${name}. Unidad: ${shownUnit}`}
         style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}
       >
-        <Txt weight="700">{formatWeightUnit(unit)}</Txt>
+        <Txt weight="700">{shownUnit}</Txt>
         <Icon name="more" size={18} color={colors.label} />
       </Pressable>
       <Sheet visible={open} title={name} onClose={close}>

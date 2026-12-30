@@ -2,6 +2,8 @@ from datetime import date as date_
 
 from pydantic import BaseModel
 
+from app.schemas.exercise import Equipment
+
 
 class ProgressPoint(BaseModel):
     date: date_
@@ -17,4 +19,5 @@ class ProgressPoint(BaseModel):
 class ProgressResponse(BaseModel):
     exercise_id: int
     exercise_name: str
+    equipment: Equipment | None = None
     points: list[ProgressPoint]

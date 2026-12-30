@@ -14,6 +14,11 @@ describe("session draft restore", () => {
     expect(parseDraft(draft())).toMatchObject({ startedAt: null, restEndAt: null, notes: "" });
   });
 
+  it("keeps the gym; an older draft has none", () => {
+    expect(parseDraft(draft({ gymId: 2 }))!.gymId).toBe(2);
+    expect(parseDraft(draft())!.gymId).toBeNull();
+  });
+
   it("ignores broken, malformed or stale drafts", () => {
     expect(parseDraft(null)).toBeNull();
     expect(parseDraft("{nope")).toBeNull();

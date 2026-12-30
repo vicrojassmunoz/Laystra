@@ -52,6 +52,8 @@ class WorkoutSet(WorkoutSetBase):
 class WorkoutBase(BaseModel):
     date: date_
     routine_id: int | None = None
+    # Espacio donde se hizo; None = sin indicar.
+    gym_id: int | None = None
     # Sensaciones del entreno, texto libre. Vacío/solo espacios se guarda como None.
     notes: str | None = Field(default=None, max_length=2000)
     # Duración de la sesión en segundos; None = no medida.

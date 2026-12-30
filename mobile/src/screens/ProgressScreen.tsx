@@ -143,7 +143,7 @@ export default function ProgressScreen() {
           {best ? (
             <View accessible>
               <Txt variant="largeTitle" numeric maxFontSizeMultiplier={1.3} style={styles.ink}>
-                {formatWeight(best.best_weight, best.unit ?? unit)}
+                {formatWeight(best.best_weight, best.unit ?? unit, selected.equipment)}
               </Txt>
               <Txt variant="subhead" style={styles.ink}>
                 {`Tu mejor peso, el ${dateLabel(best.date)}`}
@@ -168,7 +168,7 @@ export default function ProgressScreen() {
         ) : null}
 
         {best ? (
-          <LaurelBranch key={selected.id} points={points} unit={unit} />
+          <LaurelBranch key={selected.id} points={points} unit={unit} equipment={selected.equipment} />
         ) : null}
       </Screen>
     );
@@ -202,7 +202,7 @@ export default function ProgressScreen() {
                   {top.exercise.name}
                 </Txt>
                 <Txt variant="subhead" numeric style={styles.ink}>
-                  {`De ${formatWeight(top.first.weight, top.first.unit)} a ${formatWeight(top.best.weight, top.best.unit)} desde el ${dateLabel(top.first.date)}`}
+                  {`De ${formatWeight(top.first.weight, top.first.unit, top.exercise.equipment)} a ${formatWeight(top.best.weight, top.best.unit, top.exercise.equipment)} desde el ${dateLabel(top.first.date)}`}
                 </Txt>
               </View>
             ) : (

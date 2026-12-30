@@ -1,10 +1,18 @@
 import { API_BASE_URL } from "../config";
-import { cachedGet } from "../offline/net";
+import { cachedGet, saveInCache } from "../offline/net";
 import { Exercise, ExerciseCreate } from "../types/exercise";
 import { buildErrorMessage } from "./http";
 
 export function fetchExercises(): Promise<Exercise[]> {
   return cachedGet("exercises", `${API_BASE_URL}/exercises`);
+}
+
+// La copia local también: si se va la red, el equipo decide si se escribe el peso de una
+// mancuerna o el total.
+async function saved(response: Response): Promise<Exercise> {
+  const exercise: Exercise = await response.json();
+  await saveInCache("exercises", exercise);
+  return exercise;
 }
 
 export async function createExercise(payload: ExerciseCreate): Promise<Exercise> {
@@ -18,7 +26,7 @@ export async function createExercise(payload: ExerciseCreate): Promise<Exercise>
     throw new Error(await buildErrorMessage(response));
   }
 
-  return response.json();
+  return saved(response);
 }
 
 export async function updateExercise(
@@ -35,5 +43,5 @@ export async function updateExercise(
     throw new Error(await buildErrorMessage(response));
   }
 
-  return response.json();
+  return saved(response);
 }

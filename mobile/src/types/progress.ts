@@ -12,5 +12,6 @@ export type ProgressPoint = {
 export type ProgressResponse = {
   exercise_id: number;
   exercise_name: string;
+  equipment?: string | null;
   points: ProgressPoint[];
 };

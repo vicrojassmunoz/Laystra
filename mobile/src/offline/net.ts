@@ -67,6 +67,14 @@ export async function readCache<T>(key: string): Promise<T | null> {
   }
 }
 
+// Pone al día un elemento de una lista guardada, sin esperar a la siguiente lectura.
+export async function saveInCache<T extends { id: number }>(key: string, item: T): Promise<void> {
+  const list = await readCache<T[]>(key);
+  if (list === null) return;
+  const next = list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
+  await AsyncStorage.setItem(CACHE_PREFIX + key, JSON.stringify(next)).catch(() => {});
+}
+
 // GET que guarda la última respuesta buena y la devuelve si el servidor cae.
 export async function cachedGet<T>(key: string, url: string): Promise<T> {
   try {

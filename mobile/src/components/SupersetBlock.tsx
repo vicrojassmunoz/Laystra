@@ -44,6 +44,7 @@ export type SupersetBlockMember = {
   exerciseId: number;
   name: string;
   unit: WeightUnit;
+  equipment?: string | null;
   sets: SetDraft[];
   // Objetivo de hoy (solo en Sesión).
   plan?: ExercisePlan;
@@ -147,6 +148,7 @@ export default function SupersetBlock({
               <ExerciseMenu
                 name={member.name}
                 unit={member.unit}
+                equipment={member.equipment}
                 onChangeUnit={onChangeUnit ? (unit) => onChangeUnit(memberIndex, unit) : undefined}
                 plan={member.plan}
                 superset={{ onSeparate }}
@@ -194,6 +196,7 @@ export default function SupersetBlock({
                         onChangeSet(memberIndex, roundIndex, { warmup: !setDraft.warmup })
                       }
                       unit={member.unit}
+                      equipment={member.equipment}
                       weight={setDraft.weight}
                       reps={setDraft.reps}
                       bodyWeightKg={latestBodyWeight}

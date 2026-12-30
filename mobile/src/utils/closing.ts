@@ -1,4 +1,5 @@
 import { ExerciseDraft } from "../session/SessionContext";
+import { Exercise } from "../types/exercise";
 import { Workout } from "../types/workout";
 import { Figure } from "./figure";
 import { formatDuration } from "./duration";
@@ -30,7 +31,8 @@ export type ClosingRecord = { key: number; exercise: string; kind: string; line:
 export function closingRecords(
   rows: ExerciseDraft[],
   bestMarks: Map<number, BestMark>,
-  bodyWeightKg: number | null
+  bodyWeightKg: number | null,
+  exerciseById: Map<number, Exercise> = new Map()
 ): ClosingRecord[] {
   // Sin reps no hay serie hecha, así que tampoco récord.
   const done = rows.map((row) => ({ ...row, sets: row.sets.filter((s) => (parseReps(s.reps) ?? 0) > 0) }));
@@ -63,7 +65,7 @@ export function closingRecords(
         key: set.id,
         exercise: exercise_name,
         kind: [isWeight && "peso", flag.volume && "volumen"].filter(Boolean).join(" y "),
-        line: formatSetLine(weight, unit, parseReps(set.reps) ?? 0),
+        line: formatSetLine(weight, unit, parseReps(set.reps) ?? 0, exerciseById.get(row.exercise.exercise_id)?.equipment),
       },
     ];
   });

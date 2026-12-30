@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 
 import { fetchBodyMetrics } from "../api/bodyMetrics";
+import { fetchGyms } from "../api/gyms";
 import { fetchExercises } from "../api/exercises";
 import { fetchRoutines } from "../api/routines";
 import { fetchSchedule } from "../api/schedule";
@@ -22,7 +23,7 @@ async function refreshCopy() {
   try {
     const saved = Number(await AsyncStorage.getItem(CACHED_AT_KEY));
     if (saved) setStatus({ cachedAt: saved });
-    await Promise.all([fetchSchedule(), fetchRoutines(), fetchExercises(), fetchBodyMetrics()]);
+    await Promise.all([fetchSchedule(), fetchRoutines(), fetchExercises(), fetchBodyMetrics(), fetchGyms()]);
     // Sin conexión las lecturas salen de la copia: esa no cuenta como nueva.
     if (getStatus().offline) return;
     const now = Date.now();

@@ -5,7 +5,7 @@ import { toKg } from "./weightUnit";
 
 // Series seguidas con el mismo peso.
 type SetRun = {
-  weight: string; // "60 kg", "PC 70 kg"
+  weight: string; // "60 kg", "PC 70 kg", "2 × 9 kg"
   reps: number[];
   warmup: boolean;
   // Es el peso más alto del ejercicio en ese entreno.
@@ -42,7 +42,7 @@ export function summarizeByExercise(
     for (const set of [...own.filter((s) => s.is_warmup), ...working]) {
       const previous = runs[runs.length - 1];
       if (set.is_drop && previous) {
-        const line = formatSetLine(set.weight, unitOf(set), set.reps);
+        const line = formatSetLine(set.weight, unitOf(set), set.reps, exercise?.equipment);
         if (previous.drops) {
           previous.drops.push(line);
         } else if (previous.reps.length > 1) {
@@ -53,7 +53,7 @@ export function summarizeByExercise(
         }
         continue;
       }
-      const weight = formatWeight(set.weight, unitOf(set));
+      const weight = formatWeight(set.weight, unitOf(set), exercise?.equipment);
       const warmup = !!set.is_warmup;
       const last = runs[runs.length - 1];
       if (last && !last.drops && last.weight === weight && last.warmup === warmup) {

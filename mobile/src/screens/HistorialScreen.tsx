@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { fetchBodyMetrics } from "../api/bodyMetrics";
+import { fetchGyms } from "../api/gyms";
 import { fetchExercises } from "../api/exercises";
 import { fetchRoutines } from "../api/routines";
 import { dateLabel, dayLabel, formatVolume } from "../utils/format";
@@ -18,6 +19,7 @@ import ExercisePickerList from "../components/ExercisePickerList";
 import PickerOption from "../components/ui/PickerOption";
 import Sheet, { SheetActions } from "../components/ui/Sheet";
 import ExerciseBands from "../components/ExerciseBands";
+import GymChips from "../components/GymChips";
 import MonthCalendar from "../components/MonthCalendar";
 import SupersetBlock from "../components/SupersetBlock";
 import SupersetForm from "../components/SupersetForm";
@@ -33,6 +35,7 @@ import Txt from "../components/ui/Txt";
 import ExerciseMenu from "../components/ExerciseMenu";
 import { BodyMetric } from "../types/bodyMetric";
 import { Exercise, WeightUnit } from "../types/exercise";
+import { Gym } from "../types/gym";
 import { Routine } from "../types/routine";
 import { Workout, WorkoutSetCreate } from "../types/workout";
 import { parseDecimalInput } from "../utils/number";
@@ -68,6 +71,7 @@ type State =
       exercises: Exercise[];
       routines: Routine[];
       bodyMetrics: BodyMetric[];
+      gyms: Gym[];
     };
 
 export default function HistorialScreen() {
@@ -83,6 +87,7 @@ export default function HistorialScreen() {
   // Sensaciones del entreno en edición (ROADMAP #6). Un PUT sin `notes` las borra,
   // así que se reenvían siempre, también cuando no se tocan.
   const [editNotes, setEditNotes] = useState("");
+  const [editGymId, setEditGymId] = useState<number | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   // Error de borrado, separado de editError porque no está atado al formulario
   // de edición (puede pasar sobre cualquier tarjeta, esté o no en modo edición).
@@ -113,10 +118,11 @@ export default function HistorialScreen() {
       fetchRoutines(),
       // Solo para rellenar el peso de las series PC: sin él, Historial carga igual.
       fetchBodyMetrics().catch(() => []),
+      fetchGyms().catch(() => []),
     ])
-      .then(([workouts, exercises, routines, bodyMetrics]) => {
+      .then(([workouts, exercises, routines, bodyMetrics, gyms]) => {
         hasDataRef.current = true;
-        setState({ status: "ready", workouts, exercises, routines, bodyMetrics });
+        setState({ status: "ready", workouts, exercises, routines, bodyMetrics, gyms });
         // Una recarga exitosa deja la pantalla al día con el backend -- si había
         // un actionError de un borrado fallido anterior, ya no aplica.
         setActionError(null);
@@ -152,6 +158,7 @@ export default function HistorialScreen() {
     setEditingWorkoutId(workout.id);
     setEditRows(buildEditGroups(workout.sets, nextEditId, exerciseById));
     setEditNotes(workout.notes ?? "");
+    setEditGymId(workout.gym_id ?? null);
     setEditError(null);
     setAddExercisePickerVisible(false);
   }
@@ -464,6 +471,7 @@ export default function HistorialScreen() {
       notes: trimmedNotes === "" ? null : trimmedNotes,
       // PUT = reemplazo total: sin reenviarla, la duración guardada se borraría.
       duration_seconds: workout.duration_seconds ?? null,
+      gym_id: editGymId,
       sets,
     })
       .then(() => {
@@ -487,7 +495,7 @@ export default function HistorialScreen() {
     return <ScreenError message={state.message} onRetry={load} />;
   }
 
-  const { workouts, exercises, routines } = state;
+  const { workouts, exercises, routines, gyms } = state;
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
 
   // Un mes cada vez, solo los que tienen entrenos (ya vienen de más nuevo a más viejo).
@@ -564,6 +572,7 @@ export default function HistorialScreen() {
                           {dayLabel(workout.date)}
                         </Txt>
                       </View>
+                      <GymChips gyms={gyms} value={editGymId} onChange={setEditGymId} disabled={editSaving} />
 
                       {groupBySuperset(
                         editRows.map((group, index) => ({ group, index })),
@@ -588,6 +597,7 @@ export default function HistorialScreen() {
                                 <ExerciseMenu
                                   name={name}
                                   unit={group.unit}
+                                  equipment={exercise?.equipment}
                                   onChangeUnit={(unit) =>
                                     changeEditUnit(groupIndex, unit, bodyWeightOn(state.bodyMetrics, workout.date))
                                   }
@@ -609,6 +619,7 @@ export default function HistorialScreen() {
                                     updateEditSet(groupIndex, setIndex, { warmup: !setDraft.warmup })
                                   }
                                   unit={group.unit}
+                                  equipment={exercise?.equipment}
                                   weight={setDraft.weight}
                                   reps={setDraft.reps}
                                   bodyWeightKg={parseDecimalInput(setDraft.weight)}
@@ -654,6 +665,7 @@ export default function HistorialScreen() {
                             exerciseId: it.group.exerciseId,
                             name: exercise?.name ?? `Ejercicio #${it.group.exerciseId}`,
                             unit: it.group.unit,
+                            equipment: exercise?.equipment,
                             sets: it.group.sets,
                           };
                         });
@@ -752,6 +764,7 @@ export default function HistorialScreen() {
                       <Txt variant="subhead" numeric style={{ color: text }}>
                         {[
                           dayLabel(workout.date),
+                          gyms.find((g) => g.id === workout.gym_id)?.name,
                           formatDuration(workout.duration_seconds),
                           `${stats.sets} ${stats.sets === 1 ? "serie" : "series"}`,
                           formatVolume(stats.volumeKg),

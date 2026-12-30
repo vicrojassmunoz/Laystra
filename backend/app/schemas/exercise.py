@@ -16,10 +16,16 @@ MuscleGroup = Literal[
 ]
 
 
+# dumbbells: dos mancuernas, y el peso de cada serie es la suma. Copiado a mano en
+# mobile/src/utils/equipment.ts.
+Equipment = Literal["machine", "cable", "barbell", "dumbbells", "dumbbell", "other"]
+
+
 class ExerciseBase(BaseModel):
     name: str = Field(min_length=1)
     unit: WeightUnit = "kg"
     muscle_group_secondary: list[MuscleGroup] = []
+    equipment: Equipment | None = None
 
     @field_validator("name")
     @classmethod

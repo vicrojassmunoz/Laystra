@@ -20,6 +20,10 @@ class Exercise(Base):
     # Se backfillea por nombre de ejercicio en app/db.py (_backfill_muscle_groups).
     muscle_group_primary: Mapped[str | None] = mapped_column(nullable=True, default=None)
 
+    # Con qué se hace: machine, cable, barbell, dumbbells (dos), dumbbell (una) u other.
+    # Nulo = sin indicar. En dumbbells, el peso de las series es la suma de las dos.
+    equipment: Mapped[str | None] = mapped_column(nullable=True, default=None)
+
     secondary_muscles: Mapped[list["ExerciseSecondaryMuscle"]] = relationship(
         cascade="all, delete-orphan",
         # selectin evita el N+1 al listar ejercicios (1 query extra para todos los
@@ -90,6 +94,15 @@ class ScheduleEntry(Base):
     )
 
 
+class Gym(Base):
+    """Espacio donde se entrena. Máquinas y poleas no pesan igual en todos."""
+
+    __tablename__ = "gyms"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+
+
 class Workout(Base):
     __tablename__ = "workouts"
 
@@ -106,6 +119,10 @@ class Workout(Base):
     duration_seconds: Mapped[int | None] = mapped_column(nullable=True, default=None)
     # Id que genera la app por guardado: reintentar un POST no duplica el entreno.
     client_id: Mapped[str | None] = mapped_column(nullable=True, default=None)
+    # Dónde se hizo. Nulo = sin indicar o espacio borrado.
+    gym_id: Mapped[int | None] = mapped_column(
+        ForeignKey("gyms.id", ondelete="SET NULL"), nullable=True, default=None
+    )
 
     sets: Mapped[list["WorkoutSet"]] = relationship(
         back_populates="workout",

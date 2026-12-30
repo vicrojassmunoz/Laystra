@@ -11,6 +11,8 @@ Constantes de `src/utils/suggest.ts` y en qué se apoyan (revisado el 2026-12-29
 | Reps que sobran por esfuerzo, músculos compartidos, arrastre de otros días, super-serie, bajadas, progreso | Sin cambios | Estimaciones propias |
 | Otra máquina (`OTHER_MACHINE`) | Si la fuerza de hoy y la de otro día difieren más de un 30 %, ese día no cuenta | Datos propios: en la misma máquina varía hasta un 15 %; en el remo amplio, al cambiar, un 80 % |
 | Placa de arriba (`ROUND_UP`) | Entre dos placas, la más cercana si se pasa menos de un 6 % | Datos propios, abajo |
+| Espacio (`sessionsOf`) | En máquina y polea, lo hecho en el espacio de hoy; si no hay, lo apuntado sin espacio; si tampoco, lo de otro, y se dice | Las placas cambian de un gimnasio a otro. La barra y las mancuernas pesan igual |
+| Saltos del peso libre (`freeWeights`) | Barra, 2,5 kg contados desde lo ya usado; dos mancuernas, 2 kg entre las dos hasta 20 y luego 5; una, 1 kg hasta 10 y luego 2,5 | Los juegos de mancuernas habituales |
 | Erratas (`TYPO`) | Cinco veces las reps buscadas cuentan como las buscadas | El 30 dic se apuntó 101 por 10 |
 
 ## Comprobado con los datos reales
@@ -38,3 +40,17 @@ Aquí el error del peso sugerido (ya redondeado) se mide contra el que habría d
 | 30 dic, tirón (28) | 7,7 % | 6,5 % |
 
 Son los mismos datos con los que se ajustó. El 22 dic no sirve: lleva dropsets apuntados como series sueltas. Redondear hacia arriba hasta un 10 % mejora el 29 dic y empeora los otros dos: se queda en el 6 %. La primera serie en otra máquina sigue saliendo mal (nada avisa del cambio); se corrige desde la segunda.
+
+## Con espacio y equipo (2026-12-30)
+
+Los mismos entrenos y la misma medida, con las dominadas ya en PC (por eso el 30 dic tiene 25 series) y el curl martillo del 26 dic corregido:
+
+| Entreno | Antes | Ahora |
+|---|---|---|
+| 26 dic, tirón (17) | 5,7 % | 5,7 % |
+| 29 dic, empuje (31) | 10,0 % | 10,0 % |
+| 30 dic, tirón (25) | 6,7 % | 6,3 % |
+
+La mejora sale de una sola serie, la de la barra romana. El efecto del espacio aún no se puede medir: ninguna máquina se ha repetido en el mismo gimnasio tras pasar por otro.
+
+Probado y descartado por empeorar: usar los saltos del peso libre también entre dos pesos ya usados (26 dic, 6,4 %).

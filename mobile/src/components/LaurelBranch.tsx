@@ -59,7 +59,7 @@ const useStyles = makeStyles(() => ({
 // Las sesiones de un ejercicio: una rama de laurel que crece hacia la derecha, una hoja por
 // sesión con sus reps. En dorado, las del peso elegido; en marfil, la elegida; una baya
 // brota cada vez que se supera el peso.
-export default function LaurelBranch({ points, unit }: { points: ProgressPoint[]; unit: string }) {
+export default function LaurelBranch({ points, unit, equipment }: { points: ProgressPoint[]; unit: string; equipment?: string | null }) {
   const styles = useStyles();
   const scroll = useRef<ScrollViewInstance>(null);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -76,7 +76,7 @@ export default function LaurelBranch({ points, unit }: { points: ProgressPoint[]
   );
   const beaten = new Set(points.filter((_, index) => beats[index]));
 
-  const weightOf = (p: ProgressPoint) => formatWeight(p.best_weight, p.unit ?? unit);
+  const weightOf = (p: ProgressPoint) => formatWeight(p.best_weight, p.unit ?? unit, equipment);
   const count = openStep.points.length;
   const since = openStep.points[0];
   let labelEnd = -Infinity;

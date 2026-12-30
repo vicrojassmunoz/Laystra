@@ -9,6 +9,7 @@ import { exportWaterCsv } from "../api/water";
 import PickerField from "../components/PickerField";
 import BodyProgress from "../components/profile/BodyProgress";
 import GoalPicker from "../components/profile/GoalPicker";
+import GymsSection from "../components/profile/GymsSection";
 import InjuriesSection from "../components/profile/InjuriesSection";
 import Portrait from "../components/profile/Portrait";
 import VersionSection from "../components/profile/VersionSection";
@@ -319,6 +320,8 @@ export default function UserScreen() {
       ) : null}
 
       <InjuriesSection />
+
+      <GymsSection />
 
       <View>
         <SectionHeader>Apariencia</SectionHeader>

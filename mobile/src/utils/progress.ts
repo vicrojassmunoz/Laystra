@@ -78,9 +78,9 @@ export function buildOverviews(exercises: Exercise[], workouts: Workout[]): Over
 
 // "+5 kg" desde el primer día; null si no ha subido. Con peso corporal o unidades
 // distintas no se compara: subiría tu peso o cambiaría la medida, no la marca.
-export function gainLabel({ first, best }: Overview): string | null {
+export function gainLabel({ exercise, first, best }: Overview): string | null {
   if (best.unit === "bw" || best.unit !== first.unit || best.weight <= first.weight) return null;
-  return `+${formatWeight(best.weight - first.weight, best.unit)}`;
+  return `+${formatWeight(best.weight - first.weight, best.unit, exercise.equipment)}`;
 }
 
 // Lo que más ha subido en proporción: +5 kg en curl es más que +5 kg en prensa.

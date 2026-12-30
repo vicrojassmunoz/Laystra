@@ -53,6 +53,8 @@ type Snapshot = { formTarget: FormTarget; formRows: ExerciseDraft[]; notes: stri
 // TodayExercise, SetDraft) obliga a subir esta clave a ".v2": un borrador viejo
 // con otra forma se restauraría sin validar y podría romper la pantalla Sesión.
 const DRAFT_KEY = "laystra.sessionDraft.v1";
+// Último espacio elegido: con él empieza la siguiente sesión.
+const GYM_KEY = "laystra.gym.v1";
 // Un borrador más viejo que esto no se restaura (sesión olvidada).
 const DRAFT_MAX_AGE_MS = 18 * 60 * 60 * 1000;
 const PERSIST_DEBOUNCE_MS = 400;
@@ -79,6 +81,8 @@ type PersistedDraft = {
   restEndAt: number | null;
   // Id del guardado en curso (ver SesionScreen). Opcional, como restEndAt.
   clientId: string | null;
+  // Espacio del entreno, por si acaba apartado sin guardar. Opcional, como restEndAt.
+  gymId: number | null;
 };
 
 // Día (YYYY-MM-DD, hora local) al que pertenece el borrador: el de su draftKey
@@ -142,6 +146,7 @@ export function parseDraft(
       routineSaved: d.routineSaved === true,
       restEndAt: d.restEndAt ?? null,
       clientId: typeof d.clientId === "string" ? d.clientId : null,
+      gymId: typeof d.gymId === "number" ? d.gymId : null,
     };
   } catch {
     return null;
@@ -282,6 +287,9 @@ type SessionValue = {
   // Id con el que se guarda el entreno en curso: reintentar no lo duplica.
   clientId: string | null;
   setClientId: Dispatch<SetStateAction<string | null>>;
+  // Dónde se entrena; se recuerda de una sesión a otra. null = sin espacio.
+  gymId: number | null;
+  setGymId: (id: number | null) => void;
   draftKeyRef: MutableRefObject<string | null>;
   snapshotRef: MutableRefObject<Snapshot | null>;
   // Inicio del tramo del entreno actual: arranca con la sesión y se mueve al
@@ -320,6 +328,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [notes, setNotes] = useState("");
   const [routineSaved, setRoutineSaved] = useState(false);
   const [clientId, setClientId] = useState<string | null>(null);
+  const [gymId, setGymState] = useState<number | null>(null);
+  const setGymId = useCallback((id: number | null) => {
+    setGymState(id);
+    void (id === null ? AsyncStorage.removeItem(GYM_KEY) : AsyncStorage.setItem(GYM_KEY, String(id))).catch(() => {});
+  }, []);
   const persistImmediateRef = useRef(false);
   const persistNow = useCallback(() => {
     persistImmediateRef.current = true;
@@ -684,6 +697,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void (async () => {
       let draft: PersistedDraft | null = null;
       try {
+        const gym = Number(await AsyncStorage.getItem(GYM_KEY));
+        if (gym && !cancelled) setGymState(gym);
         draft = parseDraft(await AsyncStorage.getItem(DRAFT_KEY), Infinity);
       } catch {
         // Sin almacenamiento: se arranca sin borrador.
@@ -788,6 +803,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         routineSaved,
         restEndAt,
         clientId,
+        gymId,
       };
       void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(payload)).catch(() => {});
     };
@@ -815,6 +831,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     routineSaved,
     restEndAt,
     clientId,
+    gymId,
   ]);
 
   useEffect(
@@ -869,6 +886,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setRoutineSaved,
       clientId,
       setClientId,
+      gymId,
+      setGymId,
       persistNow,
       expandedAfterSave,
       setExpandedAfterSave,
@@ -907,6 +926,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       savedSummaries,
       routineSaved,
       clientId,
+      gymId,
+      setGymId,
       persistNow,
       expandedAfterSave,
       notes,

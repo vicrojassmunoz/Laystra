@@ -5,6 +5,8 @@
 // el cliente nuevo puede hablar con un backend viejo que todavía no manda
 // estos campos, y el tipo de TS por sí solo no protege de eso en tiempo de
 // ejecución.
+import type { Equipment } from "../utils/equipment";
+
 export type WeightUnit = "kg" | "lb" | "bw";
 
 export type Exercise = {
@@ -13,6 +15,8 @@ export type Exercise = {
   unit: WeightUnit;
   muscle_group_primary?: string | null;
   muscle_group_secondary?: string[] | null;
+  // Con qué se hace; en "dumbbells", el peso de las series es la suma de las dos.
+  equipment?: Equipment | null;
 };
 
 export type ExerciseCreate = {
@@ -20,6 +24,7 @@ export type ExerciseCreate = {
   unit: WeightUnit;
   muscle_group_primary: string;
   muscle_group_secondary: string[];
+  equipment: Equipment | null;
 };
 
 export type ExerciseUpdate = ExerciseCreate;

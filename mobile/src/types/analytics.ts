@@ -20,6 +20,7 @@ export type WeekVolume = {
 export type RecentPr = {
   exercise_id: number;
   exercise_name: string;
+  equipment?: string | null;
   date: string;
   weight: number;
   unit: string;

@@ -37,6 +37,8 @@ export type WorkoutCreate = {
   // Duración en segundos (sin pausas). null/omitido = sin dato. PUT es reemplazo
   // total: si no se reenvía, se borra.
   duration_seconds?: number | null;
+  // Dónde se hizo. Un PUT que no lo mande lo conserva; null lo quita.
+  gym_id?: number | null;
   sets: WorkoutSetCreate[];
 };
 
@@ -46,5 +48,7 @@ export type Workout = {
   routine_id: number | null;
   notes?: string | null;
   duration_seconds?: number | null;
+  // Dónde se hizo. Un PUT que no lo mande lo conserva; null lo quita.
+  gym_id?: number | null;
   sets: WorkoutSet[];
 };

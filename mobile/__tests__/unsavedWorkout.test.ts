@@ -42,6 +42,12 @@ test("guarda con su fecha solo las series hechas", () => {
   ]);
 });
 
+test("se guarda con su espacio; un borrador viejo, sin él", () => {
+  const rows = draft([row(1, "kg", [["40", "8"]])]);
+  expect(draftToWorkout({ ...rows, gymId: 2 }, null, "nuevo-id")!.gym_id).toBe(2);
+  expect(draftToWorkout(rows, null, "nuevo-id")!.gym_id).toBeNull();
+});
+
 test("sin series hechas no hay entreno que guardar", () => {
   expect(draftToWorkout(draft([row(1, "kg", [["40", ""]])]), null, "nuevo-id")).toBeNull();
 });

@@ -187,6 +187,7 @@ def test_update_exercise_replaces_fields_and_list_reflects_change(client: TestCl
         "unit": "lb",
         "muscle_group_primary": "Hombros",
         "muscle_group_secondary": ["Tríceps", "Pecho"],
+        "equipment": None,
     }
     listed = {item["id"]: item for item in client.get("/exercises").json()}
     assert listed[exercise["id"]] == response.json()

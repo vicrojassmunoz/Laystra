@@ -69,6 +69,7 @@ def _recent_prs(
                     RecentPr(
                         exercise_id=exercise_id,
                         exercise_name=exercise.name,
+                        equipment=exercise.equipment,
                         date=workout.date,
                         weight=record.weight,
                         unit=_set_unit(record, exercise),

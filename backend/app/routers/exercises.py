@@ -23,6 +23,7 @@ def create_exercise(payload: ExerciseCreate, db: Session = Depends(get_db)) -> m
     exercise = models.Exercise(
         name=payload.name,
         unit=payload.unit,
+        equipment=payload.equipment,
         muscle_group_primary=payload.muscle_group_primary,
         secondary_muscles=[
             models.ExerciseSecondaryMuscle(muscle_group=m) for m in payload.muscle_group_secondary
@@ -46,6 +47,9 @@ def update_exercise(
 
     exercise.name = payload.name
     exercise.unit = payload.unit
+    # Una app anterior no lo envía: se conserva.
+    if "equipment" in payload.model_fields_set:
+        exercise.equipment = payload.equipment
     exercise.muscle_group_primary = payload.muscle_group_primary
     exercise.secondary_muscles = [
         models.ExerciseSecondaryMuscle(muscle_group=muscle_group)
@@ -97,7 +101,12 @@ def _progress(exercise: models.Exercise, workouts: list[models.Workout]) -> Prog
             )
         )
 
-    return ProgressResponse(exercise_id=exercise.id, exercise_name=exercise.name, points=points)
+    return ProgressResponse(
+        exercise_id=exercise.id,
+        exercise_name=exercise.name,
+        equipment=exercise.equipment,
+        points=points,
+    )
 
 
 @router.get("/progress", response_model=list[ProgressResponse])

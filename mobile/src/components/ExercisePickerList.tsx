@@ -5,6 +5,7 @@ import { createExercise, updateExercise } from "../api/exercises";
 import { SCRIM, TOUCH, makeStyles, sheetSurface, space, useTheme } from "../theme/theme";
 import { Exercise, WeightUnit } from "../types/exercise";
 import { findSimilar } from "../utils/exerciseMatch";
+import { EQUIPMENT, Equipment, usefulFilters, withEquipment } from "../utils/equipment";
 import { MUSCLE_GROUP_ORDER, filterExercises, groupExercisesByMuscle } from "../utils/exercisePicker";
 import { relatedAreas, relatedInjuries } from "../utils/injuryMap";
 import { useActiveInjuries } from "../utils/useActiveInjuries";
@@ -39,6 +40,7 @@ function emptyForm() {
   return {
     name: "",
     unit: "kg" as WeightUnit,
+    equipment: null as Equipment | null,
     primary: "" as string,
     secondary: [] as string[],
   };
@@ -48,6 +50,7 @@ function formFromExercise(exercise: Exercise) {
   return {
     name: exercise.name,
     unit: exercise.unit,
+    equipment: exercise.equipment ?? null,
     primary: exercise.muscle_group_primary ?? "",
     secondary: exercise.muscle_group_secondary ?? [],
   };
@@ -73,6 +76,7 @@ const useStyles = makeStyles(({ colors }) => ({
   topActions: { gap: space.lg, marginBottom: space.xs },
   // De lado a lado de la hoja: el último asoma cortado y se ve que hay más.
   muscles: { marginHorizontal: -space.xxl, flexGrow: 0 },
+  equipmentContent: { paddingHorizontal: space.xxl, gap: space.sm },
   musclesContent: { paddingHorizontal: space.xxl, gap: space.md },
   backdrop: { flex: 1, backgroundColor: SCRIM, justifyContent: "flex-end" },
   avoider: { maxHeight: "92%" },
@@ -109,6 +113,7 @@ export default function ExercisePickerList({
   const styles = useStyles();
   const { colors } = useTheme();
   const [muscle, setMuscle] = useState<string | null>(null);
+  const [equipment, setEquipment] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -125,15 +130,19 @@ export default function ExercisePickerList({
   // secundarios para que los resultados de la búsqueda tengan sitio.
   const keyboardVisible = useKeyboardVisible();
 
-  const filtered = filterExercises(exercises, query);
+  const filters = usefulFilters(exercises);
+  // Si el último de ese equipo cambia, el filtro deja de existir: no vacía la lista.
+  const kind = equipment !== null && filters.includes(equipment) ? equipment : null;
+  const offered = withEquipment(exercises, kind);
+  const filtered = filterExercises(offered, query);
   const typed = query.trim();
-  const allGroups = groupExercisesByMuscle(exercises);
+  const allGroups = groupExercisesByMuscle(offered);
   // Escribir manda sobre el músculo elegido.
   const byMuscle = typed === "" ? allGroups.filter((g) => g.label === muscle) : [];
   const groups = byMuscle.length > 0 ? byMuscle : groupExercisesByMuscle(filtered);
   // Parecidos que la búsqueda exacta no ha encontrado.
   const found = new Set(filtered.map((e) => e.id));
-  const suggestions = findSimilar(exercises, query).filter((e) => !found.has(e.id));
+  const suggestions = findSimilar(offered, query).filter((e) => !found.has(e.id));
   // En el formulario de alta: avisa antes de crear un duplicado.
   const lookalikes = formOpen && editingId === null ? findSimilar(exercises, form.name) : [];
   const exactExists = exercises.some((e) => e.name.toLowerCase() === typed.toLowerCase());
@@ -196,6 +205,7 @@ export default function ExercisePickerList({
     const payload = {
       name,
       unit: form.unit,
+      equipment: form.equipment,
       muscle_group_primary: form.primary,
       muscle_group_secondary: form.secondary.filter((g) => g !== form.primary),
     };
@@ -258,6 +268,8 @@ export default function ExercisePickerList({
           value={query}
           onChangeText={(text) => {
             setMuscle(null);
+            // Al escribir, la fila de equipo no se ve: se busca en todos.
+            setEquipment(null);
             onQueryChange(text);
           }}
           autoCapitalize="none"
@@ -282,6 +294,26 @@ export default function ExercisePickerList({
                 onChoose={(next) => {
                   setMuscle(next);
                   // La lista nueva se lee desde el principio.
+                  listRef.current?.scrollTo({ y: 0, animated: false });
+                }}
+              />
+            ))}
+          </ScrollView>
+        )}
+        {keyboardVisible || filters.length === 0 ? null : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.muscles}
+            contentContainerStyle={styles.equipmentContent}
+          >
+            {filters.map((label) => (
+              <Chip
+                key={label}
+                label={label}
+                selected={label === kind}
+                onPress={() => {
+                  setEquipment(label === kind ? null : label);
                   listRef.current?.scrollTo({ y: 0, animated: false });
                 }}
               />
@@ -409,6 +441,30 @@ export default function ExercisePickerList({
                 </View>
 
                 <Txt variant="footnote" tone="secondary" weight="600">
+                  Equipo (opcional)
+                </Txt>
+                <View style={styles.chipWrap}>
+                  {EQUIPMENT.map(({ value, label }) => (
+                    <Chip
+                      key={value}
+                      label={label}
+                      selected={form.equipment === value}
+                      disabled={saving}
+                      onPress={() =>
+                        setForm((prev) => ({ ...prev, equipment: prev.equipment === value ? null : value }))
+                      }
+                    />
+                  ))}
+                </View>
+                {form.equipment === "dumbbells" ? (
+                  <Txt variant="footnote" tone="secondary">
+                    {editingId === null
+                      ? "Apunta lo que pone en una; el volumen cuenta las dos."
+                      : "Apunta lo que pone en una; el volumen cuenta las dos. Lo ya apuntado se toma como la suma."}
+                  </Txt>
+                ) : null}
+
+                <Txt variant="footnote" tone="secondary" weight="600">
                   Grupo principal
                 </Txt>
                 <View style={styles.chipWrap}>
@@ -464,7 +520,7 @@ export default function ExercisePickerList({
                 </View>
                 <View style={{ flex: 1 }}>
                   <Button
-                    title={saving ? "Guardando..." : editingId === null ? "Guardar" : "Guardar cambios"}
+                    title={saving ? "Guardando..." : "Guardar"}
                     variant="filled"
                     size="large"
                     fullWidth

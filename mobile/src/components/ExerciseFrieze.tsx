@@ -148,7 +148,7 @@ export default function ExerciseFrieze({
             {exercises.map((exercise) => {
               const o = byId.get(exercise.id)!;
               const gain = gainLabel(o);
-              const weight = formatWeight(o.best.weight, o.best.unit);
+              const weight = formatWeight(o.best.weight, o.best.unit, exercise.equipment);
               const sessions = `${o.sessions} ${o.sessions === 1 ? "sesión" : "sesiones"}`;
               return (
                 <PressableScale

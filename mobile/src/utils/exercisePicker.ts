@@ -1,4 +1,5 @@
 import { Exercise } from "../types/exercise";
+import { equipmentLabel } from "./equipment";
 
 // Orden fijo (no alfabético) en el que se muestran las secciones del picker
 // de ejercicios -- coincide con el catálogo cerrado de 8 valores que expone
@@ -51,7 +52,7 @@ export function normalizeForSearch(text: string): string {
 }
 
 // Filtra por substring, case/acento-insensitive, contra el nombre y contra
-// el músculo principal/secundarios -- así buscar "biceps" o "bíceps"
+// el músculo principal/secundarios y el equipo -- así buscar "biceps" o "bíceps"
 // encuentra tanto ejercicios cuyo principal es Bíceps como los que solo lo
 // tienen de secundario (p.ej. "Press banca").
 export function filterExercises(exercises: Exercise[], query: string): Exercise[] {
@@ -65,6 +66,9 @@ export function filterExercises(exercises: Exercise[], query: string): Exercise[
       return true;
     }
     if (normalizeForSearch(exercise.muscle_group_primary ?? "").includes(q)) {
+      return true;
+    }
+    if (normalizeForSearch(equipmentLabel(exercise.equipment) ?? "").includes(q)) {
       return true;
     }
     return (exercise.muscle_group_secondary ?? []).some((m) =>
@@ -116,13 +120,14 @@ export function groupExercisesByMuscle(exercises: Exercise[]): ExerciseGroup[] {
   return groups;
 }
 
-// Subtítulo informativo para una fila del picker ("también: Tríceps, Core"),
-// o null si el ejercicio no tiene músculos secundarios -- puramente
+// Subtítulo informativo para una fila del picker ("Polea, también: Tríceps, Core"),
+// o null si el ejercicio no tiene equipo ni músculos secundarios -- puramente
 // decorativo, ayuda a entender por qué algo aparece en una búsqueda cruzada.
 export function secondaryHint(exercise: Exercise): string | null {
+  const equipment = equipmentLabel(exercise.equipment);
   const secondary = exercise.muscle_group_secondary;
   if (!secondary || secondary.length === 0) {
-    return null;
+    return equipment;
   }
-  return `también: ${secondary.join(", ")}`;
+  return `${equipment ? `${equipment}, también` : "También"}: ${secondary.join(", ")}`;
 }

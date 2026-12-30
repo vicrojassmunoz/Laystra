@@ -128,7 +128,7 @@ export type DoneSet = {
 };
 // capacity: parte de la fuerza con la que se llegó a ella; fresh: su fuerza en fresco.
 type PastSet = DoneSet & { capacity: number; fresh: number };
-type Session = { date: string; sets: PastSet[] };
+type Session = { date: string; gymId: number | null; sets: PastSet[] };
 type Day = { date: string; done: DoneSet[] };
 // Del día más reciente al más antiguo: las series de cada ejercicio y los entrenos enteros.
 export type SuggestHistory = { sessions: Map<number, Session[]>; days: Day[] };
@@ -262,7 +262,7 @@ export function buildSuggestHistory(workouts: Workout[], exerciseById: Map<numbe
       done.push(set);
     }
     for (const [id, sets] of byExercise) {
-      sessions.set(id, [{ date: workout.date, sets }, ...(sessions.get(id) ?? [])]);
+      sessions.set(id, [{ date: workout.date, gymId: workout.gym_id ?? null, sets }, ...(sessions.get(id) ?? [])]);
     }
     days.unshift({ date: workout.date, done });
   }
@@ -281,9 +281,36 @@ function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
 
+// Saltos del peso libre en kg, que son los mismos en cualquier gimnasio: la barra, un disco de
+// 1,25 por lado; las mancuernas, de 1 en 1 hasta 10 kg y luego de 2,5 en 2,5. Dos cuentan
+// juntas. null = máquina, polea o sin equipo: mandan los pesos ya usados.
+type Free = { step: (weight: number) => number; bar: boolean } | null;
+function freeWeights(equipment: string | null | undefined, unit: string): Free {
+  if (unit !== "kg") return null;
+  if (equipment === "barbell") return { step: () => 2.5, bar: true };
+  if (equipment === "dumbbells") return { step: (weight) => (weight < 20 ? 2 : 5), bar: false };
+  if (equipment === "dumbbell") return { step: (weight) => (weight < 10 ? 1 : 2.5), bar: false };
+  return null;
+}
+
+// El peso que existe por debajo (o igual). No todas las barras pesan 20: los saltos se cuentan
+// desde lo ya usado (con una de 14,5, el siguiente es 17).
+function rung(limit: number, known: number[], free: NonNullable<Free>): number {
+  const step = free.step(limit);
+  // Con dos barras distintas, la del peso usado más cercano por debajo.
+  const from = [...known].reverse().find((w) => w <= limit) ?? known[0] ?? 0;
+  const base = free.bar ? from % step : 0;
+  return base + Math.floor((limit - base) / step + 1e-9) * step;
+}
+
 // El siguiente peso por encima: uno ya usado o, si es el más alto, otro salto como el último.
-function nextUp(weight: number, known: number[]): number {
+function nextUp(weight: number, known: number[], free: Free): number {
   const above = known.find((w) => w > weight);
+  if (free) {
+    const next = rung(weight, known, free) + free.step(weight);
+    // Uno ya usado antes del siguiente salto dice qué hay de verdad (mancuernas de 2 en 2).
+    return above !== undefined && above <= weight + free.step(weight) ? above : next;
+  }
   if (above !== undefined) return above;
   const below = [...known].reverse().find((w) => w < weight);
   const usual = weight < 10 ? 1 : weight < 20 ? 2 : weight % 5 === 0 ? 5 : 2.5;
@@ -308,14 +335,35 @@ type Input = {
   injuredAreas: string[];
   // El ejercicio que va justo antes en su super-serie.
   partner?: number | null;
+  // Dónde se entrena hoy y cómo se llama cada espacio.
+  gymId?: number | null;
+  gymNames?: Map<number, string>;
 };
 
 const nextRest = ({ partner, restSeconds }: Input) => (partner != null ? SUPERSET_REST : restSeconds);
 
-function sessionsOf({ history, exercise, unit }: Input): Session[] {
-  return (history.sessions.get(exercise.id) ?? [])
+const FIXED = ["machine", "cable"];
+const FREE = ["barbell", "dumbbells", "dumbbell"];
+const isOneOf = (list: string[], { equipment }: Exercise) => equipment != null && list.includes(equipment);
+
+// En máquina y polea, lo hecho en este espacio; si no hay, lo apuntado sin espacio y, si
+// tampoco, lo de otros. El peso libre pesa igual en todas partes.
+function sessionsOf({ history, exercise, unit, gymId }: Input): Session[] {
+  const all = (history.sessions.get(exercise.id) ?? [])
     .map((s) => ({ ...s, sets: s.sets.filter((set) => set.unit === unit) }))
     .filter((s) => s.sets.length > 0);
+  if (gymId == null || !isOneOf(FIXED, exercise)) return all;
+  const here = all.filter((s) => s.gymId === gymId);
+  const nowhere = all.filter((s) => s.gymId === null);
+  return here.length > 0 ? here : nowhere.length > 0 ? nowhere : all;
+}
+
+// "El 26 dic" o, si el peso viene de la máquina de otro espacio, "El 26 dic, en Basic-Fit,".
+function whenAndWhere({ exercise, gymId, gymNames }: Input, session: Session): string {
+  const name = session.gymId !== null && gymId != null && session.gymId !== gymId && isOneOf(FIXED, exercise)
+    ? gymNames?.get(session.gymId)
+    : undefined;
+  return `El ${dateLabel(session.date)}${name ? `, en ${name},` : ""}`;
 }
 
 function doneToday({ done, exercise, unit }: Input): DoneSet[] {
@@ -344,7 +392,8 @@ function freshToday(input: Input, mine: DoneSet[]): number[] {
 // cuadre con ellas. Vacío = la de hoy es nueva.
 function sameMachine(input: Input, sessions: Session[], mine: DoneSet[]): Session[] {
   if (sessions.length === 0) return sessions;
-  const latest = sessions.filter((s) => comparable(best(s.sets), best(sessions[0].sets)));
+  // El peso libre pesa igual en todas partes: ningún día sobra por ser de otra máquina.
+  const latest = isOneOf(FREE, input.exercise) ? sessions : sessions.filter((s) => comparable(best(s.sets), best(sessions[0].sets)));
   if (mine.length === 0) return latest;
   const today = Math.max(...freshToday(input, mine));
   // Quedarse muy por debajo sin haber apretado es una serie de tanteo, no otra máquina.
@@ -436,7 +485,7 @@ export function suggest(input: Input): Suggestion | null {
 
   const result = (weight: number, reps: number): Suggestion => ({ weight, unit, reps: Math.max(1, reps), why: why(weight, reps) });
   function why(weight: number, reps: number): string {
-    const then = formatSetLine(reference.weight, unit, reference.reps);
+    const then = formatSetLine(reference.weight, unit, reference.reps, exercise.equipment);
     if (hurt && weight >= reference.weight) return `Sin subir, por la lesión de ${injuredAreas.join(" y ")}.`;
     if (previous && missed(previous) && load(weight, reps, unit) < load(previous.weight, previous.target!, unit)) return shortfall(previous);
     if (previous?.effort === 5 && (weight < previous.weight || reps < previous.reps)) return "La anterior fue al límite.";
@@ -445,7 +494,7 @@ export function suggest(input: Input): Suggestion | null {
     const tired = position === 0 ? carryReason(input, carry, load(weight, reps, unit) < load(reference.weight, reference.reps, unit)) : null;
     if (tired) return tired;
     const felt = effortLabel(reference.effort)?.toLowerCase();
-    return `El ${dateLabel(last.date)} hiciste ${then}${felt ? `, ${felt}` : ""}.`;
+    return `${whenAndWhere(input, last)} hiciste ${then}${felt ? `, ${felt}` : ""}.`;
   }
 
   if (unit === "bw") {
@@ -459,7 +508,7 @@ export function suggest(input: Input): Suggestion | null {
 
   const reps = Math.min(repsAt(anchor), offScript ? allowed(previous, capacity) : allowed(reference, reference.capacity));
   if (reps > max && !hurt) {
-    const up = nextUp(anchor, known);
+    const up = nextUp(anchor, known, freeWeights(exercise.equipment, unit));
     // Solo se sube si con el peso nuevo salen las reps mínimas; si no, a llenar el rango.
     // Y nunca suben peso y reps a la vez.
     return repsAt(up) >= min ? result(up, Math.min(repsAt(up), max, (offScript ? previous : reference).reps)) : result(anchor, max);
@@ -504,7 +553,7 @@ function dropKeeps({ exercise, history }: Input, mine: DoneSet[]): number {
 // El peso más cercano sin pasarse que se puede poner: uno ya usado si los hay alrededor
 // (las placas de la máquina), o el salto normal. Por arriba, un salto como mucho. Un peso ya
 // usado vale hasta `most`: con saltos de 5 kg, bajar un disco deja la serie lejos del límite.
-function loadable(ideal: number, known: number[], most = ideal): number {
+function loadable(ideal: number, known: number[], free: Free, most = ideal): number {
   const limit = ideal * 1.03;
   const below = [...known].reverse().find((w) => w <= Math.max(limit, most));
   if (below !== undefined && below >= limit) return below;
@@ -512,12 +561,14 @@ function loadable(ideal: number, known: number[], most = ideal): number {
   // Entre dos placas separadas (32 y 39), la de arriba si es la más cercana y se pasa poco.
   if (most > ideal && above !== undefined && above <= ideal * ROUND_UP && above - ideal < ideal - (below ?? 0)) return above;
   if (below !== undefined && above !== undefined && below >= above * 0.75) return below;
+  // Fuera de lo ya usado, los saltos del peso libre se conocen.
+  if (free) return Math.max(free.step(limit), rung(limit, known, free), below ?? 0);
   const fives = known.length >= 3 && known.every((w) => w % 5 === 0);
   const step = fives ? 5 : limit < 10 ? 1 : limit < 20 ? 2 : 2.5;
   const grid = Math.max(step, Math.floor(limit / step) * step);
   if (below === undefined) return grid;
   if (above !== undefined) return Math.max(below, grid);
-  const up = nextUp(below, known);
+  const up = nextUp(below, known, null);
   if (up <= limit) return up;
   // Placas con números raros (39, 45, 52): entre medias no hay nada.
   return known.some((w) => w >= 20 && w % 2.5 !== 0) ? below : Math.max(below, grid);
@@ -541,6 +592,7 @@ export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Sugge
   );
   const estimated = estimate(input, sessions, mine, !hurt && reference?.effort !== 5);
   const { reserve } = goalInfo(input.goal);
+  const free = freeWeights(exercise.equipment, unit);
   // La fuerza en fresco es una estimación: no se pide más que un empujón sobre la mejor
   // serie hecha de verdad, aunque fuera con cansancio.
   const shown = [...sessions.slice(0, SESSIONS).flatMap((s) => s.sets), ...mine].map(strength);
@@ -564,7 +616,7 @@ export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Sugge
     const tired = carryReason(input, carry, load(weight, reps, unit) < load(reference!.weight, reference!.reps, unit));
     if (tired) return tired;
     const felt = effortLabel(reference!.effort)?.toLowerCase();
-    return `El ${dateLabel(last.date)} hiciste ${formatSetLine(reference!.weight, unit, reference!.reps)}${felt ? `, ${felt}` : ""}.`;
+    return `${whenAndWhere(input, last)} hiciste ${formatSetLine(reference!.weight, unit, reference!.reps, exercise.equipment)}${felt ? `, ${felt}` : ""}.`;
   };
 
   for (const set of sets) {
@@ -576,7 +628,7 @@ export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Sugge
       } else {
         const available = Math.min(ceiling, estimated.fresh * capacityFor(exercise, before, exerciseById, carry.sets, nextRest(input), input.partner));
         const kgFor = (reps: number) => kgFrom(available, reps) / toKg(1, unit);
-        weight = loadable(kgFor(target + reserve), known, hurt ? undefined : kgFor(target));
+        weight = loadable(kgFor(target + reserve), known, free, hurt ? undefined : kgFor(target));
         weight = Math.max(weight, provenToday(mine, target));
         if (hurt) weight = Math.min(weight, Math.max(...(last?.sets ?? mine).map((s) => s.weight)));
       }
@@ -593,7 +645,7 @@ export function suggestPlan(input: Input, sets: PlannedSet[]): Map<number, Sugge
     for (const drop of set.drops) {
       if (drop.reps === null && drop.target !== undefined) {
         const ideal: number = kgFrom(load(from, reps, unit) * keeps, drop.target) / toKg(1, unit);
-        const next: number = loadable(ideal, knownDrops.filter((w) => w < from!));
+        const next: number = loadable(ideal, knownDrops.filter((w) => w < from!), free);
         drops.push(next);
         from = drop.weight ?? next;
         reps = drop.target;

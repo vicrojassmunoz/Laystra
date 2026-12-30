@@ -2,6 +2,8 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from app.schemas.exercise import Equipment
+
 
 class MuscleGroupVolume(BaseModel):
     muscle_group: str
@@ -23,6 +25,7 @@ class WeekVolume(BaseModel):
 class RecentPr(BaseModel):
     exercise_id: int
     exercise_name: str
+    equipment: Equipment | None = None
     date: date
     weight: float
     unit: str

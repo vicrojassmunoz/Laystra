@@ -10,9 +10,9 @@ const useStyles = makeStyles(() => ({
 
 // Peso y reps sugeridos para la serie que toca, y por qué. Con onUse (el campo lleva
 // otro peso), tocarla pone el sugerido.
-export default function HintLine({ hint, onUse }: { hint: Suggestion; onUse?: () => void }) {
+export default function HintLine({ hint, equipment, onUse }: { hint: Suggestion; equipment?: string | null; onUse?: () => void }) {
   const styles = useStyles();
-  const line = formatSetLine(hint.weight, hint.unit, hint.reps);
+  const line = formatSetLine(hint.weight, hint.unit, hint.reps, equipment);
   return (
     <PressableScale
       onPress={onUse}

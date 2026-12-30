@@ -11,6 +11,8 @@ export type UnsavedDraft = {
   formRows: ExerciseDraft[];
   notes: string;
   clientId: string | null;
+  // Los borradores de antes de existir los espacios no lo traen.
+  gymId?: number | null;
   segmentStart: number | null;
   lastSetAt: number | null;
 };
@@ -67,6 +69,7 @@ export function draftToWorkout(
     date: draft.day,
     routine_id: draft.formTarget?.routineId ?? null,
     notes: draft.notes.trim() || null,
+    gym_id: draft.gymId ?? null,
     duration_seconds:
       segmentStart !== null && lastSetAt !== null && lastSetAt > segmentStart
         ? Math.round((lastSetAt - segmentStart) / 1000)

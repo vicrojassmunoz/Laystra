@@ -6,9 +6,8 @@ import { WeightUnit } from "../types/exercise";
 import { DropDraft } from "../utils/drops";
 import { parseDecimalInput } from "../utils/number";
 import { PrFlags } from "../utils/pr";
-import { num } from "../utils/format";
 import { Suggestion } from "../utils/suggest";
-import { formatWeightUnit } from "../utils/weightUnit";
+import { isPair } from "../utils/equipment";
 import EffortLine from "./EffortLine";
 import HintLine from "./HintLine";
 import OddRepsLine from "./OddRepsLine";
@@ -20,6 +19,7 @@ import OctagonMark from "./ui/OctagonMark";
 import TextField from "./ui/TextField";
 import Txt from "./ui/Txt";
 import LockedBodyweightLabel from "./LockedBodyweightLabel";
+import WeightField from "./WeightField";
 
 const useStyles = makeStyles(() => ({
   wrap: { gap: space.xs },
@@ -39,6 +39,9 @@ type Props = {
   // Lo que cabe en el octógono: "1", "A"...
   mark: string;
   unit: WeightUnit;
+  // Con qué se hace: con dos mancuernas se escribe el peso de una.
+  equipment?: string | null;
+  // Peso total, como se guarda.
   weight: string;
   reps: string;
   bodyWeightKg?: number | null;
@@ -76,6 +79,7 @@ export default function SetRow({
   label,
   mark,
   unit,
+  equipment,
   weight,
   reps,
   bodyWeightKg = null,
@@ -104,6 +108,7 @@ export default function SetRow({
   const text = warmup ? `calentamiento, ${label}` : label;
   const done = reps.trim() !== "";
   const tip = done || warmup || !editable ? undefined : hint;
+  const pair = isPair(equipment, unit);
   const typedWeight = parseDecimalInput(weight);
   // Con otro peso escrito, las reps sugeridas no valen: solo se ofrece cambiarlo.
   const otherWeight = tip !== undefined && unit !== "bw" && typedWeight !== null && typedWeight !== tip.weight;
@@ -140,16 +145,15 @@ export default function SetRow({
         {unit === "bw" ? (
           <LockedBodyweightLabel bodyWeightKg={bodyWeightKg} />
         ) : (
-          <TextField
+          <WeightField
             style={styles.field}
-            placeholder={tip ? num(tip.weight) : formatWeightUnit(unit)}
-            keyboardType="decimal-pad"
-            // Los pesos guardados llegan con punto.
-            value={weight.replace(".", ",")}
+            value={weight}
+            onChange={onChangeWeight}
+            unit={unit}
+            pair={pair}
+            suggested={tip?.weight}
             editable={editable}
-            selectTextOnFocus
-            onChangeText={onChangeWeight}
-            accessibilityLabel={`Peso, ${text}`}
+            label={text}
           />
         )}
         <Txt variant="callout" tone="tertiary">
@@ -179,7 +183,7 @@ export default function SetRow({
       </View>
       {editable ? <OddRepsLine reps={reps} target={target} onChange={onChangeReps} /> : null}
       {tip && (tip.why || otherWeight) ? (
-        <HintLine hint={tip} onUse={otherWeight ? () => onChangeWeight(String(tip.weight)) : undefined} />
+        <HintLine hint={tip} equipment={equipment} onUse={otherWeight ? () => onChangeWeight(String(tip.weight)) : undefined} />
       ) : null}
       {flags && (flags.weight || flags.volume) ? (
         <View style={{ marginLeft: TOUCH + space.sm }}>
@@ -210,15 +214,15 @@ export default function SetRow({
               {unit === "bw" ? (
                 <LockedBodyweightLabel bodyWeightKg={bodyWeightKg} />
               ) : (
-                <TextField
+                <WeightField
                   style={styles.field}
-                  placeholder={dropHint ? num(dropHint) : formatWeightUnit(unit)}
-                  keyboardType="decimal-pad"
-                  value={drop.weight.replace(".", ",")}
+                  value={drop.weight}
+                  onChange={(weight) => patchDrop(drop.id, { weight })}
+                  unit={unit}
+                  pair={pair}
+                  suggested={dropHint}
                   editable={editable}
-                  selectTextOnFocus
-                  onChangeText={(weight) => patchDrop(drop.id, { weight })}
-                  accessibilityLabel={`Peso, ${name}`}
+                  label={name}
                 />
               )}
               <Txt variant="callout" tone="tertiary">
@@ -235,7 +239,7 @@ export default function SetRow({
                   // Como en la serie: apuntar las reps acepta el peso en gris.
                   patchDrop(drop.id, {
                     reps: value,
-                    ...(dropHint && drop.weight.trim() === "" && value.trim() !== "" ? { weight: num(dropHint) } : {}),
+                    ...(dropHint && drop.weight.trim() === "" && value.trim() !== "" ? { weight: String(dropHint) } : {}),
                   })
                 }
                 accessibilityLabel={`Repeticiones, ${name}`}

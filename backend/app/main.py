@@ -15,6 +15,7 @@ from app.routers import (
     body_metrics,
     exercises,
     goals,
+    gyms,
     habits,
     health,
     injuries,
@@ -91,6 +92,7 @@ app.include_router(today.router)
 app.include_router(workouts.router)
 app.include_router(body_metrics.router)
 app.include_router(goals.router)
+app.include_router(gyms.router)
 app.include_router(analytics.router)
 app.include_router(water.router)
 app.include_router(injuries.router)
